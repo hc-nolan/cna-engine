@@ -163,7 +163,37 @@ its own games, so game 2 is played by a brain that remembers game 1. Numbers lan
 `eval/summary.md`; the protocol and what would falsify it are in
 [`docs/design.md`](docs/design.md#how-the-run-is-actually-set-up).
 
-{RESULTS}
+### What one real game produced
+
+The committed store is one 12-turn game played by `deepseek-v4.1-flash` in both seats, with memory
+on: **438 events, 12 turn episodes, and 24 nodes of derived knowledge** after a single reflection.
+The models spent 100 plans and had **41 actions refused** — 14 `ImpassableHex`, 10
+`NotEnoughMovement`, 9 `OutOfFuel`, 6 `PathDiscontinuous`, 2 `OutOfWater`. The log of that game is
+noise with a lesson buried in it; the graph is the lesson:
+
+> **Procedure — Diagnose a refused move from its refusal code before re-plotting**
+> Read the refusal reason rather than retrying the same path. `ImpassableHex` → re-route, do not
+> resend (the same coordinates are refused forever). `OutOfFuel`/`OutOfWater` → the stock is below
+> the path cost; shorten the path or wait for resupply. `NotEnoughMovement` → the path exceeds the
+> turn's CP budget; split it across turns.
+
+> **Doctrine** — The rules engine is deterministic: a move refused for terrain, fuel, movement
+> points or path discontinuity is refused identically forever, so treat every refusal as a signal
+> to change the plan, never to resend the same order.
+
+![the inspector showing a procedure and the refusals it came from](docs/img/inspector-demo.png)
+
+That is the whole thesis of the project in one screenshot: the procedure was not in the prompt, it
+was not in the context window, and it is not a summary of the game — it is what the agent worked
+out, kept, and can now act on. `recall('my move was refused, what should I check')` returns it as
+instructions, 227 tokens, with a citation to the events it came from.
+
+### The ablation
+
+`scripts/eval-arms.sh` (protocol in `docs/design.md#how-the-run-is-actually-set-up`) is the
+measurement: paired seeds, four arms, each arm's players kept across its own games. A game this
+long costs about two hours of model time, so the table is being filled in rather than asserted;
+`eval/summary.md` is the committed result, and the honest expectation is written down there.
 
 ## Tests
 
