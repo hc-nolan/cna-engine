@@ -1,0 +1,7054 @@
+{
+  "version": 2,
+  "engine": "0.1.0:compass-full",
+  "scenario_id": "compass-full",
+  "scenario": "Italian Campaign (full map)",
+  "seed": 2,
+  "horizon": 6,
+  "allied": {
+    "name": "glm-axis"
+  },
+  "axis": {
+    "name": "glm-allied"
+  },
+  "winner": null,
+  "turns": 6,
+  "illegal_allied": 3,
+  "illegal_axis": 4,
+  "decisions": [
+    {
+      "seq": 0,
+      "turn": 1,
+      "stage": 1,
+      "phase": "Movement",
+      "side": "Axis",
+      "event_index": 0,
+      "obs_hash": "ffbfeb961319cb15",
+      "proposed": [
+        {
+          "type": "move",
+          "unit": 7,
+          "path": [
+            {
+              "q": 33,
+              "r": 79
+            },
+            {
+              "q": 32,
+              "r": 80
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 8,
+          "path": [
+            {
+              "q": 32,
+              "r": 79
+            },
+            {
+              "q": 31,
+              "r": 80
+            }
+          ]
+        },
+        {
+          "type": "attack",
+          "attacker": 7,
+          "target": 5,
+          "airSupport": []
+        },
+        {
+          "type": "attack",
+          "attacker": 8,
+          "target": 5,
+          "airSupport": []
+        },
+        {
+          "type": "move",
+          "unit": 6,
+          "path": [
+            {
+              "q": 28,
+              "r": 78
+            },
+            {
+              "q": 29,
+              "r": 78
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 10,
+          "path": [
+            {
+              "q": 33,
+              "r": 78
+            },
+            {
+              "q": 32,
+              "r": 78
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "accepted": [
+        {
+          "type": "move",
+          "unit": 7,
+          "path": [
+            {
+              "q": 33,
+              "r": 79
+            },
+            {
+              "q": 32,
+              "r": 80
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 8,
+          "path": [
+            {
+              "q": 32,
+              "r": 79
+            },
+            {
+              "q": 31,
+              "r": 80
+            }
+          ]
+        },
+        {
+          "type": "attack",
+          "attacker": 7,
+          "target": 5,
+          "airSupport": []
+        },
+        {
+          "type": "move",
+          "unit": 6,
+          "path": [
+            {
+              "q": 28,
+              "r": 78
+            },
+            {
+              "q": 29,
+              "r": 78
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 10,
+          "path": [
+            {
+              "q": 33,
+              "r": 78
+            },
+            {
+              "q": 32,
+              "r": 78
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "rejected": [
+        {
+          "action": {
+            "type": "attack",
+            "attacker": 8,
+            "target": 5,
+            "airSupport": []
+          },
+          "error": "NotAdjacent: attacker must be adjacent",
+          "code": "NotAdjacent"
+        }
+      ],
+      "ended_turn": true,
+      "implicit": false
+    },
+    {
+      "seq": 1,
+      "turn": 1,
+      "stage": 1,
+      "phase": "Movement",
+      "side": "Allied",
+      "event_index": 7,
+      "obs_hash": "c1e6bcc7b102f78e",
+      "proposed": [
+        {
+          "type": "attack",
+          "attacker": 5,
+          "target": 7,
+          "airSupport": []
+        },
+        {
+          "type": "move",
+          "unit": 1,
+          "path": [
+            {
+              "q": 28,
+              "r": 106
+            },
+            {
+              "q": 29,
+              "r": 105
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 2,
+          "path": [
+            {
+              "q": 29,
+              "r": 109
+            },
+            {
+              "q": 29,
+              "r": 108
+            },
+            {
+              "q": 29,
+              "r": 107
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 18,
+          "path": [
+            {
+              "q": 30,
+              "r": 107
+            },
+            {
+              "q": 29,
+              "r": 107
+            },
+            {
+              "q": 29,
+              "r": 106
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "accepted": [
+        {
+          "type": "attack",
+          "attacker": 5,
+          "target": 7,
+          "airSupport": []
+        },
+        {
+          "type": "move",
+          "unit": 1,
+          "path": [
+            {
+              "q": 28,
+              "r": 106
+            },
+            {
+              "q": 29,
+              "r": 105
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 2,
+          "path": [
+            {
+              "q": 29,
+              "r": 109
+            },
+            {
+              "q": 29,
+              "r": 108
+            },
+            {
+              "q": 29,
+              "r": 107
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "rejected": [
+        {
+          "action": {
+            "type": "move",
+            "unit": 18,
+            "path": [
+              {
+                "q": 30,
+                "r": 107
+              },
+              {
+                "q": 29,
+                "r": 107
+              },
+              {
+                "q": 29,
+                "r": 106
+              }
+            ]
+          },
+          "error": "InvalidTarget: hex is occupied",
+          "code": "InvalidTarget"
+        }
+      ],
+      "ended_turn": true,
+      "implicit": false
+    },
+    {
+      "seq": 2,
+      "turn": 1,
+      "stage": 2,
+      "phase": "Movement",
+      "side": "Axis",
+      "event_index": 12,
+      "obs_hash": "bb49ec6b5e798e2b",
+      "proposed": [
+        {
+          "type": "attack",
+          "attacker": 7,
+          "target": 5,
+          "airSupport": []
+        },
+        {
+          "type": "attack",
+          "attacker": 8,
+          "target": 5,
+          "airSupport": []
+        },
+        {
+          "type": "pass"
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "accepted": [
+        {
+          "type": "attack",
+          "attacker": 7,
+          "target": 5,
+          "airSupport": []
+        },
+        {
+          "type": "attack",
+          "attacker": 8,
+          "target": 5,
+          "airSupport": []
+        },
+        {
+          "type": "pass"
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "rejected": [],
+      "ended_turn": true,
+      "implicit": false
+    },
+    {
+      "seq": 3,
+      "turn": 1,
+      "stage": 2,
+      "phase": "Movement",
+      "side": "Allied",
+      "event_index": 16,
+      "obs_hash": "36f27b729796fe8f",
+      "proposed": [
+        {
+          "type": "move",
+          "unit": 1,
+          "path": [
+            {
+              "q": 29,
+              "r": 105
+            },
+            {
+              "q": 28,
+              "r": 105
+            },
+            {
+              "q": 27,
+              "r": 105
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 2,
+          "path": [
+            {
+              "q": 29,
+              "r": 107
+            },
+            {
+              "q": 28,
+              "r": 107
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "accepted": [
+        {
+          "type": "move",
+          "unit": 1,
+          "path": [
+            {
+              "q": 29,
+              "r": 105
+            },
+            {
+              "q": 28,
+              "r": 105
+            },
+            {
+              "q": 27,
+              "r": 105
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 2,
+          "path": [
+            {
+              "q": 29,
+              "r": 107
+            },
+            {
+              "q": 28,
+              "r": 107
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "rejected": [],
+      "ended_turn": true,
+      "implicit": false
+    },
+    {
+      "seq": 4,
+      "turn": 1,
+      "stage": 3,
+      "phase": "Movement",
+      "side": "Axis",
+      "event_index": 19,
+      "obs_hash": "2bb4a91c1a78e0dc",
+      "proposed": [
+        {
+          "type": "attack",
+          "attacker": 8,
+          "target": 5,
+          "airSupport": []
+        },
+        {
+          "type": "attack",
+          "attacker": 7,
+          "target": 5,
+          "airSupport": []
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "accepted": [
+        {
+          "type": "attack",
+          "attacker": 8,
+          "target": 5,
+          "airSupport": []
+        },
+        {
+          "type": "attack",
+          "attacker": 7,
+          "target": 5,
+          "airSupport": []
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "rejected": [],
+      "ended_turn": true,
+      "implicit": false
+    },
+    {
+      "seq": 5,
+      "turn": 1,
+      "stage": 3,
+      "phase": "Movement",
+      "side": "Allied",
+      "event_index": 24,
+      "obs_hash": "4f5b4dd63e56669c",
+      "proposed": [
+        {
+          "type": "move",
+          "unit": 5,
+          "path": [
+            {
+              "q": 31,
+              "r": 81
+            },
+            {
+              "q": 30,
+              "r": 81
+            },
+            {
+              "q": 29,
+              "r": 81
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 1,
+          "path": [
+            {
+              "q": 27,
+              "r": 105
+            },
+            {
+              "q": 28,
+              "r": 104
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 2,
+          "path": [
+            {
+              "q": 28,
+              "r": 107
+            },
+            {
+              "q": 29,
+              "r": 107
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "accepted": [
+        {
+          "type": "move",
+          "unit": 5,
+          "path": [
+            {
+              "q": 31,
+              "r": 81
+            },
+            {
+              "q": 30,
+              "r": 81
+            },
+            {
+              "q": 29,
+              "r": 81
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 1,
+          "path": [
+            {
+              "q": 27,
+              "r": 105
+            },
+            {
+              "q": 28,
+              "r": 104
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 2,
+          "path": [
+            {
+              "q": 28,
+              "r": 107
+            },
+            {
+              "q": 29,
+              "r": 107
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "rejected": [],
+      "ended_turn": true,
+      "implicit": false
+    },
+    {
+      "seq": 6,
+      "turn": 2,
+      "stage": 1,
+      "phase": "Movement",
+      "side": "Allied",
+      "event_index": 67,
+      "obs_hash": "",
+      "proposed": [
+        {
+          "type": "endTurn"
+        }
+      ],
+      "accepted": [
+        {
+          "type": "endTurn"
+        }
+      ],
+      "rejected": [],
+      "ended_turn": true,
+      "implicit": true
+    },
+    {
+      "seq": 7,
+      "turn": 2,
+      "stage": 1,
+      "phase": "Movement",
+      "side": "Axis",
+      "event_index": 68,
+      "obs_hash": "9bc3d30e694b5b42",
+      "proposed": [
+        {
+          "type": "move",
+          "unit": 6,
+          "path": [
+            {
+              "q": 29,
+              "r": 78
+            },
+            {
+              "q": 29,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 10,
+          "path": [
+            {
+              "q": 32,
+              "r": 78
+            },
+            {
+              "q": 32,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 11,
+          "path": [
+            {
+              "q": 32,
+              "r": 77
+            },
+            {
+              "q": 33,
+              "r": 77
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 9,
+          "path": [
+            {
+              "q": 34,
+              "r": 76
+            },
+            {
+              "q": 34,
+              "r": 77
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "accepted": [
+        {
+          "type": "move",
+          "unit": 6,
+          "path": [
+            {
+              "q": 29,
+              "r": 78
+            },
+            {
+              "q": 29,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 10,
+          "path": [
+            {
+              "q": 32,
+              "r": 78
+            },
+            {
+              "q": 32,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 11,
+          "path": [
+            {
+              "q": 32,
+              "r": 77
+            },
+            {
+              "q": 33,
+              "r": 77
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 9,
+          "path": [
+            {
+              "q": 34,
+              "r": 76
+            },
+            {
+              "q": 34,
+              "r": 77
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "rejected": [],
+      "ended_turn": true,
+      "implicit": false
+    },
+    {
+      "seq": 8,
+      "turn": 2,
+      "stage": 2,
+      "phase": "Movement",
+      "side": "Axis",
+      "event_index": 73,
+      "obs_hash": "",
+      "proposed": [
+        {
+          "type": "endTurn"
+        }
+      ],
+      "accepted": [
+        {
+          "type": "endTurn"
+        }
+      ],
+      "rejected": [],
+      "ended_turn": true,
+      "implicit": true
+    },
+    {
+      "seq": 9,
+      "turn": 2,
+      "stage": 2,
+      "phase": "Movement",
+      "side": "Allied",
+      "event_index": 74,
+      "obs_hash": "e6e645e28f469f44",
+      "proposed": [
+        {
+          "type": "move",
+          "unit": 1,
+          "path": [
+            {
+              "q": 28,
+              "r": 104
+            },
+            {
+              "q": 27,
+              "r": 104
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 2,
+          "path": [
+            {
+              "q": 29,
+              "r": 107
+            },
+            {
+              "q": 28,
+              "r": 107
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "accepted": [
+        {
+          "type": "move",
+          "unit": 1,
+          "path": [
+            {
+              "q": 28,
+              "r": 104
+            },
+            {
+              "q": 27,
+              "r": 104
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 2,
+          "path": [
+            {
+              "q": 29,
+              "r": 107
+            },
+            {
+              "q": 28,
+              "r": 107
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "rejected": [],
+      "ended_turn": true,
+      "implicit": false
+    },
+    {
+      "seq": 10,
+      "turn": 2,
+      "stage": 3,
+      "phase": "Movement",
+      "side": "Allied",
+      "event_index": 77,
+      "obs_hash": "",
+      "proposed": [
+        {
+          "type": "endTurn"
+        }
+      ],
+      "accepted": [
+        {
+          "type": "endTurn"
+        }
+      ],
+      "rejected": [],
+      "ended_turn": true,
+      "implicit": true
+    },
+    {
+      "seq": 11,
+      "turn": 2,
+      "stage": 3,
+      "phase": "Movement",
+      "side": "Axis",
+      "event_index": 78,
+      "obs_hash": "967b52f92bc8edda",
+      "proposed": [
+        {
+          "type": "move",
+          "unit": 6,
+          "path": [
+            {
+              "q": 29,
+              "r": 79
+            },
+            {
+              "q": 28,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 10,
+          "path": [
+            {
+              "q": 32,
+              "r": 79
+            },
+            {
+              "q": 31,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 8,
+          "path": [
+            {
+              "q": 31,
+              "r": 80
+            },
+            {
+              "q": 30,
+              "r": 80
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 7,
+          "path": [
+            {
+              "q": 32,
+              "r": 80
+            },
+            {
+              "q": 31,
+              "r": 81
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 11,
+          "path": [
+            {
+              "q": 33,
+              "r": 77
+            },
+            {
+              "q": 32,
+              "r": 78
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 9,
+          "path": [
+            {
+              "q": 34,
+              "r": 77
+            },
+            {
+              "q": 33,
+              "r": 78
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "accepted": [
+        {
+          "type": "move",
+          "unit": 6,
+          "path": [
+            {
+              "q": 29,
+              "r": 79
+            },
+            {
+              "q": 28,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 10,
+          "path": [
+            {
+              "q": 32,
+              "r": 79
+            },
+            {
+              "q": 31,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 8,
+          "path": [
+            {
+              "q": 31,
+              "r": 80
+            },
+            {
+              "q": 30,
+              "r": 80
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 7,
+          "path": [
+            {
+              "q": 32,
+              "r": 80
+            },
+            {
+              "q": 31,
+              "r": 81
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 11,
+          "path": [
+            {
+              "q": 33,
+              "r": 77
+            },
+            {
+              "q": 32,
+              "r": 78
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 9,
+          "path": [
+            {
+              "q": 34,
+              "r": 77
+            },
+            {
+              "q": 33,
+              "r": 78
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "rejected": [],
+      "ended_turn": true,
+      "implicit": false
+    },
+    {
+      "seq": 12,
+      "turn": 3,
+      "stage": 1,
+      "phase": "Movement",
+      "side": "Axis",
+      "event_index": 122,
+      "obs_hash": "",
+      "proposed": [
+        {
+          "type": "endTurn"
+        }
+      ],
+      "accepted": [
+        {
+          "type": "endTurn"
+        }
+      ],
+      "rejected": [],
+      "ended_turn": true,
+      "implicit": true
+    },
+    {
+      "seq": 13,
+      "turn": 3,
+      "stage": 1,
+      "phase": "Movement",
+      "side": "Allied",
+      "event_index": 123,
+      "obs_hash": "74570b29ddf3f04d",
+      "proposed": [
+        {
+          "type": "move",
+          "unit": 1,
+          "path": [
+            {
+              "q": 27,
+              "r": 104
+            },
+            {
+              "q": 26,
+              "r": 104
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 2,
+          "path": [
+            {
+              "q": 28,
+              "r": 107
+            },
+            {
+              "q": 27,
+              "r": 107
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 3,
+          "path": [
+            {
+              "q": 6,
+              "r": 168
+            },
+            {
+              "q": 6,
+              "r": 167
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 18,
+          "path": [
+            {
+              "q": 30,
+              "r": 107
+            },
+            {
+              "q": 29,
+              "r": 107
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "accepted": [
+        {
+          "type": "move",
+          "unit": 1,
+          "path": [
+            {
+              "q": 27,
+              "r": 104
+            },
+            {
+              "q": 26,
+              "r": 104
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 2,
+          "path": [
+            {
+              "q": 28,
+              "r": 107
+            },
+            {
+              "q": 27,
+              "r": 107
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 3,
+          "path": [
+            {
+              "q": 6,
+              "r": 168
+            },
+            {
+              "q": 6,
+              "r": 167
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 18,
+          "path": [
+            {
+              "q": 30,
+              "r": 107
+            },
+            {
+              "q": 29,
+              "r": 107
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "rejected": [],
+      "ended_turn": true,
+      "implicit": false
+    },
+    {
+      "seq": 14,
+      "turn": 3,
+      "stage": 2,
+      "phase": "Movement",
+      "side": "Axis",
+      "event_index": 128,
+      "obs_hash": "341a3791494db4ca",
+      "proposed": [
+        {
+          "type": "move",
+          "unit": 6,
+          "path": [
+            {
+              "q": 28,
+              "r": 79
+            },
+            {
+              "q": 28,
+              "r": 78
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 10,
+          "path": [
+            {
+              "q": 31,
+              "r": 79
+            },
+            {
+              "q": 31,
+              "r": 78
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 11,
+          "path": [
+            {
+              "q": 32,
+              "r": 78
+            },
+            {
+              "q": 32,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 9,
+          "path": [
+            {
+              "q": 33,
+              "r": 78
+            },
+            {
+              "q": 32,
+              "r": 79
+            },
+            {
+              "q": 31,
+              "r": 80
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 7,
+          "path": [
+            {
+              "q": 31,
+              "r": 81
+            },
+            {
+              "q": 31,
+              "r": 80
+            }
+          ]
+        },
+        {
+          "type": "pass"
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "accepted": [
+        {
+          "type": "move",
+          "unit": 6,
+          "path": [
+            {
+              "q": 28,
+              "r": 79
+            },
+            {
+              "q": 28,
+              "r": 78
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 10,
+          "path": [
+            {
+              "q": 31,
+              "r": 79
+            },
+            {
+              "q": 31,
+              "r": 78
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 11,
+          "path": [
+            {
+              "q": 32,
+              "r": 78
+            },
+            {
+              "q": 32,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 7,
+          "path": [
+            {
+              "q": 31,
+              "r": 81
+            },
+            {
+              "q": 31,
+              "r": 80
+            }
+          ]
+        },
+        {
+          "type": "pass"
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "rejected": [
+        {
+          "action": {
+            "type": "move",
+            "unit": 9,
+            "path": [
+              {
+                "q": 33,
+                "r": 78
+              },
+              {
+                "q": 32,
+                "r": 79
+              },
+              {
+                "q": 31,
+                "r": 80
+              }
+            ]
+          },
+          "error": "InvalidTarget: hex is occupied",
+          "code": "InvalidTarget"
+        }
+      ],
+      "ended_turn": true,
+      "implicit": false
+    },
+    {
+      "seq": 15,
+      "turn": 3,
+      "stage": 2,
+      "phase": "Movement",
+      "side": "Allied",
+      "event_index": 134,
+      "obs_hash": "4815447b2bc2ed9a",
+      "proposed": [
+        {
+          "type": "move",
+          "unit": 1,
+          "path": [
+            {
+              "q": 26,
+              "r": 104
+            },
+            {
+              "q": 25,
+              "r": 104
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 2,
+          "path": [
+            {
+              "q": 27,
+              "r": 107
+            },
+            {
+              "q": 26,
+              "r": 107
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 18,
+          "path": [
+            {
+              "q": 29,
+              "r": 107
+            },
+            {
+              "q": 30,
+              "r": 107
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 3,
+          "path": [
+            {
+              "q": 6,
+              "r": 167
+            },
+            {
+              "q": 6,
+              "r": 166
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "accepted": [
+        {
+          "type": "move",
+          "unit": 1,
+          "path": [
+            {
+              "q": 26,
+              "r": 104
+            },
+            {
+              "q": 25,
+              "r": 104
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 2,
+          "path": [
+            {
+              "q": 27,
+              "r": 107
+            },
+            {
+              "q": 26,
+              "r": 107
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 18,
+          "path": [
+            {
+              "q": 29,
+              "r": 107
+            },
+            {
+              "q": 30,
+              "r": 107
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 3,
+          "path": [
+            {
+              "q": 6,
+              "r": 167
+            },
+            {
+              "q": 6,
+              "r": 166
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "rejected": [],
+      "ended_turn": true,
+      "implicit": false
+    },
+    {
+      "seq": 16,
+      "turn": 3,
+      "stage": 3,
+      "phase": "Movement",
+      "side": "Allied",
+      "event_index": 139,
+      "obs_hash": "",
+      "proposed": [
+        {
+          "type": "endTurn"
+        }
+      ],
+      "accepted": [
+        {
+          "type": "endTurn"
+        }
+      ],
+      "rejected": [],
+      "ended_turn": true,
+      "implicit": true
+    },
+    {
+      "seq": 17,
+      "turn": 3,
+      "stage": 3,
+      "phase": "Movement",
+      "side": "Axis",
+      "event_index": 140,
+      "obs_hash": "40ccca6712dd0e0a",
+      "proposed": [
+        {
+          "type": "move",
+          "unit": 6,
+          "path": [
+            {
+              "q": 28,
+              "r": 78
+            },
+            {
+              "q": 28,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 7,
+          "path": [
+            {
+              "q": 31,
+              "r": 80
+            },
+            {
+              "q": 30,
+              "r": 81
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 8,
+          "path": [
+            {
+              "q": 30,
+              "r": 80
+            },
+            {
+              "q": 30,
+              "r": 81
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 9,
+          "path": [
+            {
+              "q": 33,
+              "r": 78
+            },
+            {
+              "q": 34,
+              "r": 78
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 11,
+          "path": [
+            {
+              "q": 32,
+              "r": 79
+            },
+            {
+              "q": 32,
+              "r": 80
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 10,
+          "path": [
+            {
+              "q": 31,
+              "r": 78
+            },
+            {
+              "q": 30,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 16,
+          "path": [
+            {
+              "q": 35,
+              "r": 78
+            },
+            {
+              "q": 34,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "accepted": [
+        {
+          "type": "move",
+          "unit": 6,
+          "path": [
+            {
+              "q": 28,
+              "r": 78
+            },
+            {
+              "q": 28,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 7,
+          "path": [
+            {
+              "q": 31,
+              "r": 80
+            },
+            {
+              "q": 30,
+              "r": 81
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 9,
+          "path": [
+            {
+              "q": 33,
+              "r": 78
+            },
+            {
+              "q": 34,
+              "r": 78
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 11,
+          "path": [
+            {
+              "q": 32,
+              "r": 79
+            },
+            {
+              "q": 32,
+              "r": 80
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 10,
+          "path": [
+            {
+              "q": 31,
+              "r": 78
+            },
+            {
+              "q": 30,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 16,
+          "path": [
+            {
+              "q": 35,
+              "r": 78
+            },
+            {
+              "q": 34,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "rejected": [
+        {
+          "action": {
+            "type": "move",
+            "unit": 8,
+            "path": [
+              {
+                "q": 30,
+                "r": 80
+              },
+              {
+                "q": 30,
+                "r": 81
+              }
+            ]
+          },
+          "error": "InvalidTarget: hex is occupied",
+          "code": "InvalidTarget"
+        }
+      ],
+      "ended_turn": true,
+      "implicit": false
+    },
+    {
+      "seq": 18,
+      "turn": 4,
+      "stage": 1,
+      "phase": "Movement",
+      "side": "Allied",
+      "event_index": 187,
+      "obs_hash": "44934958d0b4033f",
+      "proposed": [
+        {
+          "type": "pass"
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "accepted": [
+        {
+          "type": "pass"
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "rejected": [],
+      "ended_turn": true,
+      "implicit": false
+    },
+    {
+      "seq": 19,
+      "turn": 4,
+      "stage": 1,
+      "phase": "Movement",
+      "side": "Axis",
+      "event_index": 188,
+      "obs_hash": "7ec827ab54d5b933",
+      "proposed": [],
+      "accepted": [],
+      "rejected": [],
+      "ended_turn": false,
+      "implicit": false,
+      "model_error": "could not parse action JSON: no valid action plan in: []…"
+    },
+    {
+      "seq": 20,
+      "turn": 4,
+      "stage": 1,
+      "phase": "Movement",
+      "side": "Axis",
+      "event_index": 188,
+      "obs_hash": "",
+      "proposed": [
+        {
+          "type": "endTurn"
+        }
+      ],
+      "accepted": [
+        {
+          "type": "endTurn"
+        }
+      ],
+      "rejected": [],
+      "ended_turn": true,
+      "implicit": true
+    },
+    {
+      "seq": 21,
+      "turn": 4,
+      "stage": 2,
+      "phase": "Movement",
+      "side": "Axis",
+      "event_index": 189,
+      "obs_hash": "4f93cadd1543b3dd",
+      "proposed": [
+        {
+          "type": "move",
+          "unit": 6,
+          "path": [
+            {
+              "q": 28,
+              "r": 79
+            },
+            {
+              "q": 29,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 10,
+          "path": [
+            {
+              "q": 30,
+              "r": 79
+            },
+            {
+              "q": 30,
+              "r": 78
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 11,
+          "path": [
+            {
+              "q": 32,
+              "r": 80
+            },
+            {
+              "q": 32,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 9,
+          "path": [
+            {
+              "q": 34,
+              "r": 78
+            },
+            {
+              "q": 33,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 7,
+          "path": [
+            {
+              "q": 30,
+              "r": 81
+            },
+            {
+              "q": 31,
+              "r": 80
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 8,
+          "path": [
+            {
+              "q": 30,
+              "r": 80
+            },
+            {
+              "q": 31,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "accepted": [
+        {
+          "type": "move",
+          "unit": 6,
+          "path": [
+            {
+              "q": 28,
+              "r": 79
+            },
+            {
+              "q": 29,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 10,
+          "path": [
+            {
+              "q": 30,
+              "r": 79
+            },
+            {
+              "q": 30,
+              "r": 78
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 11,
+          "path": [
+            {
+              "q": 32,
+              "r": 80
+            },
+            {
+              "q": 32,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 9,
+          "path": [
+            {
+              "q": 34,
+              "r": 78
+            },
+            {
+              "q": 33,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 7,
+          "path": [
+            {
+              "q": 30,
+              "r": 81
+            },
+            {
+              "q": 31,
+              "r": 80
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 8,
+          "path": [
+            {
+              "q": 30,
+              "r": 80
+            },
+            {
+              "q": 31,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "rejected": [],
+      "ended_turn": true,
+      "implicit": false
+    },
+    {
+      "seq": 22,
+      "turn": 4,
+      "stage": 2,
+      "phase": "Movement",
+      "side": "Allied",
+      "event_index": 196,
+      "obs_hash": "7eca2de36f059d03",
+      "proposed": [
+        {
+          "type": "move",
+          "unit": 1,
+          "path": [
+            {
+              "q": 25,
+              "r": 104
+            },
+            {
+              "q": 26,
+              "r": 103
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 2,
+          "path": [
+            {
+              "q": 26,
+              "r": 107
+            },
+            {
+              "q": 27,
+              "r": 106
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 18,
+          "path": [
+            {
+              "q": 30,
+              "r": 107
+            },
+            {
+              "q": 29,
+              "r": 107
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "accepted": [
+        {
+          "type": "move",
+          "unit": 1,
+          "path": [
+            {
+              "q": 25,
+              "r": 104
+            },
+            {
+              "q": 26,
+              "r": 103
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 2,
+          "path": [
+            {
+              "q": 26,
+              "r": 107
+            },
+            {
+              "q": 27,
+              "r": 106
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 18,
+          "path": [
+            {
+              "q": 30,
+              "r": 107
+            },
+            {
+              "q": 29,
+              "r": 107
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "rejected": [],
+      "ended_turn": true,
+      "implicit": false
+    },
+    {
+      "seq": 23,
+      "turn": 4,
+      "stage": 3,
+      "phase": "Movement",
+      "side": "Allied",
+      "event_index": 200,
+      "obs_hash": "",
+      "proposed": [
+        {
+          "type": "endTurn"
+        }
+      ],
+      "accepted": [
+        {
+          "type": "endTurn"
+        }
+      ],
+      "rejected": [],
+      "ended_turn": true,
+      "implicit": true
+    },
+    {
+      "seq": 24,
+      "turn": 4,
+      "stage": 3,
+      "phase": "Movement",
+      "side": "Axis",
+      "event_index": 201,
+      "obs_hash": "88a4a546b22f325a",
+      "proposed": [
+        {
+          "type": "move",
+          "unit": 6,
+          "path": [
+            {
+              "q": 29,
+              "r": 79
+            },
+            {
+              "q": 28,
+              "r": 79
+            },
+            {
+              "q": 27,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "pass"
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "accepted": [
+        {
+          "type": "move",
+          "unit": 6,
+          "path": [
+            {
+              "q": 29,
+              "r": 79
+            },
+            {
+              "q": 28,
+              "r": 79
+            },
+            {
+              "q": 27,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "pass"
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "rejected": [],
+      "ended_turn": true,
+      "implicit": false
+    },
+    {
+      "seq": 25,
+      "turn": 5,
+      "stage": 1,
+      "phase": "Movement",
+      "side": "Allied",
+      "event_index": 235,
+      "obs_hash": "c98085b5dd4bdfb2",
+      "proposed": [
+        {
+          "type": "move",
+          "unit": 1,
+          "path": [
+            {
+              "q": 26,
+              "r": 103
+            },
+            {
+              "q": 25,
+              "r": 103
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 20,
+          "path": [
+            {
+              "q": 28,
+              "r": 140
+            },
+            {
+              "q": 28,
+              "r": 141
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 21,
+          "path": [
+            {
+              "q": 28,
+              "r": 140
+            },
+            {
+              "q": 28,
+              "r": 141
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 18,
+          "path": [
+            {
+              "q": 29,
+              "r": 107
+            },
+            {
+              "q": 29,
+              "r": 108
+            }
+          ]
+        },
+        {
+          "type": "pass"
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "accepted": [
+        {
+          "type": "move",
+          "unit": 1,
+          "path": [
+            {
+              "q": 26,
+              "r": 103
+            },
+            {
+              "q": 25,
+              "r": 103
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 18,
+          "path": [
+            {
+              "q": 29,
+              "r": 107
+            },
+            {
+              "q": 29,
+              "r": 108
+            }
+          ]
+        },
+        {
+          "type": "pass"
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "rejected": [
+        {
+          "action": {
+            "type": "move",
+            "unit": 20,
+            "path": [
+              {
+                "q": 28,
+                "r": 140
+              },
+              {
+                "q": 28,
+                "r": 141
+              }
+            ]
+          },
+          "error": "NotEnoughMovement: needs 255 CP, has 25",
+          "code": "NotEnoughMovement"
+        },
+        {
+          "action": {
+            "type": "move",
+            "unit": 21,
+            "path": [
+              {
+                "q": 28,
+                "r": 140
+              },
+              {
+                "q": 28,
+                "r": 141
+              }
+            ]
+          },
+          "error": "NotEnoughMovement: needs 255 CP, has 25",
+          "code": "NotEnoughMovement"
+        }
+      ],
+      "ended_turn": true,
+      "implicit": false
+    },
+    {
+      "seq": 26,
+      "turn": 5,
+      "stage": 1,
+      "phase": "Movement",
+      "side": "Axis",
+      "event_index": 240,
+      "obs_hash": "18607d7a5a1c106c",
+      "proposed": [
+        {
+          "type": "move",
+          "unit": 9,
+          "path": [
+            {
+              "q": 33,
+              "r": 79
+            },
+            {
+              "q": 32,
+              "r": 80
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 7,
+          "path": [
+            {
+              "q": 31,
+              "r": 80
+            },
+            {
+              "q": 30,
+              "r": 80
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 8,
+          "path": [
+            {
+              "q": 31,
+              "r": 79
+            },
+            {
+              "q": 30,
+              "r": 79
+            },
+            {
+              "q": 29,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 10,
+          "path": [
+            {
+              "q": 30,
+              "r": 78
+            },
+            {
+              "q": 29,
+              "r": 78
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 11,
+          "path": [
+            {
+              "q": 32,
+              "r": 79
+            },
+            {
+              "q": 32,
+              "r": 78
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 6,
+          "path": [
+            {
+              "q": 27,
+              "r": 79
+            },
+            {
+              "q": 27,
+              "r": 78
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "accepted": [
+        {
+          "type": "move",
+          "unit": 9,
+          "path": [
+            {
+              "q": 33,
+              "r": 79
+            },
+            {
+              "q": 32,
+              "r": 80
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 7,
+          "path": [
+            {
+              "q": 31,
+              "r": 80
+            },
+            {
+              "q": 30,
+              "r": 80
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 8,
+          "path": [
+            {
+              "q": 31,
+              "r": 79
+            },
+            {
+              "q": 30,
+              "r": 79
+            },
+            {
+              "q": 29,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 10,
+          "path": [
+            {
+              "q": 30,
+              "r": 78
+            },
+            {
+              "q": 29,
+              "r": 78
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 11,
+          "path": [
+            {
+              "q": 32,
+              "r": 79
+            },
+            {
+              "q": 32,
+              "r": 78
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 6,
+          "path": [
+            {
+              "q": 27,
+              "r": 79
+            },
+            {
+              "q": 27,
+              "r": 78
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "rejected": [],
+      "ended_turn": true,
+      "implicit": false
+    },
+    {
+      "seq": 27,
+      "turn": 5,
+      "stage": 2,
+      "phase": "Movement",
+      "side": "Allied",
+      "event_index": 247,
+      "obs_hash": "64cd36b314f81913",
+      "proposed": [
+        {
+          "type": "move",
+          "unit": 1,
+          "path": [
+            {
+              "q": 25,
+              "r": 103
+            },
+            {
+              "q": 25,
+              "r": 102
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 2,
+          "path": [
+            {
+              "q": 27,
+              "r": 106
+            },
+            {
+              "q": 27,
+              "r": 105
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 18,
+          "path": [
+            {
+              "q": 29,
+              "r": 108
+            },
+            {
+              "q": 29,
+              "r": 107
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 3,
+          "path": [
+            {
+              "q": 6,
+              "r": 166
+            },
+            {
+              "q": 7,
+              "r": 165
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "accepted": [
+        {
+          "type": "move",
+          "unit": 1,
+          "path": [
+            {
+              "q": 25,
+              "r": 103
+            },
+            {
+              "q": 25,
+              "r": 102
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 2,
+          "path": [
+            {
+              "q": 27,
+              "r": 106
+            },
+            {
+              "q": 27,
+              "r": 105
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 18,
+          "path": [
+            {
+              "q": 29,
+              "r": 108
+            },
+            {
+              "q": 29,
+              "r": 107
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 3,
+          "path": [
+            {
+              "q": 6,
+              "r": 166
+            },
+            {
+              "q": 7,
+              "r": 165
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "rejected": [],
+      "ended_turn": true,
+      "implicit": false
+    },
+    {
+      "seq": 28,
+      "turn": 5,
+      "stage": 2,
+      "phase": "Movement",
+      "side": "Axis",
+      "event_index": 252,
+      "obs_hash": "cbef3814873e6e45",
+      "proposed": [
+        {
+          "type": "endTurn"
+        }
+      ],
+      "accepted": [
+        {
+          "type": "endTurn"
+        }
+      ],
+      "rejected": [],
+      "ended_turn": true,
+      "implicit": false
+    },
+    {
+      "seq": 29,
+      "turn": 5,
+      "stage": 3,
+      "phase": "Movement",
+      "side": "Allied",
+      "event_index": 253,
+      "obs_hash": "6595e0556deeb589",
+      "proposed": [
+        {
+          "type": "move",
+          "unit": 1,
+          "path": [
+            {
+              "q": 25,
+              "r": 102
+            },
+            {
+              "q": 26,
+              "r": 101
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 2,
+          "path": [
+            {
+              "q": 27,
+              "r": 105
+            },
+            {
+              "q": 27,
+              "r": 104
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 18,
+          "path": [
+            {
+              "q": 29,
+              "r": 107
+            },
+            {
+              "q": 29,
+              "r": 106
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "accepted": [
+        {
+          "type": "move",
+          "unit": 1,
+          "path": [
+            {
+              "q": 25,
+              "r": 102
+            },
+            {
+              "q": 26,
+              "r": 101
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 2,
+          "path": [
+            {
+              "q": 27,
+              "r": 105
+            },
+            {
+              "q": 27,
+              "r": 104
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 18,
+          "path": [
+            {
+              "q": 29,
+              "r": 107
+            },
+            {
+              "q": 29,
+              "r": 106
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "rejected": [],
+      "ended_turn": true,
+      "implicit": false
+    },
+    {
+      "seq": 30,
+      "turn": 5,
+      "stage": 3,
+      "phase": "Movement",
+      "side": "Axis",
+      "event_index": 257,
+      "obs_hash": "679e25853fc043a7",
+      "proposed": [
+        {
+          "type": "move",
+          "unit": 7,
+          "path": [
+            {
+              "q": 30,
+              "r": 80
+            },
+            {
+              "q": 30,
+              "r": 81
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 9,
+          "path": [
+            {
+              "q": 32,
+              "r": 80
+            },
+            {
+              "q": 32,
+              "r": 81
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 8,
+          "path": [
+            {
+              "q": 29,
+              "r": 79
+            },
+            {
+              "q": 28,
+              "r": 80
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 10,
+          "path": [
+            {
+              "q": 29,
+              "r": 78
+            },
+            {
+              "q": 28,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 6,
+          "path": [
+            {
+              "q": 27,
+              "r": 78
+            },
+            {
+              "q": 26,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "accepted": [
+        {
+          "type": "move",
+          "unit": 7,
+          "path": [
+            {
+              "q": 30,
+              "r": 80
+            },
+            {
+              "q": 30,
+              "r": 81
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 9,
+          "path": [
+            {
+              "q": 32,
+              "r": 80
+            },
+            {
+              "q": 32,
+              "r": 81
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 8,
+          "path": [
+            {
+              "q": 29,
+              "r": 79
+            },
+            {
+              "q": 28,
+              "r": 80
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 10,
+          "path": [
+            {
+              "q": 29,
+              "r": 78
+            },
+            {
+              "q": 28,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 6,
+          "path": [
+            {
+              "q": 27,
+              "r": 78
+            },
+            {
+              "q": 26,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "rejected": [],
+      "ended_turn": true,
+      "implicit": false
+    },
+    {
+      "seq": 31,
+      "turn": 6,
+      "stage": 1,
+      "phase": "Movement",
+      "side": "Axis",
+      "event_index": 298,
+      "obs_hash": "",
+      "proposed": [
+        {
+          "type": "endTurn"
+        }
+      ],
+      "accepted": [
+        {
+          "type": "endTurn"
+        }
+      ],
+      "rejected": [],
+      "ended_turn": true,
+      "implicit": true
+    },
+    {
+      "seq": 32,
+      "turn": 6,
+      "stage": 1,
+      "phase": "Movement",
+      "side": "Allied",
+      "event_index": 299,
+      "obs_hash": "8890046920cbba84",
+      "proposed": [
+        {
+          "type": "move",
+          "unit": 1,
+          "path": [
+            {
+              "q": 26,
+              "r": 101
+            },
+            {
+              "q": 27,
+              "r": 100
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 2,
+          "path": [
+            {
+              "q": 27,
+              "r": 104
+            },
+            {
+              "q": 27,
+              "r": 103
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 18,
+          "path": [
+            {
+              "q": 29,
+              "r": 106
+            },
+            {
+              "q": 29,
+              "r": 105
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "accepted": [
+        {
+          "type": "move",
+          "unit": 1,
+          "path": [
+            {
+              "q": 26,
+              "r": 101
+            },
+            {
+              "q": 27,
+              "r": 100
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 2,
+          "path": [
+            {
+              "q": 27,
+              "r": 104
+            },
+            {
+              "q": 27,
+              "r": 103
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 18,
+          "path": [
+            {
+              "q": 29,
+              "r": 106
+            },
+            {
+              "q": 29,
+              "r": 105
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "rejected": [],
+      "ended_turn": true,
+      "implicit": false
+    },
+    {
+      "seq": 33,
+      "turn": 6,
+      "stage": 2,
+      "phase": "Movement",
+      "side": "Axis",
+      "event_index": 303,
+      "obs_hash": "67a83fd05ecd692e",
+      "proposed": [
+        {
+          "type": "move",
+          "unit": 6,
+          "path": [
+            {
+              "q": 26,
+              "r": 79
+            },
+            {
+              "q": 27,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 10,
+          "path": [
+            {
+              "q": 28,
+              "r": 79
+            },
+            {
+              "q": 29,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 8,
+          "path": [
+            {
+              "q": 28,
+              "r": 80
+            },
+            {
+              "q": 29,
+              "r": 80
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 7,
+          "path": [
+            {
+              "q": 30,
+              "r": 81
+            },
+            {
+              "q": 31,
+              "r": 81
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 11,
+          "path": [
+            {
+              "q": 32,
+              "r": 78
+            },
+            {
+              "q": 32,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 9,
+          "path": [
+            {
+              "q": 32,
+              "r": 81
+            },
+            {
+              "q": 32,
+              "r": 80
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 16,
+          "path": [
+            {
+              "q": 34,
+              "r": 79
+            },
+            {
+              "q": 33,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "accepted": [
+        {
+          "type": "move",
+          "unit": 6,
+          "path": [
+            {
+              "q": 26,
+              "r": 79
+            },
+            {
+              "q": 27,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 10,
+          "path": [
+            {
+              "q": 28,
+              "r": 79
+            },
+            {
+              "q": 29,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 8,
+          "path": [
+            {
+              "q": 28,
+              "r": 80
+            },
+            {
+              "q": 29,
+              "r": 80
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 7,
+          "path": [
+            {
+              "q": 30,
+              "r": 81
+            },
+            {
+              "q": 31,
+              "r": 81
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 11,
+          "path": [
+            {
+              "q": 32,
+              "r": 78
+            },
+            {
+              "q": 32,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 9,
+          "path": [
+            {
+              "q": 32,
+              "r": 81
+            },
+            {
+              "q": 32,
+              "r": 80
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 16,
+          "path": [
+            {
+              "q": 34,
+              "r": 79
+            },
+            {
+              "q": 33,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "rejected": [],
+      "ended_turn": true,
+      "implicit": false
+    },
+    {
+      "seq": 34,
+      "turn": 6,
+      "stage": 2,
+      "phase": "Movement",
+      "side": "Allied",
+      "event_index": 311,
+      "obs_hash": "abd85b4e75683ac3",
+      "proposed": [
+        {
+          "type": "move",
+          "unit": 1,
+          "path": [
+            {
+              "q": 27,
+              "r": 100
+            },
+            {
+              "q": 28,
+              "r": 99
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 2,
+          "path": [
+            {
+              "q": 27,
+              "r": 103
+            },
+            {
+              "q": 28,
+              "r": 102
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 18,
+          "path": [
+            {
+              "q": 29,
+              "r": 105
+            },
+            {
+              "q": 30,
+              "r": 105
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "accepted": [
+        {
+          "type": "move",
+          "unit": 1,
+          "path": [
+            {
+              "q": 27,
+              "r": 100
+            },
+            {
+              "q": 28,
+              "r": 99
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 2,
+          "path": [
+            {
+              "q": 27,
+              "r": 103
+            },
+            {
+              "q": 28,
+              "r": 102
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 18,
+          "path": [
+            {
+              "q": 29,
+              "r": 105
+            },
+            {
+              "q": 30,
+              "r": 105
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "rejected": [],
+      "ended_turn": true,
+      "implicit": false
+    },
+    {
+      "seq": 35,
+      "turn": 6,
+      "stage": 3,
+      "phase": "Movement",
+      "side": "Axis",
+      "event_index": 315,
+      "obs_hash": "cea001a6730f5f81",
+      "proposed": [
+        {
+          "type": "move",
+          "unit": 6,
+          "path": [
+            {
+              "q": 27,
+              "r": 79
+            },
+            {
+              "q": 28,
+              "r": 78
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 10,
+          "path": [
+            {
+              "q": 29,
+              "r": 79
+            },
+            {
+              "q": 30,
+              "r": 78
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 8,
+          "path": [
+            {
+              "q": 29,
+              "r": 80
+            },
+            {
+              "q": 30,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 7,
+          "path": [
+            {
+              "q": 31,
+              "r": 81
+            },
+            {
+              "q": 30,
+              "r": 81
+            },
+            {
+              "q": 29,
+              "r": 81
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 9,
+          "path": [
+            {
+              "q": 32,
+              "r": 80
+            },
+            {
+              "q": 31,
+              "r": 80
+            },
+            {
+              "q": 30,
+              "r": 80
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 11,
+          "path": [
+            {
+              "q": 32,
+              "r": 79
+            },
+            {
+              "q": 31,
+              "r": 79
+            },
+            {
+              "q": 30,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 16,
+          "path": [
+            {
+              "q": 33,
+              "r": 79
+            },
+            {
+              "q": 34,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "accepted": [
+        {
+          "type": "move",
+          "unit": 6,
+          "path": [
+            {
+              "q": 27,
+              "r": 79
+            },
+            {
+              "q": 28,
+              "r": 78
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 10,
+          "path": [
+            {
+              "q": 29,
+              "r": 79
+            },
+            {
+              "q": 30,
+              "r": 78
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 8,
+          "path": [
+            {
+              "q": 29,
+              "r": 80
+            },
+            {
+              "q": 30,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 7,
+          "path": [
+            {
+              "q": 31,
+              "r": 81
+            },
+            {
+              "q": 30,
+              "r": 81
+            },
+            {
+              "q": 29,
+              "r": 81
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 9,
+          "path": [
+            {
+              "q": 32,
+              "r": 80
+            },
+            {
+              "q": 31,
+              "r": 80
+            },
+            {
+              "q": 30,
+              "r": 80
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 16,
+          "path": [
+            {
+              "q": 33,
+              "r": 79
+            },
+            {
+              "q": 34,
+              "r": 79
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "rejected": [
+        {
+          "action": {
+            "type": "move",
+            "unit": 11,
+            "path": [
+              {
+                "q": 32,
+                "r": 79
+              },
+              {
+                "q": 31,
+                "r": 79
+              },
+              {
+                "q": 30,
+                "r": 79
+              }
+            ]
+          },
+          "error": "InvalidTarget: hex is occupied",
+          "code": "InvalidTarget"
+        }
+      ],
+      "ended_turn": true,
+      "implicit": false
+    },
+    {
+      "seq": 36,
+      "turn": 6,
+      "stage": 3,
+      "phase": "Movement",
+      "side": "Allied",
+      "event_index": 323,
+      "obs_hash": "6fe1eed0fb82c9ff",
+      "proposed": [
+        {
+          "type": "move",
+          "unit": 1,
+          "path": [
+            {
+              "q": 28,
+              "r": 99
+            },
+            {
+              "q": 29,
+              "r": 98
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 2,
+          "path": [
+            {
+              "q": 28,
+              "r": 102
+            },
+            {
+              "q": 29,
+              "r": 101
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 18,
+          "path": [
+            {
+              "q": 30,
+              "r": 105
+            },
+            {
+              "q": 29,
+              "r": 105
+            },
+            {
+              "q": 29,
+              "r": 104
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "accepted": [
+        {
+          "type": "move",
+          "unit": 1,
+          "path": [
+            {
+              "q": 28,
+              "r": 99
+            },
+            {
+              "q": 29,
+              "r": 98
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 2,
+          "path": [
+            {
+              "q": 28,
+              "r": 102
+            },
+            {
+              "q": 29,
+              "r": 101
+            }
+          ]
+        },
+        {
+          "type": "move",
+          "unit": 18,
+          "path": [
+            {
+              "q": 30,
+              "r": 105
+            },
+            {
+              "q": 29,
+              "r": 105
+            },
+            {
+              "q": 29,
+              "r": 104
+            }
+          ]
+        },
+        {
+          "type": "endTurn"
+        }
+      ],
+      "rejected": [],
+      "ended_turn": true,
+      "implicit": false
+    }
+  ],
+  "events": [
+    {
+      "type": "move",
+      "turn": 1,
+      "unit": 7,
+      "from": {
+        "q": 33,
+        "r": 79
+      },
+      "to": {
+        "q": 32,
+        "r": 80
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 1,
+      "unit": 8,
+      "from": {
+        "q": 32,
+        "r": 79
+      },
+      "to": {
+        "q": 31,
+        "r": 80
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "attack",
+      "turn": 1,
+      "attacker": 7,
+      "defender": 5,
+      "odds_numerator": 5,
+      "odds_denominator": 2,
+      "result": "diff +1",
+      "attacker_losses": 1,
+      "defender_losses": 0
+    },
+    {
+      "type": "illegalAction",
+      "turn": 1,
+      "side": "Axis",
+      "action": {
+        "type": "attack",
+        "attacker": 8,
+        "target": 5,
+        "airSupport": []
+      },
+      "error": "NotAdjacent: attacker must be adjacent"
+    },
+    {
+      "type": "move",
+      "turn": 1,
+      "unit": 6,
+      "from": {
+        "q": 28,
+        "r": 78
+      },
+      "to": {
+        "q": 29,
+        "r": 78
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 1,
+      "unit": 10,
+      "from": {
+        "q": 33,
+        "r": 78
+      },
+      "to": {
+        "q": 32,
+        "r": 78
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "turnEnd",
+      "turn": 1,
+      "side": "Axis"
+    },
+    {
+      "type": "attack",
+      "turn": 1,
+      "attacker": 5,
+      "defender": 7,
+      "odds_numerator": 1,
+      "odds_denominator": 8,
+      "result": "diff -1",
+      "attacker_losses": 1,
+      "defender_losses": 0
+    },
+    {
+      "type": "move",
+      "turn": 1,
+      "unit": 1,
+      "from": {
+        "q": 28,
+        "r": 106
+      },
+      "to": {
+        "q": 29,
+        "r": 105
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 1,
+      "unit": 2,
+      "from": {
+        "q": 29,
+        "r": 109
+      },
+      "to": {
+        "q": 29,
+        "r": 107
+      },
+      "mp_spent": 4,
+      "fuel_spent": 1
+    },
+    {
+      "type": "illegalAction",
+      "turn": 1,
+      "side": "Allied",
+      "action": {
+        "type": "move",
+        "unit": 18,
+        "path": [
+          {
+            "q": 30,
+            "r": 107
+          },
+          {
+            "q": 29,
+            "r": 107
+          },
+          {
+            "q": 29,
+            "r": 106
+          }
+        ]
+      },
+      "error": "InvalidTarget: hex is occupied"
+    },
+    {
+      "type": "turnEnd",
+      "turn": 1,
+      "side": "Allied"
+    },
+    {
+      "type": "retreat",
+      "turn": 1,
+      "unit": 5,
+      "from": {
+        "q": 32,
+        "r": 81
+      },
+      "to": {
+        "q": 31,
+        "r": 81
+      }
+    },
+    {
+      "type": "attack",
+      "turn": 1,
+      "attacker": 7,
+      "defender": 5,
+      "odds_numerator": 4,
+      "odds_denominator": 1,
+      "result": "diff +1",
+      "attacker_losses": 1,
+      "defender_losses": 0
+    },
+    {
+      "type": "attack",
+      "turn": 1,
+      "attacker": 8,
+      "defender": 5,
+      "odds_numerator": 5,
+      "odds_denominator": 1,
+      "result": "diff +1 engaged",
+      "attacker_losses": 0,
+      "defender_losses": 0
+    },
+    {
+      "type": "turnEnd",
+      "turn": 1,
+      "side": "Axis"
+    },
+    {
+      "type": "move",
+      "turn": 1,
+      "unit": 1,
+      "from": {
+        "q": 29,
+        "r": 105
+      },
+      "to": {
+        "q": 27,
+        "r": 105
+      },
+      "mp_spent": 4,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 1,
+      "unit": 2,
+      "from": {
+        "q": 29,
+        "r": 107
+      },
+      "to": {
+        "q": 28,
+        "r": 107
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "turnEnd",
+      "turn": 1,
+      "side": "Allied"
+    },
+    {
+      "type": "retreat",
+      "turn": 1,
+      "unit": 5,
+      "from": {
+        "q": 31,
+        "r": 81
+      },
+      "to": {
+        "q": 32,
+        "r": 81
+      }
+    },
+    {
+      "type": "attack",
+      "turn": 1,
+      "attacker": 8,
+      "defender": 5,
+      "odds_numerator": 5,
+      "odds_denominator": 1,
+      "result": "diff +1",
+      "attacker_losses": 1,
+      "defender_losses": 0
+    },
+    {
+      "type": "retreat",
+      "turn": 1,
+      "unit": 5,
+      "from": {
+        "q": 32,
+        "r": 81
+      },
+      "to": {
+        "q": 31,
+        "r": 81
+      }
+    },
+    {
+      "type": "attack",
+      "turn": 1,
+      "attacker": 7,
+      "defender": 5,
+      "odds_numerator": 3,
+      "odds_denominator": 1,
+      "result": "diff +1",
+      "attacker_losses": 0,
+      "defender_losses": 0
+    },
+    {
+      "type": "turnEnd",
+      "turn": 1,
+      "side": "Axis"
+    },
+    {
+      "type": "move",
+      "turn": 1,
+      "unit": 5,
+      "from": {
+        "q": 31,
+        "r": 81
+      },
+      "to": {
+        "q": 29,
+        "r": 81
+      },
+      "mp_spent": 4,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 1,
+      "unit": 1,
+      "from": {
+        "q": 27,
+        "r": 105
+      },
+      "to": {
+        "q": 28,
+        "r": 104
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 1,
+      "unit": 2,
+      "from": {
+        "q": 28,
+        "r": 107
+      },
+      "to": {
+        "q": 29,
+        "r": 107
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "turnEnd",
+      "turn": 1,
+      "side": "Allied"
+    },
+    {
+      "type": "reinforcement",
+      "turn": 2,
+      "unit": 20,
+      "name": "7th Royal Tank Regt",
+      "side": "Allied",
+      "kind": "Armor",
+      "strength": 3,
+      "hex": {
+        "q": 28,
+        "r": 140
+      }
+    },
+    {
+      "type": "convoy",
+      "turn": 2,
+      "tons": 10000
+    },
+    {
+      "type": "turnStart",
+      "turn": 2,
+      "side": "Allied"
+    },
+    {
+      "type": "supply",
+      "turn": 2,
+      "side": "Allied",
+      "unit": 4,
+      "name": "2nd NZ Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 2,
+      "side": "Allied",
+      "unit": 18,
+      "name": "Mersa Matruh Garrison",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 2,
+      "side": "Allied",
+      "unit": 19,
+      "name": "Polish (Carpathian) Brigade",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 2,
+      "side": "Allied",
+      "unit": 20,
+      "name": "7th Royal Tank Regt",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 2,
+      "side": "Allied",
+      "unit": 2,
+      "name": "4th Indian Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 2,
+      "side": "Allied",
+      "unit": 1,
+      "name": "7th Armoured Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 2,
+      "side": "Allied",
+      "unit": 5,
+      "name": "WDF 7th Medium Arty",
+      "status": "outOfSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 2,
+      "side": "Allied",
+      "unit": 3,
+      "name": "6th Australian Division",
+      "status": "outOfSupply"
+    },
+    {
+      "type": "evaporation",
+      "turn": 2,
+      "side": "Allied",
+      "subject": "7th Armoured Division (fuel 10)",
+      "amount": 2,
+      "rate_percent": 9
+    },
+    {
+      "type": "elimination",
+      "turn": 2,
+      "unit": 5,
+      "name": "WDF 7th Medium Arty",
+      "side": "Allied"
+    },
+    {
+      "type": "evaporation",
+      "turn": 2,
+      "side": "Allied",
+      "subject": "7th Royal Tank Regt (fuel 10)",
+      "amount": 2,
+      "rate_percent": 9
+    },
+    {
+      "type": "supply",
+      "turn": 2,
+      "side": "Axis",
+      "unit": 7,
+      "name": "1st Libyan Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 2,
+      "side": "Axis",
+      "unit": 14,
+      "name": "Benghazi Garrison",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 2,
+      "side": "Axis",
+      "unit": 17,
+      "name": "Derna Garrison",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 2,
+      "side": "Axis",
+      "unit": 8,
+      "name": "2nd Libyan Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 2,
+      "side": "Axis",
+      "unit": 10,
+      "name": "63rd Cirene Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 2,
+      "side": "Axis",
+      "unit": 11,
+      "name": "62nd Marmarica Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 2,
+      "side": "Axis",
+      "unit": 16,
+      "name": "Bardia Garrison",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 2,
+      "side": "Axis",
+      "unit": 9,
+      "name": "1st CCNN Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 2,
+      "side": "Axis",
+      "unit": 6,
+      "name": "Maletti Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 2,
+      "side": "Axis",
+      "unit": 13,
+      "name": "4th CCNN Division",
+      "status": "outOfSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 2,
+      "side": "Axis",
+      "unit": 12,
+      "name": "64th Catanzaro Division",
+      "status": "outOfSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 2,
+      "side": "Axis",
+      "unit": 15,
+      "name": "Tobruk Garrison",
+      "status": "outOfSupply"
+    },
+    {
+      "type": "evaporation",
+      "turn": 2,
+      "side": "Axis",
+      "subject": "Maletti Division (fuel 9)",
+      "amount": 1,
+      "rate_percent": 6
+    },
+    {
+      "type": "pasta",
+      "turn": 2,
+      "unit": 6,
+      "name": "Maletti Division",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 2,
+      "unit": 7,
+      "name": "1st Libyan Division",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 2,
+      "unit": 8,
+      "name": "2nd Libyan Division",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 2,
+      "unit": 9,
+      "name": "1st CCNN Division",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 2,
+      "unit": 10,
+      "name": "63rd Cirene Division",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 2,
+      "unit": 11,
+      "name": "62nd Marmarica Division",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 2,
+      "unit": 12,
+      "name": "64th Catanzaro Division",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 2,
+      "unit": 13,
+      "name": "4th CCNN Division",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 2,
+      "unit": 14,
+      "name": "Benghazi Garrison",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 2,
+      "unit": 15,
+      "name": "Tobruk Garrison",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 2,
+      "unit": 16,
+      "name": "Bardia Garrison",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 2,
+      "unit": 17,
+      "name": "Derna Garrison",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "turnEnd",
+      "turn": 2,
+      "side": "Allied"
+    },
+    {
+      "type": "move",
+      "turn": 2,
+      "unit": 6,
+      "from": {
+        "q": 29,
+        "r": 78
+      },
+      "to": {
+        "q": 29,
+        "r": 79
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 2,
+      "unit": 10,
+      "from": {
+        "q": 32,
+        "r": 78
+      },
+      "to": {
+        "q": 32,
+        "r": 79
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 2,
+      "unit": 11,
+      "from": {
+        "q": 32,
+        "r": 77
+      },
+      "to": {
+        "q": 33,
+        "r": 77
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 2,
+      "unit": 9,
+      "from": {
+        "q": 34,
+        "r": 76
+      },
+      "to": {
+        "q": 34,
+        "r": 77
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "turnEnd",
+      "turn": 2,
+      "side": "Axis"
+    },
+    {
+      "type": "turnEnd",
+      "turn": 2,
+      "side": "Axis"
+    },
+    {
+      "type": "move",
+      "turn": 2,
+      "unit": 1,
+      "from": {
+        "q": 28,
+        "r": 104
+      },
+      "to": {
+        "q": 27,
+        "r": 104
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 2,
+      "unit": 2,
+      "from": {
+        "q": 29,
+        "r": 107
+      },
+      "to": {
+        "q": 28,
+        "r": 107
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "turnEnd",
+      "turn": 2,
+      "side": "Allied"
+    },
+    {
+      "type": "turnEnd",
+      "turn": 2,
+      "side": "Allied"
+    },
+    {
+      "type": "move",
+      "turn": 2,
+      "unit": 6,
+      "from": {
+        "q": 29,
+        "r": 79
+      },
+      "to": {
+        "q": 28,
+        "r": 79
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 2,
+      "unit": 10,
+      "from": {
+        "q": 32,
+        "r": 79
+      },
+      "to": {
+        "q": 31,
+        "r": 79
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 2,
+      "unit": 8,
+      "from": {
+        "q": 31,
+        "r": 80
+      },
+      "to": {
+        "q": 30,
+        "r": 80
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 2,
+      "unit": 7,
+      "from": {
+        "q": 32,
+        "r": 80
+      },
+      "to": {
+        "q": 31,
+        "r": 81
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 2,
+      "unit": 11,
+      "from": {
+        "q": 33,
+        "r": 77
+      },
+      "to": {
+        "q": 32,
+        "r": 78
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 2,
+      "unit": 9,
+      "from": {
+        "q": 34,
+        "r": 77
+      },
+      "to": {
+        "q": 33,
+        "r": 78
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "turnEnd",
+      "turn": 2,
+      "side": "Axis"
+    },
+    {
+      "type": "convoy",
+      "turn": 3,
+      "tons": 13000
+    },
+    {
+      "type": "turnStart",
+      "turn": 3,
+      "side": "Axis"
+    },
+    {
+      "type": "supply",
+      "turn": 3,
+      "side": "Allied",
+      "unit": 4,
+      "name": "2nd NZ Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 3,
+      "side": "Allied",
+      "unit": 18,
+      "name": "Mersa Matruh Garrison",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 3,
+      "side": "Allied",
+      "unit": 19,
+      "name": "Polish (Carpathian) Brigade",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 3,
+      "side": "Allied",
+      "unit": 20,
+      "name": "7th Royal Tank Regt",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 3,
+      "side": "Allied",
+      "unit": 2,
+      "name": "4th Indian Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 3,
+      "side": "Allied",
+      "unit": 1,
+      "name": "7th Armoured Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 3,
+      "side": "Allied",
+      "unit": 3,
+      "name": "6th Australian Division",
+      "status": "outOfSupply"
+    },
+    {
+      "type": "evaporation",
+      "turn": 3,
+      "side": "Allied",
+      "subject": "7th Armoured Division (fuel 10)",
+      "amount": 2,
+      "rate_percent": 9
+    },
+    {
+      "type": "evaporation",
+      "turn": 3,
+      "side": "Allied",
+      "subject": "7th Royal Tank Regt (fuel 10)",
+      "amount": 2,
+      "rate_percent": 9
+    },
+    {
+      "type": "supply",
+      "turn": 3,
+      "side": "Axis",
+      "unit": 14,
+      "name": "Benghazi Garrison",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 3,
+      "side": "Axis",
+      "unit": 17,
+      "name": "Derna Garrison",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 3,
+      "side": "Axis",
+      "unit": 7,
+      "name": "1st Libyan Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 3,
+      "side": "Axis",
+      "unit": 8,
+      "name": "2nd Libyan Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 3,
+      "side": "Axis",
+      "unit": 9,
+      "name": "1st CCNN Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 3,
+      "side": "Axis",
+      "unit": 10,
+      "name": "63rd Cirene Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 3,
+      "side": "Axis",
+      "unit": 11,
+      "name": "62nd Marmarica Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 3,
+      "side": "Axis",
+      "unit": 16,
+      "name": "Bardia Garrison",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 3,
+      "side": "Axis",
+      "unit": 6,
+      "name": "Maletti Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 3,
+      "side": "Axis",
+      "unit": 13,
+      "name": "4th CCNN Division",
+      "status": "outOfSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 3,
+      "side": "Axis",
+      "unit": 12,
+      "name": "64th Catanzaro Division",
+      "status": "outOfSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 3,
+      "side": "Axis",
+      "unit": 15,
+      "name": "Tobruk Garrison",
+      "status": "outOfSupply"
+    },
+    {
+      "type": "evaporation",
+      "turn": 3,
+      "side": "Axis",
+      "subject": "Maletti Division (fuel 9)",
+      "amount": 1,
+      "rate_percent": 6
+    },
+    {
+      "type": "pasta",
+      "turn": 3,
+      "unit": 6,
+      "name": "Maletti Division",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 3,
+      "unit": 7,
+      "name": "1st Libyan Division",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 3,
+      "unit": 8,
+      "name": "2nd Libyan Division",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 3,
+      "unit": 9,
+      "name": "1st CCNN Division",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 3,
+      "unit": 10,
+      "name": "63rd Cirene Division",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 3,
+      "unit": 11,
+      "name": "62nd Marmarica Division",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 3,
+      "unit": 12,
+      "name": "64th Catanzaro Division",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 3,
+      "unit": 13,
+      "name": "4th CCNN Division",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 3,
+      "unit": 14,
+      "name": "Benghazi Garrison",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 3,
+      "unit": 15,
+      "name": "Tobruk Garrison",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "elimination",
+      "turn": 3,
+      "unit": 15,
+      "name": "Tobruk Garrison",
+      "side": "Axis"
+    },
+    {
+      "type": "pasta",
+      "turn": 3,
+      "unit": 16,
+      "name": "Bardia Garrison",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 3,
+      "unit": 17,
+      "name": "Derna Garrison",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "turnEnd",
+      "turn": 3,
+      "side": "Axis"
+    },
+    {
+      "type": "move",
+      "turn": 3,
+      "unit": 1,
+      "from": {
+        "q": 27,
+        "r": 104
+      },
+      "to": {
+        "q": 26,
+        "r": 104
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 3,
+      "unit": 2,
+      "from": {
+        "q": 28,
+        "r": 107
+      },
+      "to": {
+        "q": 27,
+        "r": 107
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 3,
+      "unit": 3,
+      "from": {
+        "q": 6,
+        "r": 168
+      },
+      "to": {
+        "q": 6,
+        "r": 167
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 3,
+      "unit": 18,
+      "from": {
+        "q": 30,
+        "r": 107
+      },
+      "to": {
+        "q": 29,
+        "r": 107
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "turnEnd",
+      "turn": 3,
+      "side": "Allied"
+    },
+    {
+      "type": "move",
+      "turn": 3,
+      "unit": 6,
+      "from": {
+        "q": 28,
+        "r": 79
+      },
+      "to": {
+        "q": 28,
+        "r": 78
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 3,
+      "unit": 10,
+      "from": {
+        "q": 31,
+        "r": 79
+      },
+      "to": {
+        "q": 31,
+        "r": 78
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 3,
+      "unit": 11,
+      "from": {
+        "q": 32,
+        "r": 78
+      },
+      "to": {
+        "q": 32,
+        "r": 79
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "illegalAction",
+      "turn": 3,
+      "side": "Axis",
+      "action": {
+        "type": "move",
+        "unit": 9,
+        "path": [
+          {
+            "q": 33,
+            "r": 78
+          },
+          {
+            "q": 32,
+            "r": 79
+          },
+          {
+            "q": 31,
+            "r": 80
+          }
+        ]
+      },
+      "error": "InvalidTarget: hex is occupied"
+    },
+    {
+      "type": "move",
+      "turn": 3,
+      "unit": 7,
+      "from": {
+        "q": 31,
+        "r": 81
+      },
+      "to": {
+        "q": 31,
+        "r": 80
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "turnEnd",
+      "turn": 3,
+      "side": "Axis"
+    },
+    {
+      "type": "move",
+      "turn": 3,
+      "unit": 1,
+      "from": {
+        "q": 26,
+        "r": 104
+      },
+      "to": {
+        "q": 25,
+        "r": 104
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 3,
+      "unit": 2,
+      "from": {
+        "q": 27,
+        "r": 107
+      },
+      "to": {
+        "q": 26,
+        "r": 107
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 3,
+      "unit": 18,
+      "from": {
+        "q": 29,
+        "r": 107
+      },
+      "to": {
+        "q": 30,
+        "r": 107
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 3,
+      "unit": 3,
+      "from": {
+        "q": 6,
+        "r": 167
+      },
+      "to": {
+        "q": 6,
+        "r": 166
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "turnEnd",
+      "turn": 3,
+      "side": "Allied"
+    },
+    {
+      "type": "turnEnd",
+      "turn": 3,
+      "side": "Allied"
+    },
+    {
+      "type": "move",
+      "turn": 3,
+      "unit": 6,
+      "from": {
+        "q": 28,
+        "r": 78
+      },
+      "to": {
+        "q": 28,
+        "r": 79
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 3,
+      "unit": 7,
+      "from": {
+        "q": 31,
+        "r": 80
+      },
+      "to": {
+        "q": 30,
+        "r": 81
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "illegalAction",
+      "turn": 3,
+      "side": "Axis",
+      "action": {
+        "type": "move",
+        "unit": 8,
+        "path": [
+          {
+            "q": 30,
+            "r": 80
+          },
+          {
+            "q": 30,
+            "r": 81
+          }
+        ]
+      },
+      "error": "InvalidTarget: hex is occupied"
+    },
+    {
+      "type": "move",
+      "turn": 3,
+      "unit": 9,
+      "from": {
+        "q": 33,
+        "r": 78
+      },
+      "to": {
+        "q": 34,
+        "r": 78
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 3,
+      "unit": 11,
+      "from": {
+        "q": 32,
+        "r": 79
+      },
+      "to": {
+        "q": 32,
+        "r": 80
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 3,
+      "unit": 10,
+      "from": {
+        "q": 31,
+        "r": 78
+      },
+      "to": {
+        "q": 30,
+        "r": 79
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 3,
+      "unit": 16,
+      "from": {
+        "q": 35,
+        "r": 78
+      },
+      "to": {
+        "q": 34,
+        "r": 79
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "turnEnd",
+      "turn": 3,
+      "side": "Axis"
+    },
+    {
+      "type": "reinforcement",
+      "turn": 4,
+      "unit": 21,
+      "name": "3rd Kings Own Hussars",
+      "side": "Allied",
+      "kind": "Armor",
+      "strength": 3,
+      "hex": {
+        "q": 28,
+        "r": 140
+      }
+    },
+    {
+      "type": "convoy",
+      "turn": 4,
+      "tons": 16000
+    },
+    {
+      "type": "turnStart",
+      "turn": 4,
+      "side": "Allied"
+    },
+    {
+      "type": "supply",
+      "turn": 4,
+      "side": "Allied",
+      "unit": 4,
+      "name": "2nd NZ Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 4,
+      "side": "Allied",
+      "unit": 18,
+      "name": "Mersa Matruh Garrison",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 4,
+      "side": "Allied",
+      "unit": 19,
+      "name": "Polish (Carpathian) Brigade",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 4,
+      "side": "Allied",
+      "unit": 20,
+      "name": "7th Royal Tank Regt",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 4,
+      "side": "Allied",
+      "unit": 21,
+      "name": "3rd Kings Own Hussars",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 4,
+      "side": "Allied",
+      "unit": 2,
+      "name": "4th Indian Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 4,
+      "side": "Allied",
+      "unit": 1,
+      "name": "7th Armoured Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 4,
+      "side": "Allied",
+      "unit": 3,
+      "name": "6th Australian Division",
+      "status": "outOfSupply"
+    },
+    {
+      "type": "evaporation",
+      "turn": 4,
+      "side": "Allied",
+      "subject": "7th Armoured Division (fuel 10)",
+      "amount": 2,
+      "rate_percent": 9
+    },
+    {
+      "type": "evaporation",
+      "turn": 4,
+      "side": "Allied",
+      "subject": "7th Royal Tank Regt (fuel 10)",
+      "amount": 2,
+      "rate_percent": 9
+    },
+    {
+      "type": "evaporation",
+      "turn": 4,
+      "side": "Allied",
+      "subject": "3rd Kings Own Hussars (fuel 10)",
+      "amount": 2,
+      "rate_percent": 9
+    },
+    {
+      "type": "supply",
+      "turn": 4,
+      "side": "Axis",
+      "unit": 11,
+      "name": "62nd Marmarica Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 4,
+      "side": "Axis",
+      "unit": 14,
+      "name": "Benghazi Garrison",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 4,
+      "side": "Axis",
+      "unit": 17,
+      "name": "Derna Garrison",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 4,
+      "side": "Axis",
+      "unit": 7,
+      "name": "1st Libyan Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 4,
+      "side": "Axis",
+      "unit": 8,
+      "name": "2nd Libyan Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 4,
+      "side": "Axis",
+      "unit": 9,
+      "name": "1st CCNN Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 4,
+      "side": "Axis",
+      "unit": 16,
+      "name": "Bardia Garrison",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 4,
+      "side": "Axis",
+      "unit": 10,
+      "name": "63rd Cirene Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 4,
+      "side": "Axis",
+      "unit": 6,
+      "name": "Maletti Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 4,
+      "side": "Axis",
+      "unit": 13,
+      "name": "4th CCNN Division",
+      "status": "outOfSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 4,
+      "side": "Axis",
+      "unit": 12,
+      "name": "64th Catanzaro Division",
+      "status": "outOfSupply"
+    },
+    {
+      "type": "evaporation",
+      "turn": 4,
+      "side": "Axis",
+      "subject": "Maletti Division (fuel 9)",
+      "amount": 1,
+      "rate_percent": 6
+    },
+    {
+      "type": "pasta",
+      "turn": 4,
+      "unit": 6,
+      "name": "Maletti Division",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 4,
+      "unit": 7,
+      "name": "1st Libyan Division",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 4,
+      "unit": 8,
+      "name": "2nd Libyan Division",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 4,
+      "unit": 9,
+      "name": "1st CCNN Division",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 4,
+      "unit": 10,
+      "name": "63rd Cirene Division",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 4,
+      "unit": 11,
+      "name": "62nd Marmarica Division",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 4,
+      "unit": 12,
+      "name": "64th Catanzaro Division",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "elimination",
+      "turn": 4,
+      "unit": 12,
+      "name": "64th Catanzaro Division",
+      "side": "Axis"
+    },
+    {
+      "type": "pasta",
+      "turn": 4,
+      "unit": 13,
+      "name": "4th CCNN Division",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "elimination",
+      "turn": 4,
+      "unit": 13,
+      "name": "4th CCNN Division",
+      "side": "Axis"
+    },
+    {
+      "type": "pasta",
+      "turn": 4,
+      "unit": 14,
+      "name": "Benghazi Garrison",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 4,
+      "unit": 16,
+      "name": "Bardia Garrison",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 4,
+      "unit": 17,
+      "name": "Derna Garrison",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "turnEnd",
+      "turn": 4,
+      "side": "Allied"
+    },
+    {
+      "type": "turnEnd",
+      "turn": 4,
+      "side": "Axis"
+    },
+    {
+      "type": "move",
+      "turn": 4,
+      "unit": 6,
+      "from": {
+        "q": 28,
+        "r": 79
+      },
+      "to": {
+        "q": 29,
+        "r": 79
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 4,
+      "unit": 10,
+      "from": {
+        "q": 30,
+        "r": 79
+      },
+      "to": {
+        "q": 30,
+        "r": 78
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 4,
+      "unit": 11,
+      "from": {
+        "q": 32,
+        "r": 80
+      },
+      "to": {
+        "q": 32,
+        "r": 79
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 4,
+      "unit": 9,
+      "from": {
+        "q": 34,
+        "r": 78
+      },
+      "to": {
+        "q": 33,
+        "r": 79
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 4,
+      "unit": 7,
+      "from": {
+        "q": 30,
+        "r": 81
+      },
+      "to": {
+        "q": 31,
+        "r": 80
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 4,
+      "unit": 8,
+      "from": {
+        "q": 30,
+        "r": 80
+      },
+      "to": {
+        "q": 31,
+        "r": 79
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "turnEnd",
+      "turn": 4,
+      "side": "Axis"
+    },
+    {
+      "type": "move",
+      "turn": 4,
+      "unit": 1,
+      "from": {
+        "q": 25,
+        "r": 104
+      },
+      "to": {
+        "q": 26,
+        "r": 103
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 4,
+      "unit": 2,
+      "from": {
+        "q": 26,
+        "r": 107
+      },
+      "to": {
+        "q": 27,
+        "r": 106
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 4,
+      "unit": 18,
+      "from": {
+        "q": 30,
+        "r": 107
+      },
+      "to": {
+        "q": 29,
+        "r": 107
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "turnEnd",
+      "turn": 4,
+      "side": "Allied"
+    },
+    {
+      "type": "turnEnd",
+      "turn": 4,
+      "side": "Allied"
+    },
+    {
+      "type": "move",
+      "turn": 4,
+      "unit": 6,
+      "from": {
+        "q": 29,
+        "r": 79
+      },
+      "to": {
+        "q": 27,
+        "r": 79
+      },
+      "mp_spent": 4,
+      "fuel_spent": 1
+    },
+    {
+      "type": "turnEnd",
+      "turn": 4,
+      "side": "Axis"
+    },
+    {
+      "type": "convoy",
+      "turn": 5,
+      "tons": 10000
+    },
+    {
+      "type": "turnStart",
+      "turn": 5,
+      "side": "Allied"
+    },
+    {
+      "type": "supply",
+      "turn": 5,
+      "side": "Allied",
+      "unit": 4,
+      "name": "2nd NZ Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 5,
+      "side": "Allied",
+      "unit": 19,
+      "name": "Polish (Carpathian) Brigade",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 5,
+      "side": "Allied",
+      "unit": 20,
+      "name": "7th Royal Tank Regt",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 5,
+      "side": "Allied",
+      "unit": 21,
+      "name": "3rd Kings Own Hussars",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 5,
+      "side": "Allied",
+      "unit": 18,
+      "name": "Mersa Matruh Garrison",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 5,
+      "side": "Allied",
+      "unit": 2,
+      "name": "4th Indian Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 5,
+      "side": "Allied",
+      "unit": 1,
+      "name": "7th Armoured Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 5,
+      "side": "Allied",
+      "unit": 3,
+      "name": "6th Australian Division",
+      "status": "outOfSupply"
+    },
+    {
+      "type": "evaporation",
+      "turn": 5,
+      "side": "Allied",
+      "subject": "7th Armoured Division (fuel 10)",
+      "amount": 2,
+      "rate_percent": 9
+    },
+    {
+      "type": "evaporation",
+      "turn": 5,
+      "side": "Allied",
+      "subject": "7th Royal Tank Regt (fuel 10)",
+      "amount": 2,
+      "rate_percent": 9
+    },
+    {
+      "type": "evaporation",
+      "turn": 5,
+      "side": "Allied",
+      "subject": "3rd Kings Own Hussars (fuel 10)",
+      "amount": 2,
+      "rate_percent": 9
+    },
+    {
+      "type": "supply",
+      "turn": 5,
+      "side": "Axis",
+      "unit": 14,
+      "name": "Benghazi Garrison",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 5,
+      "side": "Axis",
+      "unit": 17,
+      "name": "Derna Garrison",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 5,
+      "side": "Axis",
+      "unit": 7,
+      "name": "1st Libyan Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 5,
+      "side": "Axis",
+      "unit": 9,
+      "name": "1st CCNN Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 5,
+      "side": "Axis",
+      "unit": 11,
+      "name": "62nd Marmarica Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 5,
+      "side": "Axis",
+      "unit": 8,
+      "name": "2nd Libyan Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 5,
+      "side": "Axis",
+      "unit": 16,
+      "name": "Bardia Garrison",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 5,
+      "side": "Axis",
+      "unit": 10,
+      "name": "63rd Cirene Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 5,
+      "side": "Axis",
+      "unit": 6,
+      "name": "Maletti Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "evaporation",
+      "turn": 5,
+      "side": "Axis",
+      "subject": "Maletti Division (fuel 9)",
+      "amount": 1,
+      "rate_percent": 6
+    },
+    {
+      "type": "pasta",
+      "turn": 5,
+      "unit": 6,
+      "name": "Maletti Division",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 5,
+      "unit": 7,
+      "name": "1st Libyan Division",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 5,
+      "unit": 8,
+      "name": "2nd Libyan Division",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 5,
+      "unit": 9,
+      "name": "1st CCNN Division",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 5,
+      "unit": 10,
+      "name": "63rd Cirene Division",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 5,
+      "unit": 11,
+      "name": "62nd Marmarica Division",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 5,
+      "unit": 14,
+      "name": "Benghazi Garrison",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 5,
+      "unit": 16,
+      "name": "Bardia Garrison",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 5,
+      "unit": 17,
+      "name": "Derna Garrison",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "move",
+      "turn": 5,
+      "unit": 1,
+      "from": {
+        "q": 26,
+        "r": 103
+      },
+      "to": {
+        "q": 25,
+        "r": 103
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "illegalAction",
+      "turn": 5,
+      "side": "Allied",
+      "action": {
+        "type": "move",
+        "unit": 20,
+        "path": [
+          {
+            "q": 28,
+            "r": 140
+          },
+          {
+            "q": 28,
+            "r": 141
+          }
+        ]
+      },
+      "error": "NotEnoughMovement: needs 255 CP, has 25"
+    },
+    {
+      "type": "illegalAction",
+      "turn": 5,
+      "side": "Allied",
+      "action": {
+        "type": "move",
+        "unit": 21,
+        "path": [
+          {
+            "q": 28,
+            "r": 140
+          },
+          {
+            "q": 28,
+            "r": 141
+          }
+        ]
+      },
+      "error": "NotEnoughMovement: needs 255 CP, has 25"
+    },
+    {
+      "type": "move",
+      "turn": 5,
+      "unit": 18,
+      "from": {
+        "q": 29,
+        "r": 107
+      },
+      "to": {
+        "q": 29,
+        "r": 108
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "turnEnd",
+      "turn": 5,
+      "side": "Allied"
+    },
+    {
+      "type": "move",
+      "turn": 5,
+      "unit": 9,
+      "from": {
+        "q": 33,
+        "r": 79
+      },
+      "to": {
+        "q": 32,
+        "r": 80
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 5,
+      "unit": 7,
+      "from": {
+        "q": 31,
+        "r": 80
+      },
+      "to": {
+        "q": 30,
+        "r": 80
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 5,
+      "unit": 8,
+      "from": {
+        "q": 31,
+        "r": 79
+      },
+      "to": {
+        "q": 29,
+        "r": 79
+      },
+      "mp_spent": 4,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 5,
+      "unit": 10,
+      "from": {
+        "q": 30,
+        "r": 78
+      },
+      "to": {
+        "q": 29,
+        "r": 78
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 5,
+      "unit": 11,
+      "from": {
+        "q": 32,
+        "r": 79
+      },
+      "to": {
+        "q": 32,
+        "r": 78
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 5,
+      "unit": 6,
+      "from": {
+        "q": 27,
+        "r": 79
+      },
+      "to": {
+        "q": 27,
+        "r": 78
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "turnEnd",
+      "turn": 5,
+      "side": "Axis"
+    },
+    {
+      "type": "move",
+      "turn": 5,
+      "unit": 1,
+      "from": {
+        "q": 25,
+        "r": 103
+      },
+      "to": {
+        "q": 25,
+        "r": 102
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 5,
+      "unit": 2,
+      "from": {
+        "q": 27,
+        "r": 106
+      },
+      "to": {
+        "q": 27,
+        "r": 105
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 5,
+      "unit": 18,
+      "from": {
+        "q": 29,
+        "r": 108
+      },
+      "to": {
+        "q": 29,
+        "r": 107
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 5,
+      "unit": 3,
+      "from": {
+        "q": 6,
+        "r": 166
+      },
+      "to": {
+        "q": 7,
+        "r": 165
+      },
+      "mp_spent": 3,
+      "fuel_spent": 1
+    },
+    {
+      "type": "turnEnd",
+      "turn": 5,
+      "side": "Allied"
+    },
+    {
+      "type": "turnEnd",
+      "turn": 5,
+      "side": "Axis"
+    },
+    {
+      "type": "move",
+      "turn": 5,
+      "unit": 1,
+      "from": {
+        "q": 25,
+        "r": 102
+      },
+      "to": {
+        "q": 26,
+        "r": 101
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 5,
+      "unit": 2,
+      "from": {
+        "q": 27,
+        "r": 105
+      },
+      "to": {
+        "q": 27,
+        "r": 104
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 5,
+      "unit": 18,
+      "from": {
+        "q": 29,
+        "r": 107
+      },
+      "to": {
+        "q": 29,
+        "r": 106
+      },
+      "mp_spent": 3,
+      "fuel_spent": 1
+    },
+    {
+      "type": "turnEnd",
+      "turn": 5,
+      "side": "Allied"
+    },
+    {
+      "type": "move",
+      "turn": 5,
+      "unit": 7,
+      "from": {
+        "q": 30,
+        "r": 80
+      },
+      "to": {
+        "q": 30,
+        "r": 81
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 5,
+      "unit": 9,
+      "from": {
+        "q": 32,
+        "r": 80
+      },
+      "to": {
+        "q": 32,
+        "r": 81
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 5,
+      "unit": 8,
+      "from": {
+        "q": 29,
+        "r": 79
+      },
+      "to": {
+        "q": 28,
+        "r": 80
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 5,
+      "unit": 10,
+      "from": {
+        "q": 29,
+        "r": 78
+      },
+      "to": {
+        "q": 28,
+        "r": 79
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 5,
+      "unit": 6,
+      "from": {
+        "q": 27,
+        "r": 78
+      },
+      "to": {
+        "q": 26,
+        "r": 79
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "turnEnd",
+      "turn": 5,
+      "side": "Axis"
+    },
+    {
+      "type": "reinforcement",
+      "turn": 6,
+      "unit": 22,
+      "name": "6th NZ Brigade",
+      "side": "Allied",
+      "kind": "Infantry",
+      "strength": 4,
+      "hex": {
+        "q": 28,
+        "r": 140
+      }
+    },
+    {
+      "type": "convoy",
+      "turn": 6,
+      "tons": 16000
+    },
+    {
+      "type": "turnStart",
+      "turn": 6,
+      "side": "Axis"
+    },
+    {
+      "type": "supply",
+      "turn": 6,
+      "side": "Allied",
+      "unit": 4,
+      "name": "2nd NZ Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 6,
+      "side": "Allied",
+      "unit": 19,
+      "name": "Polish (Carpathian) Brigade",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 6,
+      "side": "Allied",
+      "unit": 20,
+      "name": "7th Royal Tank Regt",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 6,
+      "side": "Allied",
+      "unit": 21,
+      "name": "3rd Kings Own Hussars",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 6,
+      "side": "Allied",
+      "unit": 22,
+      "name": "6th NZ Brigade",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 6,
+      "side": "Allied",
+      "unit": 18,
+      "name": "Mersa Matruh Garrison",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 6,
+      "side": "Allied",
+      "unit": 2,
+      "name": "4th Indian Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 6,
+      "side": "Allied",
+      "unit": 1,
+      "name": "7th Armoured Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 6,
+      "side": "Allied",
+      "unit": 3,
+      "name": "6th Australian Division",
+      "status": "outOfSupply"
+    },
+    {
+      "type": "evaporation",
+      "turn": 6,
+      "side": "Allied",
+      "subject": "7th Armoured Division (fuel 10)",
+      "amount": 2,
+      "rate_percent": 9
+    },
+    {
+      "type": "elimination",
+      "turn": 6,
+      "unit": 3,
+      "name": "6th Australian Division",
+      "side": "Allied"
+    },
+    {
+      "type": "evaporation",
+      "turn": 6,
+      "side": "Allied",
+      "subject": "7th Royal Tank Regt (fuel 10)",
+      "amount": 2,
+      "rate_percent": 9
+    },
+    {
+      "type": "evaporation",
+      "turn": 6,
+      "side": "Allied",
+      "subject": "3rd Kings Own Hussars (fuel 10)",
+      "amount": 2,
+      "rate_percent": 9
+    },
+    {
+      "type": "supply",
+      "turn": 6,
+      "side": "Axis",
+      "unit": 14,
+      "name": "Benghazi Garrison",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 6,
+      "side": "Axis",
+      "unit": 17,
+      "name": "Derna Garrison",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 6,
+      "side": "Axis",
+      "unit": 9,
+      "name": "1st CCNN Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 6,
+      "side": "Axis",
+      "unit": 7,
+      "name": "1st Libyan Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 6,
+      "side": "Axis",
+      "unit": 11,
+      "name": "62nd Marmarica Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 6,
+      "side": "Axis",
+      "unit": 16,
+      "name": "Bardia Garrison",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 6,
+      "side": "Axis",
+      "unit": 8,
+      "name": "2nd Libyan Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 6,
+      "side": "Axis",
+      "unit": 10,
+      "name": "63rd Cirene Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "supply",
+      "turn": 6,
+      "side": "Axis",
+      "unit": 6,
+      "name": "Maletti Division",
+      "status": "inSupply"
+    },
+    {
+      "type": "evaporation",
+      "turn": 6,
+      "side": "Axis",
+      "subject": "Maletti Division (fuel 9)",
+      "amount": 1,
+      "rate_percent": 6
+    },
+    {
+      "type": "pasta",
+      "turn": 6,
+      "unit": 6,
+      "name": "Maletti Division",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 6,
+      "unit": 7,
+      "name": "1st Libyan Division",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 6,
+      "unit": 8,
+      "name": "2nd Libyan Division",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 6,
+      "unit": 9,
+      "name": "1st CCNN Division",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 6,
+      "unit": 10,
+      "name": "63rd Cirene Division",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 6,
+      "unit": 11,
+      "name": "62nd Marmarica Division",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 6,
+      "unit": 14,
+      "name": "Benghazi Garrison",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 6,
+      "unit": 16,
+      "name": "Bardia Garrison",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "pasta",
+      "turn": 6,
+      "unit": 17,
+      "name": "Derna Garrison",
+      "note": "extra water demand for pasta (+1 supply draw)"
+    },
+    {
+      "type": "turnEnd",
+      "turn": 6,
+      "side": "Axis"
+    },
+    {
+      "type": "move",
+      "turn": 6,
+      "unit": 1,
+      "from": {
+        "q": 26,
+        "r": 101
+      },
+      "to": {
+        "q": 27,
+        "r": 100
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 6,
+      "unit": 2,
+      "from": {
+        "q": 27,
+        "r": 104
+      },
+      "to": {
+        "q": 27,
+        "r": 103
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 6,
+      "unit": 18,
+      "from": {
+        "q": 29,
+        "r": 106
+      },
+      "to": {
+        "q": 29,
+        "r": 105
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "turnEnd",
+      "turn": 6,
+      "side": "Allied"
+    },
+    {
+      "type": "move",
+      "turn": 6,
+      "unit": 6,
+      "from": {
+        "q": 26,
+        "r": 79
+      },
+      "to": {
+        "q": 27,
+        "r": 79
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 6,
+      "unit": 10,
+      "from": {
+        "q": 28,
+        "r": 79
+      },
+      "to": {
+        "q": 29,
+        "r": 79
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 6,
+      "unit": 8,
+      "from": {
+        "q": 28,
+        "r": 80
+      },
+      "to": {
+        "q": 29,
+        "r": 80
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 6,
+      "unit": 7,
+      "from": {
+        "q": 30,
+        "r": 81
+      },
+      "to": {
+        "q": 31,
+        "r": 81
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 6,
+      "unit": 11,
+      "from": {
+        "q": 32,
+        "r": 78
+      },
+      "to": {
+        "q": 32,
+        "r": 79
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 6,
+      "unit": 9,
+      "from": {
+        "q": 32,
+        "r": 81
+      },
+      "to": {
+        "q": 32,
+        "r": 80
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 6,
+      "unit": 16,
+      "from": {
+        "q": 34,
+        "r": 79
+      },
+      "to": {
+        "q": 33,
+        "r": 79
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "turnEnd",
+      "turn": 6,
+      "side": "Axis"
+    },
+    {
+      "type": "move",
+      "turn": 6,
+      "unit": 1,
+      "from": {
+        "q": 27,
+        "r": 100
+      },
+      "to": {
+        "q": 28,
+        "r": 99
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 6,
+      "unit": 2,
+      "from": {
+        "q": 27,
+        "r": 103
+      },
+      "to": {
+        "q": 28,
+        "r": 102
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 6,
+      "unit": 18,
+      "from": {
+        "q": 29,
+        "r": 105
+      },
+      "to": {
+        "q": 30,
+        "r": 105
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "turnEnd",
+      "turn": 6,
+      "side": "Allied"
+    },
+    {
+      "type": "move",
+      "turn": 6,
+      "unit": 6,
+      "from": {
+        "q": 27,
+        "r": 79
+      },
+      "to": {
+        "q": 28,
+        "r": 78
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 6,
+      "unit": 10,
+      "from": {
+        "q": 29,
+        "r": 79
+      },
+      "to": {
+        "q": 30,
+        "r": 78
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 6,
+      "unit": 8,
+      "from": {
+        "q": 29,
+        "r": 80
+      },
+      "to": {
+        "q": 30,
+        "r": 79
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 6,
+      "unit": 7,
+      "from": {
+        "q": 31,
+        "r": 81
+      },
+      "to": {
+        "q": 29,
+        "r": 81
+      },
+      "mp_spent": 4,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 6,
+      "unit": 9,
+      "from": {
+        "q": 32,
+        "r": 80
+      },
+      "to": {
+        "q": 30,
+        "r": 80
+      },
+      "mp_spent": 4,
+      "fuel_spent": 1
+    },
+    {
+      "type": "illegalAction",
+      "turn": 6,
+      "side": "Axis",
+      "action": {
+        "type": "move",
+        "unit": 11,
+        "path": [
+          {
+            "q": 32,
+            "r": 79
+          },
+          {
+            "q": 31,
+            "r": 79
+          },
+          {
+            "q": 30,
+            "r": 79
+          }
+        ]
+      },
+      "error": "InvalidTarget: hex is occupied"
+    },
+    {
+      "type": "move",
+      "turn": 6,
+      "unit": 16,
+      "from": {
+        "q": 33,
+        "r": 79
+      },
+      "to": {
+        "q": 34,
+        "r": 79
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "turnEnd",
+      "turn": 6,
+      "side": "Axis"
+    },
+    {
+      "type": "move",
+      "turn": 6,
+      "unit": 1,
+      "from": {
+        "q": 28,
+        "r": 99
+      },
+      "to": {
+        "q": 29,
+        "r": 98
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 6,
+      "unit": 2,
+      "from": {
+        "q": 28,
+        "r": 102
+      },
+      "to": {
+        "q": 29,
+        "r": 101
+      },
+      "mp_spent": 2,
+      "fuel_spent": 1
+    },
+    {
+      "type": "move",
+      "turn": 6,
+      "unit": 18,
+      "from": {
+        "q": 30,
+        "r": 105
+      },
+      "to": {
+        "q": 29,
+        "r": 104
+      },
+      "mp_spent": 4,
+      "fuel_spent": 1
+    },
+    {
+      "type": "turnEnd",
+      "turn": 6,
+      "side": "Allied"
+    },
+    {
+      "type": "gameOver",
+      "outcome": {
+        "winner": null,
+        "reason": "Draw",
+        "allied_score": 0,
+        "axis_score": 0
+      }
+    }
+  ],
+  "final_state_hash": "2388ba84dec7dc71"
+}

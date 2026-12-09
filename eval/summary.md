@@ -1,17 +1,17 @@
 | arm | games | wins | refusals/game | illegal events/game | events/game | decisions/game |
 | --- | --- | --- | --- | --- | --- | --- |
-| both | 2 | unfinished 2 | 24.50 | 24.50 | 223.5 | 41.0 |
-| graph | 2 | Axis 1, unfinished 1 | 26.50 | 26.50 | 233.0 | 40.0 |
-| none | 2 | unfinished 2 | 35.00 | 35.00 | 240.0 | 39.0 |
-| transcript | 2 | unfinished 2 | 34.50 | 34.50 | 235.0 | 38.0 |
+| both | 2 | unfinished 1, Axis 1 | 14.00 | 14.00 | 650.0 | 74.0 |
+| graph | 2 | unfinished 1, Axis 1 | 11.50 | 11.50 | 616.0 | 76.5 |
+| none | 2 | Axis 2 | 15.00 | 15.00 | 627.0 | 73.5 |
+| transcript | 2 | unfinished 2 | 7.50 | 7.50 | 601.0 | 73.5 |
 
 | arm | seed | winner | refusals | illegal events | events | decisions |
 | --- | --- | --- | --- | --- | --- | --- |
-| both | 1 | unfinished | 22 | 22 | 225 | 41 |
-| both | 2 | unfinished | 27 | 27 | 222 | 41 |
-| graph | 1 | Axis | 29 | 29 | 241 | 40 |
-| graph | 2 | unfinished | 24 | 24 | 225 | 40 |
-| none | 1 | unfinished | 30 | 30 | 239 | 40 |
-| none | 2 | unfinished | 40 | 40 | 241 | 38 |
-| transcript | 1 | unfinished | 35 | 35 | 236 | 37 |
-| transcript | 2 | unfinished | 34 | 34 | 234 | 39 |
+| both | 1 | unfinished | 14 | 14 | 651 | 74 |
+| both | 2 | Axis | 14 | 14 | 649 | 74 |
+| graph | 1 | unfinished | 12 | 12 | 628 | 76 |
+| graph | 2 | Axis | 11 | 11 | 604 | 77 |
+| none | 1 | Axis | 19 | 19 | 635 | 73 |
+| none | 2 | Axis | 11 | 11 | 619 | 74 |
+| transcript | 1 | unfinished | 7 | 7 | 614 | 73 |
+| transcript | 2 | unfinished | 8 | 8 | 588 | 74 |
