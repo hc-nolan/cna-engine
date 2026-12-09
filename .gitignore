@@ -22,5 +22,8 @@ agents.json
 # engram
 memory/node_modules/
 players/
-eval/
+
+# the ablation writes records here; the table it produces is worth keeping
+eval/*
 !eval/summary.md
+!eval/README.md

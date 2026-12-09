@@ -62,15 +62,24 @@ of it, it costs nothing, and it cannot lie. Two stores, two jobs — the fusion 
 
 ```bash
 cd memory
-node src/cli.ts import-record axis-01 ../games/game_42.json   # a real match into L2 + L1
-node src/cli.ts search axis-01 'convoy tons'                  # BM25 with citations
-node src/cli.ts recall axis-01 'we ran out of fuel for the convoy to benghazi' \
-     --session operation-compass-reduced--42
-ENGRAM_EMBED=local node src/cli.ts serve                     # http://127.0.0.1:4319
+node src/cli.ts import-record axis-01 ../stores/records/compass-3.json   # a real match into L2 + L1
+node src/cli.ts search axis-01 'convoy tons'                            # BM25 with citations
+node src/cli.ts recall axis-01 'we ran out of fuel for the convoy to benghazi'
+ENGRAM_EMBED=local node src/cli.ts serve                                 # http://127.0.0.1:4319
 ```
 
 Open `http://127.0.0.1:4319/` for the inspector: nodes coloured by label, drag to move, scroll to
-zoom, click any node to read the events it came from.
+zoom, click any node to read the events it came from. A superseded belief is drawn struck through,
+with the `SUPERSEDES` edge that closed it:
+
+![the inspector, with a superseded belief](docs/img/inspector-supersession.png)
+
+The committed records under `stores/records/` are the games `stores/demo/` was built from, so the
+whole demo regenerates offline:
+
+```bash
+ENGRAM_EMBED=local scripts/build-demo-store.sh stores/records axis-01
+```
 
 Requires Node 24 (it runs TypeScript directly) and `npm install`. The `relate` binary comes from
 the `@relate/relate` package; no server, no Docker.
@@ -146,6 +155,15 @@ docs/spikes/       what Relate actually does, from two working spikes (Rust and 
 crates/            the CNA engine, models, benchmark, server, replay
 stores/demo/       a committed brain: a real 12-turn game, inspectable and reproducible
 ```
+
+## Results
+
+`scripts/eval-arms.sh` plays every arm over the same seeds, keeping each arm's players alive across
+its own games, so game 2 is played by a brain that remembers game 1. Numbers land in
+`eval/summary.md`; the protocol and what would falsify it are in
+[`docs/design.md`](docs/design.md#how-the-run-is-actually-set-up).
+
+{RESULTS}
 
 ## Tests
 

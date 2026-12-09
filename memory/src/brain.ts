@@ -517,7 +517,11 @@ export class Brain {
         fuel += Number(/lost (\d+) fuel/.exec(row.text)?.[1] ?? 0);
       }
       if (row.kind === 'refusal') {
-        const reason = row.text.split('refused it:').at(-1)?.trim().slice(0, 60) ?? 'unknown';
+        // Recall gets a sentence, not a search box — same here: the *kind* of
+        // refusal ("ImpassableHex", "NoFuel") is the pattern worth counting, not
+        // the 200-character explanation attached to one instance of it.
+        const tail = row.text.split('refused')[1] ?? row.text;
+        const reason = /([A-Z][A-Za-z]+):/.exec(tail)?.[1] ?? tail.replace(/^[^A-Za-z]*/, '').slice(0, 48);
         refusals.set(reason, (refusals.get(reason) ?? 0) + 1);
       }
     }
