@@ -264,7 +264,9 @@ export function toFtsQuery(query: string, operator: 'and' | 'or' = 'and'): strin
     query
       .toLowerCase()
       .split(/[^\p{L}\p{N}_]+/u)
-      .filter((word) => word.length > 1),
+      // A one-letter word is noise; a one-digit number is a unit id ("unit 7") or
+      // a coordinate, which is exactly what a wargame searches for.
+      .filter((word) => word.length > 1 || /\d/.test(word)),
   )].slice(0, 24);
   if (words.length === 0) return '';
   return words.map((word) => `"${word}"`).join(operator === 'or' ? ' OR ' : ' AND ');

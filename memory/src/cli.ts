@@ -265,20 +265,23 @@ export function importRecord(brain: Brain, text: string): { session: string; eve
       .slice(0, 6)
       .map((row) => row.text)
       .join(' · ');
-    brain.store.write(
-      `MATCH (s:Session {id: $session})
-       MERGE (ep:Episode {id: $id})
-         ON CREATE SET ep.session = $session, ep.kind = 'turn', ep.at = datetime($at),
-                       ep.text = $text, ep.seq = $seq
-       MERGE (s)-[:HAS_EPISODE]->(ep)`,
-      {
-        session: sessionId,
-        id: `${sessionId}/t${turn}`,
-        at: turnDate(turn),
-        text: `Game-Turn ${turn}: ${text}`.slice(0, 600),
-        seq: bucket[0].seq,
-      },
-    );
+    // Anchors, not claims: the units and hexes that turn was actually about. This
+    // is what lets recall start from what is in play rather than from word overlap.
+    const entities = new Set<string>();
+    for (const row of bucket) {
+      for (const match of row.text.matchAll(/unit (\d+)/g)) entities.add(`unit/${match[1]}`);
+      for (const match of row.text.matchAll(/(\d{1,3}),(\d{1,3})/g)) entities.add(`hex/${match[1]},${match[2]}`);
+      if (entities.size >= 16) break;
+    }
+    brain.writeEpisode({
+      sessionId,
+      id: `${sessionId}/t${turn}`,
+      kind: 'turn',
+      at: turnDate(turn),
+      seq: bucket[0].seq,
+      text: `Game-Turn ${turn}: ${text}`,
+      entities: [...entities].slice(0, 16),
+    });
   }
 
   brain.endSession(sessionId, { outcome: record.winner ?? 'draw', turns: record.turns });

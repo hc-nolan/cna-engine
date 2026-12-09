@@ -9,7 +9,9 @@
 import { Database, type Row } from '@relate/relate';
 import { CONSTRAINTS, SCHEMA_VERSION, vectorIndexes } from './schema.ts';
 
-export type Params = Record<string, unknown>;
+import type { ParamValue } from '@relate/relate';
+
+export type Params = { [name: string]: ParamValue };
 export type Conn = ReturnType<Database['connect']>;
 
 export interface StoreOptions {

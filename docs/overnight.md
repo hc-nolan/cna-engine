@@ -57,6 +57,12 @@ client has a timeout so a hung socket fails a call instead of a run.
 2h20m and 26 dropped connections. 100 plans, 41 refusals (`ImpassableHex` 14,
 `NotEnoughMovement` 10, `OutOfFuel` 9, `PathDiscontinuous` 6, `OutOfWater` 2), 438 events.
 
+**~14:00 — the graph was thin because the entity layer was missing.** 24 nodes felt (and was) low:
+the events carried no anchors, so nothing in the graph could link a turn to the unit or hex it was
+about, and entity recall had almost nothing to start from. Turn episodes now mention the units and
+hexes they involve (155 `MENTIONS` edges on the demo game), and derived knowledge is still only
+four nodes — which is the right order of things: the structure is cheap, the lesson is not.
+
 **~04:40 — reflection.** One `reflect` call over that game's digest produced a procedure —
 *"Diagnose a refused move from its refusal code before re-plotting"* — two doctrines and a fact.
 The digest matters here: it leads with the shape of the session (convoys and tonnage, evaporation
@@ -89,7 +95,7 @@ does not recur.
 | | |
 | --- | --- |
 | demo game | 12 turns, 100 plans, 41 refusals, 438 events, 2h20m |
-| derived from it | 24 nodes, 1 procedure, 2 doctrines, 1 fact |
+| derived from it | 95 nodes (77 entities, 13 episodes, 1 procedure, 2 doctrines, 1 fact), 175 edges |
 | recall of the procedure | 227 tokens, cited to `…--3#104` |
 | embeddings | bge-small-en-v1.5, 384d, ~6 ms/text on CPU, no key |
 | tests | 16 TS, 34 Rust |

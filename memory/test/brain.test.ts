@@ -167,55 +167,51 @@ test('the graph is readable for an inspector', withBrain(async (brain) => {
   assert.ok(graph.edges.some((e) => e.type === 'FROM'));
 }));
 
-test('a note on a session nobody started still links the entities it is about', async () => {
+test('a note on a session nobody started still links the entities it is about', withBrain(async (brain) => {
   // The MCP client's default session is "adhoc"; before this, WRITE_EPISODE's
   // MATCH on a missing Session silently dropped every entity link after it.
-  await withBrain('adhoc-entities', async (brain) => {
-    await brain.note({
-      sessionId: 'never-started',
-      text: 'The 5th Light cannot move without fuel, and fuel evaporates.',
-      entities: ['unit/5th-light'],
-    });
-
-    const graph = brain.graph(50);
-    const entity = graph.nodes.find((node) => node.id === 'unit/5th-light');
-    assert.ok(entity, 'entity node should exist');
-    assert.ok(
-      graph.edges.some((edge) => edge.source === 'never-started/note/0' && edge.target === 'unit/5th-light'),
-      'episode should mention the entity',
-    );
-
-    const recall = await brain.recall({ entities: ['unit/5th-light'] });
-    assert.match(recall.block, /5th Light|cannot move/);
+  await brain.note({
+    sessionId: 'never-started',
+    text: 'The 5th Light cannot move without fuel, and fuel evaporates.',
+    entities: ['unit/5th-light'],
   });
-});
 
-test('a superseded note does not come back through the log', async () => {
+  const graph = brain.graph(50);
+  const entity = graph.nodes.find((node) => node.id === 'unit/5th-light');
+  assert.ok(entity, 'entity node should exist');
+  assert.ok(
+    graph.edges.some((edge) => edge.source === 'never-started/note/0' && edge.target === 'unit/5th-light'),
+    'episode should mention the entity',
+  );
+
+  const recall = await brain.recall({ entities: ['unit/5th-light'] });
+  assert.match(recall.block, /5th Light|cannot move/);
+}));
+
+test('a superseded note does not come back through the log', withBrain(async (brain) => {
   // The log is immutable, but "what do I currently believe" must stop serving the
   // event that taught the old value. Otherwise recall contradicts itself.
-  await withBrain('supersede-log', async (brain) => {
-    await brain.note({
-      sessionId: 'gt1',
-      text: 'Fuel evaporates at 6 percent a week; carry a small margin.',
-      slot: 'fuel-evaporation-rate',
-      entities: ['unit/5th-light'],
-    });
-    const corrected = await brain.note({
-      sessionId: 'gt3',
-      text: 'Commonwealth fuel evaporates at 9 percent a week; plan a 10 percent margin.',
-      slot: 'fuel-evaporation-rate',
-      entities: ['unit/5th-light'],
-    });
-    assert.ok(corrected.superseded, 'the second note should close the first');
-
-    const recall = await brain.recall({ query: 'how fast does fuel evaporate' });
-    assert.match(recall.block, /9 percent/, 'the open belief is served');
-    assert.doesNotMatch(recall.block, /6 percent/, 'the closed belief is not');
-
-    // The history is still readable on purpose: an explicit search finds it.
-    const history = brain.transcripts.search('6 percent a week', { openOnly: false });
-    assert.equal(history.length, 1, 'a closed event remains in the log');
-    const open = brain.transcripts.search('6 percent a week', { openOnly: true });
-    assert.equal(open.length, 0, 'but it is not an open belief');
+  await brain.note({
+    sessionId: 'gt1',
+    text: 'Fuel evaporates at 6 percent a week; carry a small margin.',
+    slot: 'fuel-evaporation-rate',
+    entities: ['unit/5th-light'],
   });
-});
+  const corrected = await brain.note({
+    sessionId: 'gt3',
+    text: 'Commonwealth fuel evaporates at 9 percent a week; plan a 10 percent margin.',
+    slot: 'fuel-evaporation-rate',
+    entities: ['unit/5th-light'],
+  });
+  assert.ok(corrected.superseded, 'the second note should close the first');
+
+  const recall = await brain.recall({ query: 'how fast does fuel evaporate' });
+  assert.match(recall.block, /9 percent/, 'the open belief is served');
+  assert.doesNotMatch(recall.block, /6 percent/, 'the closed belief is not');
+
+  // The history is still readable on purpose: an explicit search finds it.
+  const history = brain.transcripts.search('small margin', { openOnly: false });
+  assert.equal(history.length, 1, 'a closed event remains in the log');
+  const open = brain.transcripts.search('small margin', { openOnly: true });
+  assert.equal(open.length, 0, 'but it is not an open belief');
+}));

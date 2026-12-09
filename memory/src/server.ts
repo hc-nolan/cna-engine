@@ -147,6 +147,21 @@ async function route(request: IncomingMessage, response: ServerResponse): Promis
         const written = brain.appendEvents(session, events as never);
         return send(response, 200, { written });
       }
+      case 'POST episode': {
+        const body = await jsonBody(request);
+        const session = stringOr(body.session);
+        const text = stringOr(body.text);
+        if (!session || !text) return send(response, 400, { error: 'session and text are required' });
+        const episode = brain.writeEpisode({
+          sessionId: session,
+          kind: stringOr(body.kind),
+          at: stringOr(body.at),
+          seq: numberOr(body.seq),
+          text,
+          entities: Array.isArray(body.entities) ? (body.entities as string[]) : [],
+        });
+        return send(response, 200, episode);
+      }
       case 'POST recall': {
         const body = await jsonBody(request);
         const recall = await brain.recall({

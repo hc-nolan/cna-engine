@@ -167,7 +167,9 @@ its own games, so game 2 is played by a brain that remembers game 1. Numbers lan
 ### What one real game produced
 
 The committed store is one 12-turn game played by `deepseek-v4.1-flash` in both seats, with memory
-on: **438 events, 12 turn episodes, and 24 nodes of derived knowledge** after a single reflection.
+on: **438 events, 12 turn episodes, 77 entities and 4 derived nodes** — 95 nodes and 175 edges after
+a single reflection. The units and hexes a turn was about are nodes too (`unit/20`,
+`hex/28,140`), which is what lets recall start from what is in play instead of from word overlap.
 The models spent 100 plans and had **41 actions refused** — 14 `ImpassableHex`, 10
 `NotEnoughMovement`, 9 `OutOfFuel`, 6 `PathDiscontinuous`, 2 `OutOfWater`. The log of that game is
 noise with a lesson buried in it; the graph is the lesson:

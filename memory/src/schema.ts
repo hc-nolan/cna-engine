@@ -120,11 +120,14 @@ MATCH (old:Fact)
 WHERE old.slot = s.slot AND old <> new AND old.closedAt IS NULL AND old.recordedAt <= new.recordedAt
 SET old.validTo = new.validFrom, old.closedAt = new.recordedAt
 MERGE (new)-[:SUPERSEDES]->(old)
+WITH new, old
+OPTIONAL MATCH (old)-[:FROM]->(oldEp:Episode)
+SET oldEp.closedAt = new.recordedAt
 RETURN new.id AS id, old.id AS replaced`;
 
 /** Entity-anchored lookup: what do I already know about these things? */
 export const RECALL_BY_ENTITY = `
-MATCH (e:Entity)<-[:ABOUT]-(n)
+MATCH (e:Entity)<-[:ABOUT|MENTIONS]-(n)
 WHERE e.key IN $keys AND (n.closedAt IS NULL)
 OPTIONAL MATCH (n)-[:FROM]->(ep:Episode)
 RETURN labels(n)[0] AS kind,
@@ -132,7 +135,7 @@ RETURN labels(n)[0] AS kind,
        n.id AS id,
        coalesce(n.steps, []) AS steps,
        coalesce(n.caveats, []) AS caveats,
-       ep.id AS episode,
-       ep.session AS session,
-       ep.seq AS seq
+       coalesce(ep.id, n.id) AS episode,
+       coalesce(ep.session, n.session) AS session,
+       coalesce(ep.seq, n.seq) AS seq
 LIMIT $limit`;

@@ -6,7 +6,7 @@
  * instead — the same brain the harness and any MCP agent are talking to.
  */
 
-import { Brain, type Pointer, type Recall } from './brain.ts';
+import { Brain, type GraphEdge, type GraphNode, type Pointer, type Recall } from './brain.ts';
 import type { EventRow, FoundEvent, SessionRow } from './transcripts.ts';
 
 export interface Engram {
@@ -28,10 +28,18 @@ export interface Engram {
     written: { procedures: number; doctrines: number; facts: number };
     episode?: string;
   }>;
+  writeEpisode(input: {
+    sessionId: string;
+    kind?: string;
+    at?: string;
+    seq?: number;
+    text: string;
+    entities?: string[];
+  }): Promise<{ id: string }>;
   search(query: string, options?: { limit?: number; session?: string }): Promise<FoundEvent[]>;
   read(session: string, from: number, to: number): Promise<EventRow[]>;
   sessions(): Promise<SessionRow[]>;
-  graph(limit?: number): Promise<{ nodes: { id: string; label: string; text: string; closed: boolean }[]; edges: { source: string; target: string; type: string }[] }>;
+  graph(limit?: number): Promise<{ nodes: GraphNode[]; edges: GraphEdge[] }>;
   stats(): Promise<Record<string, unknown>>;
   close(): void;
 }
@@ -90,6 +98,17 @@ export class EngramHttp implements Engram {
     }>('reflect', { session: input.sessionId, outcome: input.outcome, maxChars: input.maxChars });
   }
 
+  writeEpisode(input: {
+    sessionId: string;
+    kind?: string;
+    at?: string;
+    seq?: number;
+    text: string;
+    entities?: string[];
+  }): Promise<{ id: string }> {
+    return this.#post<{ id: string }>('episode', input as unknown as Record<string, unknown>);
+  }
+
   async search(query: string, options: { limit?: number; session?: string } = {}): Promise<FoundEvent[]> {
     const body = await this.#post<{ hits: FoundEvent[] }>('search', { query, limit: options.limit, session: options.session });
     return body.hits ?? [];
@@ -104,8 +123,8 @@ export class EngramHttp implements Engram {
     return body.sessions ?? [];
   }
 
-  graph(limit = 200) {
-    return this.#get<{ nodes: { id: string; label: string; text: string; closed: boolean }[]; edges: { source: string; target: string; type: string }[] }>('graph', { limit });
+  graph(limit = 200): Promise<{ nodes: GraphNode[]; edges: GraphEdge[] }> {
+    return this.#get<{ nodes: GraphNode[]; edges: GraphEdge[] }>('graph', { limit });
   }
 
   stats(): Promise<Record<string, unknown>> {
@@ -141,6 +160,17 @@ export class EngramLocal implements Engram {
 
   reflect(input: { sessionId: string; outcome?: string; maxChars?: number }) {
     return this.#brain.reflect(input);
+  }
+
+  async writeEpisode(input: {
+    sessionId: string;
+    kind?: string;
+    at?: string;
+    seq?: number;
+    text: string;
+    entities?: string[];
+  }): Promise<{ id: string }> {
+    return this.#brain.writeEpisode(input);
   }
 
   async search(query: string, options: { limit?: number; session?: string } = {}): Promise<FoundEvent[]> {

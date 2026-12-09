@@ -28,8 +28,10 @@ export interface BrainOptions {
 }
 
 export interface Pointer {
-  kind: 'procedure' | 'doctrine' | 'fact' | 'transcript';
+  kind: 'procedure' | 'doctrine' | 'fact' | 'transcript' | 'episode';
   text: string;
+  /** Which half of the brain produced it: the arm comparison depends on this. */
+  via?: 'entity' | 'transcript' | 'vector';
   /** Where this came from: `<session>#<seq>`. Resolves through the transcript store. */
   citation: string;
   score: number;
@@ -145,8 +147,10 @@ export class Brain {
       const key = `${pointer.kind}:${pointer.id ?? pointer.citation}:${pointer.text.slice(0, 40)}`;
       const previous = ranked.get(key);
       // A procedure or a doctrine is the distilled form of what several log lines
-      // only instance; let it outrank the raw rows at equal rank.
-      const gain = (pointer.kind === 'transcript' ? 1 : DERIVED_WEIGHT) / (RRF_K + rank);
+      // only instance; let it outrank the raw rows at equal rank. An episode is
+      // context — useful, but not a belief — so it sits between the two.
+      const weight = pointer.kind === 'transcript' ? 1 : pointer.kind === 'episode' ? 1.2 : DERIVED_WEIGHT;
+      const gain = weight / (RRF_K + rank);
       if (previous) previous.score += gain;
       else ranked.set(key, { ...pointer, score: gain });
     };
@@ -255,6 +259,42 @@ export class Brain {
     const pointers = [...ranked.values()].sort((a, b) => b.score - a.score).slice(0, limit);
     const block = renderBlock(pointers);
     return { pointers, block, approxTokens: Math.ceil(block.length / 4) };
+  }
+
+  /**
+   * Record what a stretch of play was about, without inventing a claim.
+   *
+   * This is the layer that makes a graph beat a search box: a turn episode that
+   * mentions `unit/18` and `hex/28,140` is what lets recall start from what is in
+   * play instead of from word overlap. Derived nodes come later, from `reflect`.
+   */
+  writeEpisode(input: {
+    sessionId: string;
+    id?: string;
+    kind?: string;
+    at?: string;
+    seq?: number;
+    text: string;
+    entities?: string[];
+  }): { id: string } {
+    const at = input.at ?? new Date().toISOString();
+    const id = input.id ?? `${input.sessionId}/${input.kind ?? 'episode'}/${input.seq ?? this.nextSeq(input.sessionId)}`;
+    this.store.write(WRITE_EPISODE, {
+      episode: {
+        id,
+        session: input.sessionId,
+        kind: input.kind ?? 'episode',
+        at,
+        text: input.text.slice(0, 900),
+        seq: input.seq ?? null,
+      },
+      mentions: (input.entities ?? []).map((key) => ({
+        key: key.trim().toLowerCase(),
+        name: key.trim().toLowerCase(),
+        kind: 'entity',
+      })),
+    });
+    return { id };
   }
 
   // ---- note -------------------------------------------------------------
@@ -593,6 +633,7 @@ function normalizeKind(label: string): Pointer['kind'] {
   const lower = (label ?? '').toLowerCase();
   if (lower === 'procedure') return 'procedure';
   if (lower === 'doctrine') return 'doctrine';
+  if (lower === 'episode' || lower === 'session') return 'episode';
   return 'fact';
 }
 
@@ -649,6 +690,8 @@ export interface GraphNode {
   id: string;
   label: string;
   text: string;
+  /** A superseded belief is still shown, drawn as closed, never served by recall. */
+  closed?: boolean;
 }
 
 export interface GraphEdge {
