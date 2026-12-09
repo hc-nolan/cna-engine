@@ -316,6 +316,7 @@ async fn main() {
         elo[bi] = nb;
 
         let record = r.record;
+        cna_models::memory::post_league(args.memory_url.as_deref(), &record).await;
         let path = args.out_dir.join(format!("game_{s}.json"));
         std::fs::create_dir_all(&args.out_dir).ok();
         if let Ok(json) = serde_json::to_string_pretty(&record) {

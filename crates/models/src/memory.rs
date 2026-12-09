@@ -1117,3 +1117,68 @@ mod anchor_tests {
         );
     }
 }
+
+/// Post a finished game to the league store, so the tournament is a graph and
+/// not a folder of JSON. Best effort: a leaderboard is not worth losing a game
+/// record over, and the record is already on disk by the time this runs.
+pub async fn post_league(memory_url: Option<&str>, record: &crate::GameRecord) {
+    let Some(base) = memory_url else {
+        return;
+    };
+    let mut players = Vec::new();
+    for memory in &record.memory {
+        let won = match (record.winner, memory.side) {
+            (None, _) => "draw",
+            (Some(winner), side) if winner == side => "win",
+            _ => "loss",
+        };
+        let learned = memory
+            .reflection
+            .as_ref()
+            .map(|r| r.procedures + r.doctrines + r.facts)
+            .unwrap_or(0);
+        let seat = match memory.side {
+            Side::Allied => &record.allied.name,
+            Side::Axis => &record.axis.name,
+        };
+        players.push(serde_json::json!({
+            "player": memory.player,
+            "model": seat,
+            "side": memory.side.to_string(),
+            "result": won,
+            "orders": record
+                .decisions
+                .iter()
+                .filter(|d| d.side == memory.side)
+                .map(|d| d.accepted.len())
+                .sum::<usize>(),
+            "refused": record
+                .decisions
+                .iter()
+                .filter(|d| d.side == memory.side)
+                .map(|d| d.rejected.len())
+                .sum::<usize>(),
+            "mode": memory.mode,
+            "recalls": memory.recall.calls,
+            "blocks": memory.recall.blocks,
+            "learned": learned,
+        }));
+    }
+    if players.is_empty() {
+        return;
+    }
+    let body = serde_json::json!({
+        "id": format!("{}-{}", record.seed, record.turns),
+        "scenario": record.scenario,
+        "seed": record.seed,
+        "turns": record.turns,
+        "winner": record.winner.map(|w| w.to_string()),
+        "players": players,
+    });
+    let url = format!("{}/v1/league/result", base.trim_end_matches('/'));
+    if let Ok(response) = reqwest::Client::new().post(&url).json(&body).send().await {
+        if !response.status().is_success() {
+            eprintln!("[league] post failed: {}", response.status());
+        }
+    }
+}
