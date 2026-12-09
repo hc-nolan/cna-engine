@@ -97,18 +97,30 @@ impl Agent for OpenAiAgent {
                 serde_json::to_vec(&body).map(|b| b.len()).unwrap_or(0)
             );
         }
-        let mut request = self
-            .client
-            .post(format!("{}/chat/completions", self.base_url.trim_end_matches('/')))
-            .bearer_auth(&self.api_key);
-        for (name, value) in &self.headers {
-            request = request.header(name.as_str(), value.as_str());
-        }
-        let resp = request
-            .json(&body)
-            .send()
-            .await
-            .map_err(|e| ModelError::Http(e.to_string()))?;
+        // A gateway that closes an idle keep-alive connection turns into a
+        // transport error on the next request. One retry on a fresh connection is
+        // the difference between an occasional stalled turn and a stalled game.
+        let mut attempt = 0;
+        let resp = loop {
+            attempt += 1;
+            let mut request = self
+                .client
+                .post(format!("{}/chat/completions", self.base_url.trim_end_matches('/')))
+                .bearer_auth(&self.api_key);
+            for (name, value) in &self.headers {
+                request = request.header(name.as_str(), value.as_str());
+            }
+            match request.json(&body).send().await {
+                Ok(response) => break response,
+                Err(error) if attempt < 2 && error.is_connect() => {
+                    eprintln!("cna-bench: transport error, retrying on a new connection: {error}");
+                }
+                Err(error) if attempt < 2 && error.is_request() => {
+                    eprintln!("cna-bench: request error, retrying: {error}");
+                }
+                Err(error) => return Err(ModelError::Http(error.to_string())),
+            }
+        };
 
         let status = resp.status();
         if std::env::var("CNA_DEBUG_REQ").is_ok() {
@@ -149,18 +161,30 @@ impl Agent for OpenAiAgent {
                 serde_json::to_vec(&body).map(|b| b.len()).unwrap_or(0)
             );
         }
-        let mut request = self
-            .client
-            .post(format!("{}/chat/completions", self.base_url.trim_end_matches('/')))
-            .bearer_auth(&self.api_key);
-        for (name, value) in &self.headers {
-            request = request.header(name.as_str(), value.as_str());
-        }
-        let resp = request
-            .json(&body)
-            .send()
-            .await
-            .map_err(|e| ModelError::Http(e.to_string()))?;
+        // A gateway that closes an idle keep-alive connection turns into a
+        // transport error on the next request. One retry on a fresh connection is
+        // the difference between an occasional stalled turn and a stalled game.
+        let mut attempt = 0;
+        let resp = loop {
+            attempt += 1;
+            let mut request = self
+                .client
+                .post(format!("{}/chat/completions", self.base_url.trim_end_matches('/')))
+                .bearer_auth(&self.api_key);
+            for (name, value) in &self.headers {
+                request = request.header(name.as_str(), value.as_str());
+            }
+            match request.json(&body).send().await {
+                Ok(response) => break response,
+                Err(error) if attempt < 2 && error.is_connect() => {
+                    eprintln!("cna-bench: transport error, retrying on a new connection: {error}");
+                }
+                Err(error) if attempt < 2 && error.is_request() => {
+                    eprintln!("cna-bench: request error, retrying: {error}");
+                }
+                Err(error) => return Err(ModelError::Http(error.to_string())),
+            }
+        };
         let status = resp.status();
         let text = resp.text().await.map_err(|e| ModelError::Http(e.to_string()))?;
         if !status.is_success() {
