@@ -87,14 +87,16 @@ pub fn default_scenario() -> Scenario {
     map.set_terrain(6, 10, Terrain::Village);
     map.set_terrain(9, 18, Terrain::Village);
 
-    // Supply depots / ports. Capacities reflect published port supply tonnage
-    // (docs/cna-rules.md §55): Tripoli & Alexandria are the major ports; Benghazi
-    // (~1/6 of Tripoli), Tobruk and Mersa Matruh are minor.
-    map.add_depot(2, 3, Side::Axis, "Tripoli", 30);
-    map.add_depot(2, 9, Side::Axis, "Benghazi", 6);
-    map.add_depot(2, 14, Side::Axis, "Tobruk", 4);
-    map.add_depot(2, 21, Side::Allied, "Mersa Matruh", 8);
-    map.add_depot(2, 25, Side::Allied, "Alexandria", 30);
+    // Supply depots / ports. Capacity = weekly supply points (≈ tonnage): 1 point
+    // ≈ 1 ton, and a unit eats 4 stores a week, so a port worth a few dozen
+    // points starves its whole army. Published port tonnages (docs/cna-rules.md
+    // §55): Tripoli & Alexandria are the major ports; Benghazi (~1/6 of Tripoli),
+    // Tobruk and Mersa Matruh are minor.
+    map.add_depot(2, 3, Side::Axis, "Tripoli", 3000);
+    map.add_depot(2, 9, Side::Axis, "Benghazi", 600);
+    map.add_depot(2, 14, Side::Axis, "Tobruk", 400);
+    map.add_depot(2, 21, Side::Allied, "Mersa Matruh", 800);
+    map.add_depot(2, 25, Side::Allied, "Alexandria", 3000);
 
     // Victory objectives (the contested coastal fortresses).
     map.add_objective(4, 14, "Tobruk");
@@ -257,17 +259,17 @@ pub fn compass_scenario() -> Scenario {
     let cw = Nationality::Commonwealth;
     let ita = Nationality::Italian;
 
-    // Ports (depots); capacity = port tonnage ÷ 500 (reduced scale).
+    // Ports (depots); capacity = weekly supply points, 1 point ≈ 1 ton.
     let mut place = |sheet: char, cc: i16, rr: i16, side: Side, name: &str, cap: u32| {
         let (r, c) = ccrr(sheet, cc, rr);
         map.add_depot(r, c, side, name, cap);
     };
-    place('A', 48, 27, axis, "Benghazi", 5);
-    place('B', 59, 25, axis, "Derna", 1);
-    place('C', 48, 07, axis, "Tobruk", 3);
-    place('C', 43, 21, axis, "Bardia", 1);
-    place('C', 40, 21, axis, "Sollum", 1);
-    place('D', 37, 14, allied, "Mersa Matruh", 1);
+    place('A', 48, 27, axis, "Benghazi", 500);
+    place('B', 59, 25, axis, "Derna", 100);
+    place('C', 48, 07, axis, "Tobruk", 300);
+    place('C', 43, 21, axis, "Bardia", 100);
+    place('C', 40, 21, axis, "Sollum", 100);
+    place('D', 37, 14, allied, "Mersa Matruh", 100);
     place('E', 36, 13, allied, "Alexandria", 30);
 
     // Victory objectives.

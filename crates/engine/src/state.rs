@@ -143,8 +143,13 @@ impl GameState {
         let (year, month) = self.current_month();
         let tons = crate::charts::monthly_tonnage(year, month, self.rng.between(1, 6) as u8)
             .unwrap_or(0);
-        // Reduced-scenario scale: port tonnage ÷500 (Tripoli 15,000 t ≈ 30 points).
-        self.axis_convoy = tons / 500;
+        // Monthly tonnage to weekly supply points at 1 point ≈ 1 ton. The old
+        // ÷500 reduced the arriving tonnage but not what units consume (4 stores
+        // per unit per week, 1-2 water, plus fuel and ammo top-ups), so depot
+        // stock came out an order of magnitude below demand: every Axis unit was
+        // OutOfSupply on week 1, water drained to zero, and a waterless unit
+        // cannot move — the board froze while the models passed their turns.
+        self.axis_convoy = tons / 4;
         self.log.push(Event::Convoy {
             turn: self.turn,
             tons,

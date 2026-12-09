@@ -278,7 +278,10 @@ impl GameState {
             return Vec::new();
         };
         let budget = unit.movement as u32;
-        if budget == 0 || unit.contact || unit.water == 0 {
+        // Vehicles need water to move (§52.4); infantry can march dry. Fuel only
+        // applies to vehicles - an infantry unit with zero fuel can still walk.
+        let mobile = unit.kind.is_mobile();
+        if budget == 0 || unit.contact || (mobile && unit.water == 0) {
             return Vec::new();
         }
         let motorized = unit.kind.is_mobile();
@@ -310,7 +313,9 @@ impl GameState {
         }
         let mut options: Vec<MoveOption> = best
             .into_iter()
-            .filter(|(hex, (cp, _))| *hex != start && (*cp + 4) / 5 <= unit.fuel as u32)
+            .filter(|(hex, (cp, _))| {
+                *hex != start && (!mobile || (*cp + 4) / 5 <= unit.fuel as u32)
+            })
             .map(|(_, (cp, path))| MoveOption {
                 path,
                 cp,

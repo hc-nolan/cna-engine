@@ -167,10 +167,13 @@ impl GameState {
                 format!("needs {fuel_need} fuel, has {}", unit.fuel),
             ));
         }
-        if unit.water == 0 {
+        // Rulebook §52.4-5: waterless *vehicles* cannot move; waterless infantry
+        // can (it may not overrun CPA or assault, and defends at half strength,
+        // which the attack and combat paths enforce separately).
+        if unit.water == 0 && unit.kind.is_mobile() {
             return Err(ActionError::new(
                 ActionErrorKind::OutOfWater,
-                "unit has no water",
+                "vehicle has no water and cannot move",
             ));
         }
         if unit.contact {
@@ -798,14 +801,16 @@ mod tests {
     }
 
     #[test]
-    fn waterless_unit_cannot_move() {
+    fn waterless_vehicle_cannot_move_but_infantry_can() {
+        // §52.4-5: a waterless *vehicle* cannot move; a waterless infantry unit
+        // still can, it just loses the assault and defends at half strength.
         let mut state = GameState::new(default_scenario(), 13);
         let side = state.active;
         let unit_id = state
             .units
             .values()
-            .find(|u| u.side == side && u.kind == UnitType::Infantry)
-            .expect("active side has infantry")
+            .find(|u| u.side == side && u.kind.is_mobile())
+            .expect("active side has a vehicle")
             .id;
         state.units.get_mut(&unit_id).unwrap().water = 0;
         let start = state.units[&unit_id].hex.unwrap();
@@ -827,8 +832,36 @@ mod tests {
         );
         assert!(
             matches!(&r, Err(e) if e.code == ActionErrorKind::OutOfWater),
-            "waterless move should be rejected, got {r:?}"
+            "waterless vehicle move should be rejected, got {r:?}"
         );
+
+        let mut state = GameState::new(default_scenario(), 13);
+        let side = state.active;
+        let foot = state
+            .units
+            .values()
+            .find(|u| u.side == side && u.kind == UnitType::Infantry)
+            .map(|u| u.id)
+            .expect("active side has infantry");
+        state.units.get_mut(&foot).unwrap().water = 0;
+        let start = state.units[&foot].hex.unwrap();
+        let dest = start
+            .neighbors()
+            .into_iter()
+            .find(|&h| {
+                state.map.in_bounds(h)
+                    && state.map.get(h).map(|m| m.terrain.passable()).unwrap_or(false)
+                    && !state.occupied_by_any(h)
+            })
+            .expect("an empty passable neighbor exists");
+        let r = state.apply(
+            side,
+            &Action::Move {
+                unit: foot,
+                path: vec![start, dest],
+            },
+        );
+        assert!(r.is_ok(), "waterless infantry should still move, got {r:?}");
     }
 
     #[test]
