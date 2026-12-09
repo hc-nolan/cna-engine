@@ -74,6 +74,27 @@ pub struct Observation {
     pub recent_events: Vec<Event>,
     /// The five-role staff partition: which units each role is responsible for.
     pub role_views: Vec<RoleView>,
+    /// Legal moves for the viewer's own units, with the exact path to submit.
+    ///
+    /// Asking a model to rebuild axial geometry from a terrain grid is how 70% of
+    /// its orders came back refused: paths with non-adjacent steps, or through
+    /// terrain it could not read. Legality is the engine's knowledge, so the
+    /// engine offers the menu and leaves the *choice* to the model.
+    pub moves: Vec<UnitOptions>,
+}
+
+/// One legal move: the path to submit and what it will cost.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct MoveOption {
+    pub path: Vec<Hex>,
+    pub cp: u32,
+    pub fuel: u32,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct UnitOptions {
+    pub unit: UnitId,
+    pub options: Vec<MoveOption>,
 }
 
 impl GameState {
@@ -215,6 +236,22 @@ impl GameState {
 
         let (terrain, tr, tc) = self.terrain_window(side, 20);
 
+        let mut moves = Vec::new();
+        for u in self.units.values() {
+            if u.side != side || u.eliminated() {
+                continue;
+            }
+            let options = self.move_menu(u);
+            if !options.is_empty() {
+                moves.push(UnitOptions {
+                    unit: u.id,
+                    options,
+                });
+            }
+        }
+
+        moves.sort_by_key(|entry| entry.unit);
+
         Observation {
             scenario: self.scenario_name.clone(),
             turn: self.turn,
@@ -230,7 +267,73 @@ impl GameState {
             objectives: self.map.objectives.clone(),
             recent_events,
             role_views,
+            moves,
         }
+    }
+
+    /// Up to six affordable destinations, each with the path that reaches it.
+    /// Costs are the engine's own: a path offered here passes `validate_move`.
+    fn move_menu(&self, unit: &Unit) -> Vec<MoveOption> {
+        let Some(start) = unit.hex else {
+            return Vec::new();
+        };
+        let budget = unit.movement as u32;
+        if budget == 0 || unit.contact || unit.water == 0 {
+            return Vec::new();
+        }
+        let motorized = unit.kind.is_mobile();
+        let mut best: std::collections::HashMap<Hex, (u32, Vec<Hex>)> = std::collections::HashMap::new();
+        let mut queue = std::collections::VecDeque::from([(start, 0u32, vec![start])]);
+        best.insert(start, (0, vec![start]));
+        while let Some((hex, cp, path)) = queue.pop_front() {
+            for next in hex.neighbors() {
+                let Some(cell) = self.map.get(next) else {
+                    continue;
+                };
+                if !cell.terrain.passable() || self.occupied_by_any(next) {
+                    continue;
+                }
+                let total = cp + cell.terrain.move_cost(motorized) as u32;
+                if total > budget {
+                    continue;
+                }
+                if let Some((known, _)) = best.get(&next) {
+                    if *known <= total {
+                        continue;
+                    }
+                }
+                let mut next_path = path.clone();
+                next_path.push(next);
+                best.insert(next, (total, next_path.clone()));
+                queue.push_back((next, total, next_path));
+            }
+        }
+        let mut options: Vec<MoveOption> = best
+            .into_iter()
+            .filter(|(hex, (cp, _))| *hex != start && (*cp + 4) / 5 <= unit.fuel as u32)
+            .map(|(_, (cp, path))| MoveOption {
+                path,
+                cp,
+                fuel: (cp + 4) / 5,
+            })
+            .collect();
+        // Ties broken by the path itself, not by HashMap iteration order: the
+        // observation is hashed into every record, so two identical games must
+        // produce byte-identical menus. (This is determinism bug #3 in this repo.)
+        options.sort_by(|a, b| {
+            a.cp
+                .cmp(&b.cp)
+                .then_with(|| a.path.len().cmp(&b.path.len()))
+                .then_with(|| {
+                    a.path
+                        .iter()
+                        .map(|h| (h.q, h.r))
+                        .collect::<Vec<_>>()
+                        .cmp(&b.path.iter().map(|h| (h.q, h.r)).collect::<Vec<_>>())
+                })
+        });
+        options.truncate(6);
+        options
     }
 
     /// Role-scoped observation for 5v5 play: the role sees its own controlled

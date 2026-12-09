@@ -114,6 +114,11 @@ Action variants (hexes are {"q":int,"r":int} axial coordinates):
 - {"type":"pass"}
 - {"type":"endTurn"}   end the turn when you are finished.
 
+The observation also carries `moves`: for each of your units, up to six legal moves with the exact
+`path` to submit, its `cp` cost and the `fuel` it will burn. Copying one of those paths is always a
+legal move. Your own arithmetic is what gets refused — check the destination against what you want
+to achieve, not whether the hex is passable.
+
 Key rules:
 - terrain is an array of map rows; hex {"q":q,"r":r} is at terrain row = r - terrainOrigin[0], column = q + (r - (r&1))/2 - terrainOrigin[1]. terrainOrigin is in the observation. Codes: S sea, . clear, D desert, G rough, M mountain, L salt marsh, B rock/gravel, F heavy vegetation, A delta, W swamp, E escarpment, R road, T track, C coast, O oasis, V village, K major city.
 - Out-of-supply units move at half rate and lose strength each turn.
