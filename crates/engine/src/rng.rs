@@ -15,6 +15,11 @@ impl Rng {
         Rng(seed.wrapping_add(0x9E37_79B9_7F4A_7C15))
     }
 
+    /// The raw PRNG state — for state digests and replay checks.
+    pub fn state(&self) -> u64 {
+        self.0
+    }
+
     #[inline]
     pub fn next_u64(&mut self) -> u64 {
         self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);

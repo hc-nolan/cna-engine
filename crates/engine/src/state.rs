@@ -24,6 +24,8 @@ pub enum Phase {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct GameState {
+    /// Stable scenario id — what a replay needs to reconstruct the game.
+    pub scenario_id: String,
     pub scenario_name: String,
     pub turn_horizon: u32,
     pub start_year: u32,
@@ -84,6 +86,7 @@ impl GameState {
         };
 
         let mut state = GameState {
+            scenario_id: scenario.id,
             scenario_name: scenario.name,
             turn_horizon: scenario.turn_horizon,
             start_year: scenario.start_year,
@@ -313,7 +316,9 @@ impl GameState {
         let depots = self.map.depots_of(side);
 
         // Sort units nearest-to-depot first so that, when a depot's stock runs
-        // out, the farthest units starve first (physical delivery).
+        // out, the farthest units starve first (physical delivery). Ties break on
+        // unit id: the draw order decides who starves, so it must not depend on
+        // HashMap iteration order (see tests/determinism.rs).
         let mut ids: Vec<UnitId> = self
             .units
             .values()
@@ -322,11 +327,14 @@ impl GameState {
             .collect();
         ids.sort_by_key(|&id| {
             let hex = self.units[&id].hex.unwrap();
-            depots
-                .iter()
-                .map(|&d| hex.distance(d))
-                .min()
-                .unwrap_or(i32::MAX)
+            (
+                depots
+                    .iter()
+                    .map(|&d| hex.distance(d))
+                    .min()
+                    .unwrap_or(i32::MAX),
+                id,
+            )
         });
 
         for id in ids {
@@ -382,13 +390,16 @@ impl GameState {
     fn weekly_attrition(&mut self) {
         let side = self.active;
 
-        // Collect ids first to satisfy the borrow checker.
-        let ids: Vec<UnitId> = self
+        // Collect ids first to satisfy the borrow checker, in id order so the
+        // event log (and with it every observation's recent history) is
+        // reproducible run to run.
+        let mut ids: Vec<UnitId> = self
             .units
             .values()
             .filter(|u| !u.eliminated() && u.side == side)
             .map(|u| u.id)
             .collect();
+        ids.sort_unstable();
 
         for id in ids {
             let unit = self.units.get_mut(&id).unwrap();
@@ -613,5 +624,99 @@ impl GameState {
 
     pub fn is_over(&self) -> bool {
         self.game_over
+    }
+}
+
+impl GameState {
+    /// Canonical, order-independent dump of the mutable state.
+    ///
+    /// `GameState` cannot go through `serde_json` — its maps are keyed by hexes,
+    /// which JSON cannot express — so a replay check compares this instead: equal
+    /// digests mean an identical position. Field order is fixed and every
+    /// collection is sorted, so the digest never depends on hash-map iteration
+    /// order. Hash it (fnv/sha) when a short fingerprint is wanted; the string
+    /// itself is for debugging a mismatch.
+    pub fn digest(&self) -> String {
+        let mut out = String::new();
+        out.push_str(&format!(
+            "state|{}|{}|seed={}|turn={}|stage={}|phase={:?}|active={:?}|first={:?}|winner={:?}|over={}|convoy={}|next_unit={}|rng={:016x}\n",
+            self.scenario_id,
+            self.scenario_name,
+            self.seed,
+            self.turn,
+            self.stage,
+            self.phase,
+            self.active,
+            self.first_this_turn,
+            self.winner,
+            self.game_over,
+            self.axis_convoy,
+            self.next_unit_id,
+            self.rng.state(),
+        ));
+
+        let mut ids: Vec<UnitId> = self.units.keys().copied().collect();
+        ids.sort_unstable();
+        for id in ids {
+            let u = &self.units[&id];
+            out.push_str(&format!(
+                "unit={id}|{:?}|{:?}|str={}/{}|mp={}/{}|fuel={}/{}|ammo={}/{}|water={}/{}|supply={:?}|morale={}|contact={}|aa={}|assault={}/{}|hex={:?}|attacked={}\n",
+                u.side,
+                u.kind,
+                u.strength,
+                u.max_strength,
+                u.movement,
+                u.movement_allowance,
+                u.fuel,
+                u.fuel_capacity,
+                u.ammo,
+                u.ammo_capacity,
+                u.water,
+                u.water_capacity,
+                u.supply,
+                u.morale,
+                u.contact,
+                u.aa,
+                u.assault_off,
+                u.assault_def,
+                u.hex,
+                u.has_attacked,
+            ));
+        }
+
+        let mut stock: Vec<(&Hex, &u32)> = self.depot_stock.iter().collect();
+        stock.sort_by_key(|(h, _)| (h.r, h.q));
+        for (h, v) in stock {
+            out.push_str(&format!("stock={},{}=|{}\n", h.q, h.r, v));
+        }
+
+        let mut damage: Vec<(&Hex, &u32)> = self.depot_damage.iter().collect();
+        damage.sort_by_key(|(h, _)| (h.r, h.q));
+        for (h, v) in damage {
+            out.push_str(&format!("damage={},{}=|{}\n", h.q, h.r, v));
+        }
+
+        let mut trucks: Vec<(&Side, &u32)> = self.trucks.iter().collect();
+        trucks.sort_by_key(|(s, _)| format!("{s:?}"));
+        for (s, v) in trucks {
+            out.push_str(&format!("trucks={s:?}|{v}\n"));
+        }
+
+        let mut recon: Vec<(String, Vec<(i16, i16)>)> = self
+            .recon
+            .iter()
+            .map(|(side, hexes)| {
+                let mut hexes: Vec<(i16, i16)> = hexes.iter().map(|h| (h.r, h.q)).collect();
+                hexes.sort_unstable();
+                (format!("{side:?}"), hexes)
+            })
+            .collect();
+        recon.sort_by(|a, b| a.0.cmp(&b.0));
+        for (side, hexes) in recon {
+            out.push_str(&format!("recon={side}|{hexes:?}\n"));
+        }
+
+        out.push_str(&format!("reinforcements={}\n", self.reinforcements.len()));
+        out
     }
 }

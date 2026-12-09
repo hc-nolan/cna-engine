@@ -527,6 +527,8 @@ impl GameState {
                 }
             }
         }
+        // Ids, not HashMap order: the event is part of the reproducible log.
+        revealed.sort_unstable();
         self.log.push(Event::AirRecon {
             turn: self.turn,
             squadron,
