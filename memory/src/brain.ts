@@ -55,6 +55,7 @@ export interface Reflection {
 
 const RRF_K = 60;
 const MAX_BLOCK_CHARS = 1600;
+const DERIVED_WEIGHT = 1.6;
 
 export class Brain {
   readonly player: string;
@@ -143,7 +144,9 @@ export class Brain {
     const bump = (pointer: Pointer, rank: number) => {
       const key = `${pointer.kind}:${pointer.id ?? pointer.citation}:${pointer.text.slice(0, 40)}`;
       const previous = ranked.get(key);
-      const gain = 1 / (RRF_K + rank);
+      // A procedure or a doctrine is the distilled form of what several log lines
+      // only instance; let it outrank the raw rows at equal rank.
+      const gain = (pointer.kind === 'transcript' ? 1 : DERIVED_WEIGHT) / (RRF_K + rank);
       if (previous) previous.score += gain;
       else ranked.set(key, { ...pointer, score: gain });
     };
@@ -620,7 +623,8 @@ function renderBlock(pointers: Pointer[]): string {
       pointer.kind === 'procedure' && pointer.steps?.length
         ? `${pointer.text} -> ${pointer.steps.join('; ')}${pointer.caveats?.length ? ` (caveats: ${pointer.caveats.join('; ')})` : ''}`
         : pointer.text;
-    const line = `- ${label}: ${collapse(detail)}${pointer.citation ? ` (${pointer.citation})` : ''}`;
+    const room = pointer.kind === 'transcript' ? 200 : 460;
+    const line = `- ${label}: ${collapse(detail, room)}${pointer.citation ? ` (${pointer.citation})` : ''}`;
     if (used + line.length > MAX_BLOCK_CHARS) break;
     lines.push(line);
     used += line.length + 1;
@@ -628,8 +632,9 @@ function renderBlock(pointers: Pointer[]): string {
   return lines.length > 1 ? lines.join('\n') : '';
 }
 
-function collapse(text: string): string {
-  return text.replace(/\s+/g, ' ').trim().slice(0, 260);
+/** One line, no newlines. A procedure gets more room: its steps are the value. */
+function collapse(text: string, max = 260): string {
+  return text.replace(/\s+/g, ' ').trim().slice(0, max);
 }
 
 function slug(text: string): string {
