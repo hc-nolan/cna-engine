@@ -120,6 +120,11 @@ pub struct GameRecord {
     /// Hash of the final state, so a replay can prove it landed in the same place.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub final_state_hash: Option<String>,
+    /// What each player's memory was asked, what it answered, and what the
+    /// post-game extraction wrote. Without it a null ablation is unreadable: an
+    /// empty recall block every turn looks exactly like a useless memory.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub memory: Vec<crate::memory::PlayerMemory>,
 }
 
 impl GameRecord {

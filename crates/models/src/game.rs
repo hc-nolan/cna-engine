@@ -3,7 +3,7 @@
 //! player actually submitted. Used by both the headless benchmark and the
 //! live-spectate server so the rules-of-play stay in one place.
 
-use crate::memory::{outcome_text, MemorySession};
+use crate::memory::{outcome_summary, outcome_text, MemorySession};
 use crate::record::{obs_hash, stable_hash, Decision, GameRecord, Participant, RejectedAction};
 use crate::record::RECORD_VERSION;
 use crate::{Agent, ModelError};
@@ -29,6 +29,8 @@ pub struct RunResult {
     pub decisions: Vec<Decision>,
     pub events: Vec<Event>,
     pub state: GameState,
+    /// Per-player memory activity, empty when no player had memory on.
+    pub memory: Vec<crate::memory::PlayerMemory>,
 }
 
 impl RunResult {
@@ -51,6 +53,7 @@ impl RunResult {
             decisions: self.decisions,
             events: self.events,
             final_state_hash,
+            memory: self.memory,
         }
     }
 }
@@ -322,10 +325,11 @@ pub async fn run_streaming_with_memory(
         }
     }
 
-    let outcome = outcome_text(state.winner);
+    let outcome = summarise(&sink.decisions, state.winner, state.turn);
+    let mut reflections = Vec::new();
     for recorder in memory {
         recorder.flush().await;
-        recorder.finish(&outcome, state.turn).await;
+        reflections.push(recorder.finish(&outcome, state.turn).await);
     }
 
     RunResult {
@@ -338,7 +342,43 @@ pub async fn run_streaming_with_memory(
         decisions: sink.decisions,
         events: sink.events,
         state,
+        memory: memory.iter().map(|recorder| recorder.report()).collect(),
     }
+}
+
+/// The action's name as a model sees it, for the refusal histogram.
+fn action_type(action: &cna_engine::Action) -> String {
+    match action {
+        cna_engine::Action::Move { .. } => "move",
+        cna_engine::Action::Attack { .. } => "attack",
+        cna_engine::Action::AirRecon { .. } => "airRecon",
+        cna_engine::Action::Bomb { .. } => "bomb",
+        cna_engine::Action::Pass { .. } => "pass",
+        cna_engine::Action::EndTurn { .. } => "endTurn",
+        _ => "other",
+    }
+    .to_string()
+}
+
+/// The line the post-game extraction reasons over: outcome plus the refusal
+/// histogram, which is the only evidence in the game of a mistake worth learning.
+fn summarise(decisions: &[Decision], winner: Option<Side>, turns: u32) -> String {
+    let mut refusals: std::collections::BTreeMap<String, u32> = Default::default();
+    let mut kinds: std::collections::BTreeMap<String, u32> = Default::default();
+    let mut accepted = 0usize;
+    for decision in decisions {
+        accepted += decision.accepted.len();
+        for rejected in &decision.rejected {
+            let code = rejected.code.clone().unwrap_or_else(|| "Unknown".to_string());
+            *refusals.entry(code).or_default() += 1;
+        }
+        for action in &decision.proposed {
+            *kinds.entry(action_type(action)).or_default() += 1;
+        }
+    }
+    let refused: Vec<(String, u32)> = refusals.into_iter().collect();
+    let by_type: Vec<(String, u32)> = kinds.into_iter().collect();
+    outcome_summary(winner, turns, decisions.len(), accepted, &refused, &by_type)
 }
 
 /// The five staff roles in play order.
@@ -548,5 +588,6 @@ pub async fn run_streaming_team(
         decisions: sink.decisions,
         events: sink.events,
         state,
+        memory: Vec::new(),
     }
 }

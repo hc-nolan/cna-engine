@@ -191,6 +191,19 @@ pub struct MemoryClient {
     player: String,
     mode: RecallMode,
     http: reqwest::Client,
+    tally: Mutex<RecallTally>,
+}
+
+/// How often this player's memory was consulted and how often it answered. A
+/// null ablation result means nothing if the recall block was empty every turn,
+/// so the counts travel in the record.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+pub struct RecallTally {
+    pub calls: u64,
+    /// Calls that came back with something to say.
+    pub blocks: u64,
+    /// Total characters of recalled text the model was shown.
+    pub chars: u64,
 }
 
 impl MemoryClient {
@@ -200,7 +213,16 @@ impl MemoryClient {
             player: player.into(),
             mode,
             http: reqwest::Client::new(),
+            tally: Mutex::new(RecallTally::default()),
         }
+    }
+
+    pub fn tally(&self) -> RecallTally {
+        *self.tally.lock()
+    }
+
+    pub fn player_name(&self) -> &str {
+        &self.player
     }
 
     pub fn player(&self) -> &str {
@@ -294,7 +316,14 @@ impl MemoryClient {
             limit,
             mode: self.mode,
         };
-        post_json(&self.http, &self.player_url("recall"), &body).await
+        let response: RecallResponse = post_json(&self.http, &self.player_url("recall"), &body).await?;
+        let mut tally = self.tally.lock();
+        tally.calls += 1;
+        if !response.block.trim().is_empty() {
+            tally.blocks += 1;
+            tally.chars += response.block.chars().count() as u64;
+        }
+        Ok(response)
     }
 
     /// Gated post-game extraction: did anything reusable happen?
@@ -754,6 +783,20 @@ pub struct MemorySession {
     side: Side,
     session: String,
     state: Mutex<SessionState>,
+    reflection: Mutex<Option<ReflectionStats>>,
+}
+
+/// What one player's memory did in one game: consulted how often, answered how
+/// often, and what the post-game extraction wrote.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PlayerMemory {
+    pub side: Side,
+    pub player: String,
+    pub mode: String,
+    #[serde(flatten)]
+    pub recall: RecallTally,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reflection: Option<ReflectionStats>,
 }
 
 #[derive(Default)]
@@ -780,6 +823,18 @@ impl MemorySession {
             side,
             session: session.into(),
             state: Mutex::new(SessionState::default()),
+            reflection: Mutex::new(None),
+        }
+    }
+
+    /// This player's memory activity for the record.
+    pub fn report(&self) -> PlayerMemory {
+        PlayerMemory {
+            side: self.side,
+            player: self.client.player_name().to_string(),
+            mode: self.client.mode().name().to_string(),
+            recall: self.client.tally(),
+            reflection: self.reflection.lock().clone(),
         }
     }
 
@@ -860,15 +915,67 @@ impl MemorySession {
     }
 
     /// Flush the last turn and close the session with its outcome.
-    pub async fn finish(&self, outcome: &str, turns: u32) {
+    pub async fn finish(&self, outcome: &str, turns: u32) -> ReflectionStats {
+        let mut stats = ReflectionStats::default();
         if !self.enabled() {
-            return;
+            return stats;
         }
         self.flush().await;
         if let Err(e) = self.client.end_session(&self.session, outcome, turns).await {
             warn(self.client.player(), "end session", &e);
+            return stats;
         }
+        // Gated extraction: once per game, ask whether anything reusable happened.
+        // Without this the "graph" arm only ever had per-turn episodes, so it could
+        // not compound a lesson across games and every arm measured the same thing.
+        if !self.distils() {
+            self.set_reflection(&stats);
+            return stats;
+        }
+        match self.client.reflect(&self.session, outcome).await {
+            Ok(response) => {
+                stats.asked = true;
+                stats.reusable = response.reusable.unwrap_or(false);
+                stats.skipped = response.skipped.or(response.why);
+                if let Some(written) = response.written {
+                    stats.procedures = written.procedures;
+                    stats.doctrines = written.doctrines;
+                    stats.facts = written.facts;
+                }
+            }
+            Err(e) => {
+                warn(self.client.player(), "reflect", &e);
+                stats.skipped = Some(e.to_string());
+            }
+        }
+        self.set_reflection(&stats);
+        stats
     }
+
+    fn set_reflection(&self, stats: &ReflectionStats) {
+        *self.reflection.lock() = Some(stats.clone());
+    }
+
+    /// Whether this arm keeps distilled knowledge, as opposed to raw transcripts.
+    fn distils(&self) -> bool {
+        matches!(self.client.mode, RecallMode::Graph | RecallMode::Both)
+    }
+}
+
+/// What the post-game reflection did, kept for the record so a run can show that
+/// memory was actually asked and actually answered.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct ReflectionStats {
+    /// The service was asked to reflect at all.
+    pub asked: bool,
+    /// It judged the game to contain something reusable.
+    pub reusable: bool,
+    pub procedures: u32,
+    pub doctrines: u32,
+    pub facts: u32,
+    /// Why nothing was written, when nothing was.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub skipped: Option<String>,
 }
 
 /// The outcome line a finished game writes into its session.
@@ -877,6 +984,40 @@ pub fn outcome_text(winner: Option<Side>) -> String {
         Some(side) => format!("{side} victory"),
         None => "draw".to_string(),
     }
+}
+
+/// What the post-game extraction is told. A bare "Axis victory" gives the model
+/// nothing to explain, and it answers "nothing reusable happened" - so the
+/// refusal histogram travels with the outcome. The service still decides what,
+/// if anything, is worth keeping.
+pub fn outcome_summary(
+    winner: Option<Side>,
+    turns: u32,
+    submissions: usize,
+    accepted: usize,
+    refused: &[(String, u32)],
+    by_type: &[(String, u32)],
+) -> String {
+    let mut line = format!(
+        "{} after {turns} turns. {submissions} submissions, {accepted} orders accepted, {} refused.",
+        outcome_text(winner),
+        refused.iter().map(|(_, n)| n).sum::<u32>()
+    );
+    if !refused.is_empty() {
+        let codes: Vec<String> = refused
+            .iter()
+            .map(|(code, n)| format!("{code} {n}"))
+            .collect();
+        line.push_str(&format!(" Refused by code: {}.", codes.join(", ")));
+    }
+    if !by_type.is_empty() {
+        let kinds: Vec<String> = by_type
+            .iter()
+            .map(|(kind, n)| format!("{kind} {n}"))
+            .collect();
+        line.push_str(&format!(" Orders submitted: {}.", kinds.join(", ")));
+    }
+    line
 }
 
 /// Wraps a seat's agent so every plan is preceded by a recall against that
