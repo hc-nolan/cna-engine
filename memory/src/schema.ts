@@ -46,6 +46,11 @@ export function vectorIndexes(dim: number): string[] {
  * the extractor drew from it. Facts sharing a `slot` supersede their predecessor
  * instead of overwriting it (see `SUPERSEDE` below).
  */
+/** A session exists as soon as anything is written to it. */
+export const ENSURE_SESSION = `
+MERGE (s:Session {id: $id})
+  ON CREATE SET s.startedAt = datetime($at), s.scenario = coalesce($scenario, 'ad hoc')`;
+
 export const WRITE_EPISODE = `
 MERGE (ep:Episode {id: $episode.id})
   ON CREATE SET ep.session = $episode.session,
@@ -54,7 +59,7 @@ MERGE (ep:Episode {id: $episode.id})
                 ep.text = $episode.text,
                 ep.seq = $episode.seq
 WITH ep
-MATCH (s:Session {id: $episode.session})
+MERGE (s:Session {id: $episode.session})
 MERGE (s)-[:HAS_EPISODE]->(ep)
 WITH ep
 UNWIND $mentions AS m

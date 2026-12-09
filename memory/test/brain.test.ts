@@ -166,3 +166,26 @@ test('the graph is readable for an inspector', withBrain(async (brain) => {
   assert.ok(graph.edges.some((e) => e.type === 'MENTIONS'));
   assert.ok(graph.edges.some((e) => e.type === 'FROM'));
 }));
+
+test('a note on a session nobody started still links the entities it is about', async () => {
+  // The MCP client's default session is "adhoc"; before this, WRITE_EPISODE's
+  // MATCH on a missing Session silently dropped every entity link after it.
+  await withBrain('adhoc-entities', async (brain) => {
+    await brain.note({
+      sessionId: 'never-started',
+      text: 'The 5th Light cannot move without fuel, and fuel evaporates.',
+      entities: ['unit/5th-light'],
+    });
+
+    const graph = brain.graph(50);
+    const entity = graph.nodes.find((node) => node.id === 'unit/5th-light');
+    assert.ok(entity, 'entity node should exist');
+    assert.ok(
+      graph.edges.some((edge) => edge.source === 'never-started/note/0' && edge.target === 'unit/5th-light'),
+      'episode should mention the entity',
+    );
+
+    const recall = await brain.recall({ entities: ['unit/5th-light'] });
+    assert.match(recall.block, /5th Light|cannot move/);
+  });
+});

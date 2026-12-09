@@ -483,6 +483,81 @@ pub fn render_event(event: &Event) -> Option<MemoryEvent> {
             Some(side.to_string()),
             format!("Game-Turn {turn}: {side} wins by {}", render_reason(*reason)),
         ),
+        // Logistics is the game: what a formation had, and what a week of desert
+        // took away, is the evidence a procedure about fuel is built from.
+        Event::Supply {
+            turn,
+            side,
+            unit,
+            name,
+            status,
+        } => (
+            "supply",
+            Some(*turn),
+            Some(side.to_string()),
+            format!("Game-Turn {turn}: {name} (unit {unit}) is {status}"),
+        ),
+        Event::Convoy { turn, tons } => (
+            "convoy",
+            Some(*turn),
+            None,
+            format!("Game-Turn {turn}: a convoy delivered {tons} tons to Axis ports"),
+        ),
+        Event::Evaporation {
+            turn,
+            side,
+            subject,
+            amount,
+            rate_percent,
+        } => (
+            "evaporation",
+            Some(*turn),
+            Some(side.to_string()),
+            format!("Game-Turn {turn}: {subject} lost {amount} fuel to evaporation ({rate_percent}%)"),
+        ),
+        Event::Attack {
+            turn,
+            attacker,
+            defender,
+            odds_numerator,
+            odds_denominator,
+            result,
+            attacker_losses,
+            defender_losses,
+        } => (
+            "attack",
+            Some(*turn),
+            None,
+            format!(
+                "Game-Turn {turn}: unit {attacker} attacked unit {defender} at {odds_numerator}:{odds_denominator} -> {result} (losses {attacker_losses}/{defender_losses})"
+            ),
+        ),
+        Event::Retreat {
+            turn,
+            unit,
+            from,
+            to,
+        } => (
+            "retreat",
+            Some(*turn),
+            None,
+            format!(
+                "Game-Turn {turn}: unit {unit} retreated {} -> {}",
+                render_hex(*from),
+                render_hex(*to)
+            ),
+        ),
+        Event::Pasta {
+            turn,
+            unit,
+            name,
+            note,
+        } => (
+            "pasta",
+            Some(*turn),
+            None,
+            format!("Game-Turn {turn}: {name} (unit {unit}) — {note}"),
+        ),
         Event::GameOver { outcome } => (
             "gameOver",
             None,
@@ -570,10 +645,10 @@ fn event_belongs_to(event: &Event, side: Side, state: &GameState) -> bool {
             .unwrap_or(true)
     }
     match event {
-        Event::GameStart { .. }
-        | Event::Convoy { .. }
-        | Event::Victory { .. }
-        | Event::GameOver { .. } => true,
+        Event::GameStart { .. } | Event::Victory { .. } | Event::GameOver { .. } => true,
+        // Tonnage delivered is Axis logistics, and the Allied player does not get
+        // to read the enemy's supply columns for free.
+        Event::Convoy { .. } => side == Side::Axis,
         Event::TurnStart { side: s, .. }
         | Event::TurnEnd { side: s, .. }
         | Event::PhaseStart { side: s, .. }

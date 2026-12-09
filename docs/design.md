@@ -134,6 +134,34 @@ arm C may not beat arm B on objective margin. Procedural transfer and cost per
 session are where the design should show a difference, and a null result on
 margin is a result — it is the post's own conclusion, measured in a new domain.
 
+### How the run is actually set up
+
+`scripts/eval-arms.sh` plays every arm over the *same seeds*, and keeps each
+arm's players alive across its own games (`ep-<arm>-<seat>`). That second choice
+is the experiment: game 1 is played by a blank brain, game 2 by a brain that
+remembers game 1, game 3 by one that remembers both. A fresh brain per game
+would measure nothing but the dice.
+
+The arms differ only in `recall.mode`, so a difference cannot come from the
+engine, the prompts, the seeds or the model. `--memory-arm off` is verified to
+make zero HTTP calls, which is what makes arm A a clean baseline rather than a
+disabled-memory-shaped arm.
+
+Metrics come from the records, not from the harness's opinion of itself: winner,
+refusals (`decisions[].rejected`), and — the one that matters most for a wargame
+— **illegal actions per game**, because a model that remembers the rules and the
+map spends its turns playing instead of being corrected.
+
+### Determinism was a prerequisite, not a detail
+
+The first cross-process comparison failed: two runs of the same seed produced
+different terrain. Ambiguous map cells were resolved by the iteration order of a
+`HashMap`, which Rust randomises per process. Until that was fixed, no two
+records could be compared and no ablation could be believed — a benchmark whose
+games are not the same game four times over is an anecdote with a table. Fixed
+in `scenario.rs` (ties break on count, then on a stable name), and two runs are
+now byte-identical.
+
 ## What CNA gives us that a chat log does not
 
 A deterministic engine (`seed + decisions` reproduces a game byte for byte), a

@@ -15,7 +15,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Embedder } from './embed.ts';
 import type { Llm } from './llm.ts';
-import { RECALL_BY_ENTITY, SUPERSEDE, WRITE_DOCTRINES, WRITE_EPISODE, WRITE_FACTS, WRITE_PROCEDURES } from './schema.ts';
+import { ENSURE_SESSION, RECALL_BY_ENTITY, SUPERSEDE, WRITE_DOCTRINES, WRITE_EPISODE, WRITE_FACTS, WRITE_PROCEDURES } from './schema.ts';
 import { Store } from './store.ts';
 import { Transcripts, type EventRow } from './transcripts.ts';
 
@@ -112,6 +112,10 @@ export class Brain {
    * episode, which points at a seq range here.
    */
   appendEvents(sessionId: string, events: EventRow[]): number {
+    // A session is created by its first event, not by a caller remembering to say
+    // so: `note` from an MCP client must not leave an episode with no session,
+    // which is how entity links went missing once.
+    this.store.write(ENSURE_SESSION, { id: sessionId, at: new Date().toISOString(), scenario: null });
     return this.transcripts.append(sessionId, events);
   }
 
