@@ -47,6 +47,12 @@ for arm in $ARMS; do
     echo "skip $arm (already has $GAMES games)"
     continue
   fi
+  # Never silently delete records: they cost hours of model time. An interrupted
+  # arm resumes; a *finished* one is only redone when FORCE=1 says so.
+  if ls "$out"/*.json >/dev/null 2>&1 && [ "${FORCE:-0}" != "1" ]; then
+    echo "skip $arm (has records but not $GAMES games; FORCE=1 to redo)"
+    continue
+  fi
   rm -rf "$out"
   mkdir -p "$out"
   rm -f games/*.json
