@@ -19,11 +19,12 @@ agents.json
 /.playwright-mcp/
 /games/
 
-# engram
-memory/node_modules/
 players/
 
 # the ablation writes records here; the table it produces is worth keeping
 eval/*
 !eval/summary.md
 !eval/README.md
+
+# the memory service lives in its own repository
+memory/

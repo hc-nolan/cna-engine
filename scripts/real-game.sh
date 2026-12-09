@@ -13,7 +13,8 @@ OUT="${OUT:-/tmp/real-game-$SEED.log}"
 
 [ -f agents.json ] || { echo "run scripts/agents-deepseek.sh first" >&2; exit 1; }
 curl -sf -m 2 "${ENGRAM_URL:-http://127.0.0.1:4319}/health" >/dev/null || {
-  echo "engram is not up; start it with: . scripts/engram-env.sh && (cd memory && node src/server.ts)" >&2
+  echo "engram is not up; start it from the engram checkout (submodule 'cna/' sits inside it):" >&2
+  echo "  cd .. && ENGRAM_EMBED=local node src/server.ts" >&2
   exit 1
 }
 

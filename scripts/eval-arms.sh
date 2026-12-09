@@ -32,7 +32,7 @@ if [ ! -f agents.json ]; then
   exit 1
 fi
 if [ "$ARMS" != "none" ] && ! curl -sf -m 2 "$MEMORY/health" >/dev/null; then
-  echo "engram is not answering at $MEMORY; start it with: (cd memory && node src/server.ts)" >&2
+  echo "engram is not answering at $MEMORY; start it from the engram checkout" >&2
   exit 1
 fi
 if [ ! -x "$BIN" ]; then
