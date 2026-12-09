@@ -246,6 +246,35 @@ impl MemoryClient {
         Ok(response.written)
     }
 
+    /// One episode: what a stretch of play was about, and which units and hexes it
+    /// involved. Episodes are what make entity-anchored recall possible at all —
+    /// without them the graph has no connection to the board.
+    pub async fn write_episode(
+        &self,
+        session: &str,
+        episode: &MemoryEpisode,
+    ) -> Result<(), ModelError> {
+        #[derive(serde::Serialize)]
+        struct Body<'a> {
+            session: &'a str,
+            id: &'a str,
+            kind: &'a str,
+            seq: Option<u64>,
+            text: &'a str,
+            entities: &'a [String],
+        }
+        let body = Body {
+            session,
+            id: &episode.id,
+            kind: "turn",
+            seq: episode.seq,
+            text: &episode.text,
+            entities: &episode.entities,
+        };
+        let _: serde_json::Value = post_json(&self.http, &self.player_url("episode"), &body).await?;
+        Ok(())
+    }
+
     /// What this player knows that bears on `query`. The request deliberately
     /// carries no `session`: recall is about everything this player has played,
     /// and the service scopes transcript search to the session it is given.
@@ -588,6 +617,54 @@ pub fn render_event(event: &Event) -> Option<MemoryEvent> {
     })
 }
 
+/// The units and hexes an event is about, as entity keys the service anchors on.
+///
+/// Deliberately coarse: `unit/18` and `hex/28,140` are the two things a wargame
+/// player actually refers to, and they are what recall starts from before it has
+/// learned anything about them.
+fn entities_of(event: &Event) -> Vec<String> {
+    fn unit(id: UnitId) -> String {
+        format!("unit/{id}")
+    }
+    fn hex(h: Hex) -> String {
+        format!("hex/{},{}", h.q, h.r)
+    }
+    let mut out: Vec<String> = Vec::new();
+    match event {
+        Event::Move { unit: u, from, to, .. } => out.extend([unit(*u), hex(*from), hex(*to)]),
+        Event::Attack { attacker, defender, .. } | Event::AirCombat { attacker, defender, .. } => {
+            out.extend([unit(*attacker), unit(*defender)]);
+        }
+        Event::Retreat { unit: u, from, to, .. } => out.extend([unit(*u), hex(*from), hex(*to)]),
+        Event::Elimination { unit: u, .. }
+        | Event::Supply { unit: u, .. }
+        | Event::Pasta { unit: u, .. } => out.push(unit(*u)),
+        Event::AirRecon { squadron, target, .. } => out.extend([unit(*squadron), hex(*target)]),
+        Event::Bomb { squadron, target, .. } => out.extend([unit(*squadron), hex(*target)]),
+        Event::AirSupport { squadron, target, .. } => out.extend([unit(*squadron), hex(*target)]),
+        Event::Reinforcement { unit: u, hex: h, .. } => out.extend([unit(*u), hex(*h)]),
+        Event::IllegalAction { action, .. } => match action {
+            Action::Move { unit: u, path } => {
+                out.push(unit(*u));
+                if let Some(last) = path.last() {
+                    out.push(hex(*last));
+                }
+            }
+            Action::Attack { attacker, target, .. } => {
+                out.extend([unit(*attacker), unit(*target)]);
+            }
+            Action::AirRecon { squadron, target } | Action::Bomb { squadron, target } => {
+                out.extend([unit(*squadron), hex(*target)]);
+            }
+            _ => {}
+        },
+        _ => {}
+    }
+    out.sort();
+    out.dedup();
+    out
+}
+
 fn render_action(action: &Action) -> String {
     match action {
         Action::Move { unit, path } => match path.last() {
@@ -683,6 +760,17 @@ pub struct MemorySession {
 struct SessionState {
     next_seq: u64,
     buffer: Vec<MemoryEvent>,
+    /// Unit and hex anchors seen this turn, for the episode written at the flush.
+    entities: std::collections::BTreeSet<String>,
+}
+
+/// A turn's anchors and a line about what happened in it.
+#[derive(Debug, Clone)]
+pub struct MemoryEpisode {
+    pub id: String,
+    pub seq: Option<u64>,
+    pub text: String,
+    pub entities: Vec<String>,
 }
 
 impl MemorySession {
@@ -725,10 +813,12 @@ impl MemorySession {
         let Some(mut row) = render_event(event) else {
             return;
         };
+        let anchors = entities_of(event);
         let mut st = self.state.lock();
         row.seq = Some(st.next_seq);
         st.next_seq += 1;
         st.buffer.push(row);
+        st.entities.extend(anchors);
     }
 
     /// Send everything buffered so far in one request. A failed flush drops the
@@ -737,15 +827,35 @@ impl MemorySession {
         if !self.enabled() {
             return;
         }
-        let pending = {
+        let (pending, entities) = {
             let mut st = self.state.lock();
             if st.buffer.is_empty() {
                 return;
             }
-            std::mem::take(&mut st.buffer)
+            (std::mem::take(&mut st.buffer), std::mem::take(&mut st.entities))
         };
         if let Err(e) = self.client.append_events(&self.session, &pending).await {
             warn(self.client.player(), "append events", &e);
+            return;
+        }
+        // One episode per turn, anchored to the units and hexes it was about. The
+        // service's episodes are what entity recall traverses; the transcript line
+        // alone leaves the graph unable to say what a turn concerned.
+        let turn = pending.first().and_then(|row| row.turn).unwrap_or(0);
+        let summary = pending
+            .iter()
+            .take(4)
+            .map(|row| row.text.clone())
+            .collect::<Vec<_>>()
+            .join(" · ");
+        let episode = MemoryEpisode {
+            id: format!("{}/t{turn}", self.session),
+            seq: pending.first().and_then(|row| row.seq),
+            text: format!("Game-Turn {turn}: {summary}"),
+            entities: entities.into_iter().collect(),
+        };
+        if let Err(e) = self.client.write_episode(&self.session, &episode).await {
+            warn(self.client.player(), "write episode", &e);
         }
     }
 
@@ -824,4 +934,45 @@ impl Agent for MemoryAgent {
 
 fn warn(player: &str, operation: &str, error: &ModelError) {
     eprintln!("[memory:{player}] {operation} failed: {error} — continuing without memory");
+}
+
+#[cfg(test)]
+mod anchor_tests {
+    use super::*;
+    use cna_engine::{Action, Event, Hex};
+
+    #[test]
+    fn a_move_anchors_its_unit_and_both_ends() {
+        let event = Event::Move {
+            turn: 3,
+            unit: 7,
+            from: Hex::new(10, 20),
+            to: Hex::new(11, 20),
+            mp_spent: 1,
+            fuel_spent: 1,
+        };
+        assert_eq!(
+            entities_of(&event),
+            vec!["hex/10,20".to_string(), "hex/11,20".to_string(), "unit/7".to_string()]
+        );
+    }
+
+    #[test]
+    fn a_refusal_anchors_what_was_attempted() {
+        // The refusals are where the lessons are, so the anchors have to survive a
+        // rejected action as well as an applied one.
+        let event = Event::IllegalAction {
+            turn: 12,
+            side: Side::Allied,
+            action: Action::Move {
+                unit: 20,
+                path: vec![Hex::new(28, 140), Hex::new(28, 139)],
+            },
+            error: "ImpassableHex: hex is impassable".to_string(),
+        };
+        assert_eq!(
+            entities_of(&event),
+            vec!["hex/28,139".to_string(), "unit/20".to_string()]
+        );
+    }
 }

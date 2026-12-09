@@ -154,6 +154,7 @@ async function route(request: IncomingMessage, response: ServerResponse): Promis
         if (!session || !text) return send(response, 400, { error: 'session and text are required' });
         const episode = brain.writeEpisode({
           sessionId: session,
+          id: stringOr(body.id),
           kind: stringOr(body.kind),
           at: stringOr(body.at),
           seq: numberOr(body.seq),
