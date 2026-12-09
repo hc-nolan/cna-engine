@@ -142,6 +142,12 @@ export class Transcripts {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
     let written = 0;
+    // A session exists from its first event, whether or not a caller opened it
+    // explicitly: `note` from an MCP client must show up in `sessions`.
+    this.#db
+      .prepare('INSERT OR IGNORE INTO sessions (id, started_at) VALUES (?, ?)')
+      .run(sessionId, events[0]?.at ?? new Date().toISOString());
+
     this.#db.exec('BEGIN');
     try {
       for (const event of events) {

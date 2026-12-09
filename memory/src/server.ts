@@ -205,6 +205,15 @@ async function route(request: IncomingMessage, response: ServerResponse): Promis
       case 'GET stats': {
         return send(response, 200, { ...brain.stats(), llmUsage: LLM?.usage() ?? null });
       }
+      case 'GET read': {
+        const session = url.searchParams.get('session') ?? '';
+        const from = Number(url.searchParams.get('from') ?? 0);
+        const to = Number(url.searchParams.get('to') ?? Number.MAX_SAFE_INTEGER);
+        return send(response, 200, brain.transcripts.read(session, from, Math.min(to, 10_000)));
+      }
+      case 'GET sessions': {
+        return send(response, 200, { sessions: brain.transcripts.sessions() });
+      }
       case 'GET node': {
         const id = url.searchParams.get('id') ?? '';
         const node = brain.sourceEvents(id);

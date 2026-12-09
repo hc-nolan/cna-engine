@@ -16,6 +16,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Brain } from './brain.ts';
+import { EngramHttp, EngramLocal, type Engram } from './client.ts';
 import { embedderFromEnv, llmFromEnv } from './server.ts';
 import type { EventRow } from './transcripts.ts';
 
@@ -46,10 +47,17 @@ function usage(message?: string): never {
 
 const openBrains: Brain[] = [];
 
-async function open(player: string): Promise<Brain> {
+/**
+ * A brain is either in this process or behind a daemon. A Relate store takes one
+ * writer, so when `engram serve` is running everything else must be a client of
+ * it; ENGRAM_URL says which. Without it the CLI owns the store itself.
+ */
+async function open(player: string): Promise<Engram> {
+  const url = process.env.ENGRAM_URL;
+  if (url) return new EngramHttp(url, player);
   const brain = Brain.open({ root: ROOT, player, embedder: await embedderFromEnv(), llm: llmFromEnv() });
   openBrains.push(brain);
-  return brain;
+  return new EngramLocal(brain);
 }
 
 function parseFlags(args: string[]): { positional: string[]; flags: Map<string, string> } {
@@ -92,7 +100,7 @@ async function main(): Promise<void> {
     case 'init': {
       const player = positional[0] ?? usage('init needs a player name');
       const brain = await open(player);
-      console.log(JSON.stringify(brain.stats(), null, 2));
+      console.log(JSON.stringify(await brain.stats(), null, 2));
       brain.close();
       return;
     }
@@ -100,7 +108,8 @@ async function main(): Promise<void> {
       const player = positional[0];
       const file = positional[1];
       if (!player || !file) usage('import-record needs <player> <record.json>');
-      const brain = await open(player);
+      const brain = Brain.open({ root: ROOT, player, embedder: await embedderFromEnv(), llm: llmFromEnv() });
+      openBrains.push(brain);
       const result = importRecord(brain, readFileSync(file, 'utf8'));
       console.log(JSON.stringify(result, null, 2));
       brain.close();
@@ -153,7 +162,7 @@ async function main(): Promise<void> {
       const query = positional.slice(1).join(' ');
       if (!player || !query) usage('search needs <player> <query>');
       const brain = await open(player);
-      const hits = brain.transcripts.search(query, { limit: Number(flags.get('limit') ?? 8) });
+      const hits = await brain.search(query, { limit: Number(flags.get('limit') ?? 8) });
       for (const hit of hits) console.log(`${hit.session}#${hit.seq} [${hit.kind}] ${hit.snippet}`);
       if (hits.length === 0) console.log('(no matches)');
       brain.close();
@@ -163,7 +172,7 @@ async function main(): Promise<void> {
       const [player, session, from, to] = positional;
       if (!player || !session) usage('read needs <player> <session> <from> <to>');
       const brain = await open(player);
-      for (const event of brain.transcripts.read(session, Number(from ?? 0), Number(to ?? 20))) {
+      for (const event of await brain.read(session, Number(from ?? 0), Number(to ?? 20))) {
         console.log(`#${event.seq} [${event.kind}${event.turn ? ` t${event.turn}` : ''}${event.side ? ` ${event.side}` : ''}] ${event.text}`);
       }
       brain.close();
@@ -172,7 +181,7 @@ async function main(): Promise<void> {
     case 'sessions': {
       const player = positional[0] ?? usage('sessions needs a player');
       const brain = await open(player);
-      for (const session of brain.transcripts.sessions()) {
+      for (const session of await brain.sessions()) {
         console.log(`${session.id} · ${session.scenario ?? '?'} · turns ${session.turns ?? '?'} · ${session.outcome ?? 'unfinished'}`);
       }
       brain.close();
@@ -181,14 +190,14 @@ async function main(): Promise<void> {
     case 'graph': {
       const player = positional[0] ?? usage('graph needs a player');
       const brain = await open(player);
-      console.log(JSON.stringify(brain.graph(Number(flags.get('limit') ?? 200)), null, flags.get('compact') === 'true' ? 0 : 2));
+      console.log(JSON.stringify(await brain.graph(Number(flags.get('limit') ?? 200)), null, flags.get('compact') === 'true' ? 0 : 2));
       brain.close();
       return;
     }
     case 'stats': {
       const player = positional[0] ?? usage('stats needs a player');
       const brain = await open(player);
-      console.log(JSON.stringify(brain.stats(), null, 2));
+      console.log(JSON.stringify(await brain.stats(), null, 2));
       brain.close();
       return;
     }

@@ -18,6 +18,8 @@ and monotonic; `(session, seq)` is the identity of an event.
 | POST | `/v1/:player/reflect` | gated extraction: did anything reusable happen? |
 | POST | `/v1/:player/end` | close a session with its outcome |
 | POST | `/v1/:player/search` | full-text search over the log only (`{query,limit}` → `{hits,text}`) |
+| GET | `/v1/:player/read?session=…&from=…&to=…` | a verbatim window of the log |
+| GET | `/v1/:player/sessions` | sessions this player has, newest first |
 | GET | `/v1/:player/graph?limit=400` | nodes and edges for the inspector |
 | GET | `/v1/:player/node?id=…` | one node plus the verbatim events behind it |
 | GET | `/v1/:player/stats` | counts, and LLM usage if configured |
@@ -107,7 +109,8 @@ reusable, and a memory that says so stays trustworthy.
 
 A Relate store takes an exclusive lock, so exactly one process owns a player's brain. Run
 `engram serve` and point everything at it; the MCP server does this automatically when `/health`
-answers, and only opens the store itself when no daemon is running.
+answers, and only opens the store itself when no daemon is running. The CLI does the same when
+`ENGRAM_URL` is set, which is how a shell session can read the brain the harness is writing.
 
 ## Errors
 
