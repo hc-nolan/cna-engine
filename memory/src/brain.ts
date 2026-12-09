@@ -470,12 +470,51 @@ export class Brain {
     return Math.max(events, (last ?? -1) + 1);
   }
 
+  /**
+   * What a model should read about a finished session: the shape of it first
+   * (what happened, what was refused, how the logistics went), then the moments
+   * that teach something. A raw tail of the log mostly teaches arithmetic.
+   */
   private digest(sessionId: string, maxChars: number): string {
     const rows = this.transcripts.read(sessionId, 0, Number.MAX_SAFE_INTEGER);
+    const counts = new Map<string, number>();
+    const refusals = new Map<string, number>();
+    let convoys = 0;
+    let tons = 0;
+    let evaporated = 0;
+    let fuel = 0;
+    for (const row of rows) {
+      counts.set(row.kind, (counts.get(row.kind) ?? 0) + 1);
+      if (row.kind === 'convoy') {
+        convoys += 1;
+        tons += Number(/(\d+) tons/.exec(row.text)?.[1] ?? 0);
+      }
+      if (row.kind === 'evaporation') {
+        evaporated += 1;
+        fuel += Number(/lost (\d+) fuel/.exec(row.text)?.[1] ?? 0);
+      }
+      if (row.kind === 'refusal') {
+        const reason = row.text.split('refused it:').at(-1)?.trim().slice(0, 60) ?? 'unknown';
+        refusals.set(reason, (refusals.get(reason) ?? 0) + 1);
+      }
+    }
+
+    const shape = [
+      `events: ${rows.length}`,
+      convoys > 0 ? `convoys: ${convoys} delivering ${tons} tons` : null,
+      evaporated > 0 ? `evaporation: ${evaporated} events, ${fuel} fuel lost` : null,
+      counts.size > 0 ? `kinds: ${[...counts.entries()].map(([kind, n]) => `${kind} ${n}`).join(', ')}` : null,
+      refusals.size > 0
+        ? `refusals: ${[...refusals.entries()].map(([reason, n]) => `${n}x ${reason}`).join('; ')}`
+        : 'refusals: none',
+    ]
+      .filter(Boolean)
+      .join('\n');
+
     const lines: string[] = [];
-    let used = 0;
+    let used = shape.length;
     // Prefer the moments that teach something: refusals, losses, notes, results.
-    const interesting = rows.filter((row) => /refus|illegal|note|eliminat|reflection/i.test(row.kind));
+    const interesting = rows.filter((row) => /refus|illegal|note|eliminat|reflection|victory/i.test(row.kind));
     const rest = rows.filter((row) => !interesting.includes(row));
     for (const row of [...interesting, ...rest]) {
       const line = `#${row.seq} [${row.kind}${row.turn ? ` t${row.turn}` : ''}${row.side ? ` ${row.side}` : ''}] ${row.text}`;
@@ -483,7 +522,7 @@ export class Brain {
       lines.push(line);
       used += line.length + 1;
     }
-    return lines.join('\n');
+    return `${shape}\n\nmoments:\n${lines.join('\n')}`;
   }
 }
 

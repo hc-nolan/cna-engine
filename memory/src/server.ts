@@ -9,6 +9,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { resolve } from 'node:path';
 import { Brain } from './brain.ts';
+import { secret } from './config.ts';
 import { hashingEmbedder, openAiEmbedder, type Embedder } from './embed.ts';
 import { inspectorHtml } from './inspector.ts';
 import { openAiLlm, type Llm } from './llm.ts';
@@ -32,7 +33,7 @@ export function embedderFromEnv(): Embedder | undefined {
       baseUrl,
       model,
       dim: Number(process.env.ENGRAM_EMBED_DIM ?? 1024),
-      apiKey: process.env.ENGRAM_EMBED_KEY,
+      apiKey: secret('ENGRAM_EMBED_KEY'),
     });
   }
   throw new Error(`unknown ENGRAM_EMBED ${kind} (use none|hash|openai)`);
@@ -45,7 +46,7 @@ export function llmFromEnv(): Llm | undefined {
   return openAiLlm({
     baseUrl,
     model,
-    apiKey: process.env.ENGRAM_LLM_KEY,
+    apiKey: secret('ENGRAM_LLM_KEY'),
     temperature: Number(process.env.ENGRAM_LLM_TEMPERATURE ?? 0),
   });
 }
