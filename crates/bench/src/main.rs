@@ -148,6 +148,9 @@ struct Args {
     memory_url: Option<String>,
     memory_arm: Option<RecallMode>,
     player_prefix: String,
+    /// Where records are written. Arms run in parallel, so a shared `games/`
+    /// directory is a race that loses whole games.
+    out_dir: PathBuf,
 }
 
 fn parse_args() -> Args {
@@ -161,6 +164,7 @@ fn parse_args() -> Args {
         memory_url: None,
         memory_arm: None,
         player_prefix: String::new(),
+        out_dir: PathBuf::from("games"),
     };
 
     let mut rest = std::env::args().skip(1).peekable();
@@ -174,6 +178,11 @@ fn parse_args() -> Args {
             "--seed" => {
                 if let Some(v) = rest.next() {
                     args.seed = v.parse().unwrap_or(DEFAULT_SEED);
+                }
+            }
+            "--out" => {
+                if let Some(v) = rest.next() {
+                    args.out_dir = PathBuf::from(v);
                 }
             }
             "--config" => {
@@ -307,7 +316,8 @@ async fn main() {
         elo[bi] = nb;
 
         let record = r.record;
-        let path = format!("games/game_{s}.json");
+        let path = args.out_dir.join(format!("game_{s}.json"));
+        std::fs::create_dir_all(&args.out_dir).ok();
         if let Ok(json) = serde_json::to_string_pretty(&record) {
             std::fs::write(&path, json).ok();
         }

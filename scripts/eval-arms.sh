@@ -41,33 +41,43 @@ if [ ! -x "$BIN" ]; then
 fi
 
 mkdir -p eval
-for arm in $ARMS; do
+
+run_arm() {
+  arm="$1"
   out="eval/$arm"
   if [ -f "$out/game_$GAMES.json" ]; then
     echo "skip $arm (already has $GAMES games)"
-    continue
+    return 0
   fi
   # Never silently delete records: they cost hours of model time. An interrupted
   # arm resumes; a *finished* one is only redone when FORCE=1 says so.
   if ls "$out"/*.json >/dev/null 2>&1 && [ "${FORCE:-0}" != "1" ]; then
     echo "skip $arm (has records but not $GAMES games; FORCE=1 to redo)"
-    continue
+    return 0
   fi
   rm -rf "$out"
   mkdir -p "$out"
-  rm -f games/*.json
-  echo "== arm=$arm games=$GAMES seed=$SEED turns=$TURNS $(date +%H:%M) "
+  echo "== arm=$arm games=$GAMES seed=$SEED turns=$TURNS $(date +%H:%M)"
   started=$(date +%s)
   args=(--games "$GAMES" --seed "$SEED" --compass --turns "$TURNS" --config agents.json
-        --player-prefix "ep-$arm-")
+        --out "$out" --player-prefix "ep-$arm-")
   if [ "$arm" != "none" ]; then
     args+=(--memory "$MEMORY" --memory-arm "$arm")
   fi
-  # Records land in games/; move them so the next arm cannot overwrite this one,
-  # which is how an ablation quietly becomes a single game played four times.
-  "$BIN" "${args[@]}" 2>&1 | tee "$out/bench.log" || echo "bench exited ${PIPESTATUS[0]} (kept in $out/bench.log)"
-  mv games/*.json "$out"/ 2>/dev/null || true
-  echo "   $(( $(date +%s) - started ))s, $(ls "$out"/*.json 2>/dev/null | wc -l) records"
-done
+  # Each arm writes into its own directory: arms run in parallel, and a shared
+  # `games/` was a race that silently lost whole games.
+  "$BIN" "${args[@]}" > "$out/bench.log" 2>&1 || echo "bench exited $? (kept in $out/bench.log)"
+  echo "   $arm: $(( $(date +%s) - started ))s, $(ls "$out"/*.json 2>/dev/null | wc -l) records"
+}
+
+# Arms are independent (their own player ids, their own brains, their own
+# records), so PARALLEL=1 runs them at once: four arms in the wall-clock time of
+# one, which is what makes a matrix possible on a flaky remote model.
+if [ "${PARALLEL:-0}" = "1" ]; then
+  for arm in $ARMS; do run_arm "$arm" & done
+  wait
+else
+  for arm in $ARMS; do run_arm "$arm"; done
+fi
 
 node --experimental-strip-types scripts/summarize-records.ts eval
