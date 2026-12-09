@@ -21,7 +21,7 @@ thiserror = "1"
 async-trait = "0.1"
 parking_lot = "0.12"
 tracing = "0.1"
-reqwest = { version = "0.12", features = ["json", "rustls-tls"], default-features = false }
+reqwest = { version = "0.12", features = ["json", "rustls-tls", "http2"], default-features = false }
 tokio = { version = "1", features = ["full"] }
 axum = { version = "0.7", features = ["ws"] }
 tower = "0.4"

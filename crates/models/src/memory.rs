@@ -1,0 +1,752 @@
+//! HTTP client for the Engram memory service (`docs/api.md`), the prompt-context
+//! wrapper around an [`Agent`], and the per-player session recorder the game loop
+//! feeds.
+//!
+//! Memory is an advantage, never a dependency: every call here is fallible, and a
+//! failure logs one warning and leaves the run with no memory rather than
+//! stopping it. Nothing in this module touches engine state — memory only changes
+//! what an agent is told before it decides.
+
+use crate::{Agent, ModelError};
+use async_trait::async_trait;
+use cna_engine::{Action, ActionError, Event, GameState, Hex, Observation, Side, UnitId};
+use parking_lot::Mutex;
+use serde::{Deserialize, Serialize};
+use serde::de::DeserializeOwned;
+use std::sync::Arc;
+
+/// Retrieval arm recall serves. `Off` never calls the service, so an
+/// observation-only baseline is bit-identical to a run with no memory at all.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum RecallMode {
+    Off,
+    Transcript,
+    Graph,
+    Both,
+}
+
+impl RecallMode {
+    pub fn name(self) -> &'static str {
+        match self {
+            RecallMode::Off => "off",
+            RecallMode::Transcript => "transcript",
+            RecallMode::Graph => "graph",
+            RecallMode::Both => "both",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "off" => Some(RecallMode::Off),
+            "transcript" => Some(RecallMode::Transcript),
+            "graph" => Some(RecallMode::Graph),
+            "both" => Some(RecallMode::Both),
+            _ => None,
+        }
+    }
+
+    pub fn enabled(self) -> bool {
+        self != RecallMode::Off
+    }
+}
+
+/// How many pointers a recall asks for (the service's own default).
+pub const RECALL_LIMIT: usize = 6;
+
+/// One line of the transcript: a turn, a refusal, an elimination, the outcome.
+/// `seq` is per session and monotonic; the server assigns one when it is absent.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MemoryEvent {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seq: Option<u64>,
+    pub kind: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turn: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub side: Option<String>,
+    pub text: String,
+}
+
+/// One citation behind a recall block.
+///
+/// The published contract names the fields `label` / `session` / `via`; the
+/// service as built returns `kind` / `citation`. Both spellings deserialize.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct MemoryPointer {
+    #[serde(default)]
+    pub id: Option<String>,
+    #[serde(default, alias = "kind")]
+    pub label: Option<String>,
+    #[serde(default)]
+    pub text: String,
+    #[serde(default, alias = "citation")]
+    pub session: Option<String>,
+    #[serde(default)]
+    pub seq: Option<u32>,
+    #[serde(default)]
+    pub score: f32,
+    #[serde(default)]
+    pub via: Option<String>,
+}
+
+/// What the player knows that bears on a situation. `block` is the only field a
+/// consumer has to use; it is empty when nothing was found.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct RecallResponse {
+    #[serde(default)]
+    pub block: String,
+    #[serde(default)]
+    pub pointers: Vec<MemoryPointer>,
+    #[serde(default, alias = "approxTokens")]
+    pub tokens: u32,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct HealthResponse {
+    #[serde(default)]
+    pub ok: bool,
+    #[serde(default)]
+    pub players: Vec<String>,
+    #[serde(default)]
+    pub embedder: Option<String>,
+    #[serde(default)]
+    pub llm: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct WrittenCounts {
+    #[serde(default)]
+    pub procedures: u32,
+    #[serde(default)]
+    pub doctrines: u32,
+    #[serde(default)]
+    pub facts: u32,
+}
+
+/// Result of the gated post-game extraction.
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct ReflectResponse {
+    #[serde(default)]
+    pub reusable: Option<bool>,
+    #[serde(default)]
+    pub wrote: Option<bool>,
+    #[serde(default)]
+    pub why: Option<String>,
+    #[serde(default)]
+    pub skipped: Option<String>,
+    #[serde(default)]
+    pub written: Option<WrittenCounts>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct SessionRequest<'a> {
+    pub id: &'a str,
+    pub scenario: &'a str,
+    pub seed: u64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct AppendEventsRequest<'a> {
+    pub session: &'a str,
+    pub events: &'a [MemoryEvent],
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct RecallRequest<'a> {
+    pub query: &'a str,
+    pub entities: &'a [String],
+    pub limit: usize,
+    pub mode: RecallMode,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ReflectRequest<'a> {
+    pub session: &'a str,
+    pub outcome: &'a str,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct EndSessionRequest<'a> {
+    pub session: &'a str,
+    pub outcome: &'a str,
+    pub turns: u32,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+struct SessionResponse {
+    #[serde(default)]
+    session: String,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+struct AppendResponse {
+    #[serde(default)]
+    written: usize,
+}
+
+/// One player's brain, reached over HTTP.
+pub struct MemoryClient {
+    base_url: String,
+    player: String,
+    mode: RecallMode,
+    http: reqwest::Client,
+}
+
+impl MemoryClient {
+    pub fn new(base_url: impl Into<String>, player: impl Into<String>, mode: RecallMode) -> Self {
+        MemoryClient {
+            base_url: base_url.into().trim_end_matches('/').to_string(),
+            player: player.into(),
+            mode,
+            http: reqwest::Client::new(),
+        }
+    }
+
+    pub fn player(&self) -> &str {
+        &self.player
+    }
+
+    pub fn mode(&self) -> RecallMode {
+        self.mode
+    }
+
+    /// Liveness of the service and the models it is configured with.
+    pub async fn health(&self) -> Result<HealthResponse, ModelError> {
+        get_json(&self.http, &format!("{}/health", self.base_url)).await
+    }
+
+    /// Open (or resume) the session that identifies this game. Returns its id.
+    pub async fn start_session(
+        &self,
+        id: &str,
+        scenario: &str,
+        seed: u64,
+    ) -> Result<String, ModelError> {
+        let body = SessionRequest { id, scenario, seed };
+        let response: SessionResponse =
+            post_json(&self.http, &self.player_url("session"), &body).await?;
+        Ok(if response.session.is_empty() {
+            id.to_string()
+        } else {
+            response.session
+        })
+    }
+
+    /// Append events to the transcript. Returns how many were newly stored, so a
+    /// retried flush is visible as `0`.
+    pub async fn append_events(
+        &self,
+        session: &str,
+        events: &[MemoryEvent],
+    ) -> Result<usize, ModelError> {
+        let body = AppendEventsRequest { session, events };
+        let response: AppendResponse =
+            post_json(&self.http, &self.player_url("events"), &body).await?;
+        Ok(response.written)
+    }
+
+    /// What this player knows that bears on `query`. The request deliberately
+    /// carries no `session`: recall is about everything this player has played,
+    /// and the service scopes transcript search to the session it is given.
+    /// With [`RecallMode::Off`] this returns an empty response without touching
+    /// the network.
+    pub async fn recall(
+        &self,
+        query: &RecallQuery,
+        limit: usize,
+    ) -> Result<RecallResponse, ModelError> {
+        if !self.mode.enabled() {
+            return Ok(RecallResponse::default());
+        }
+        let body = RecallRequest {
+            query: &query.query,
+            entities: &query.entities,
+            limit,
+            mode: self.mode,
+        };
+        post_json(&self.http, &self.player_url("recall"), &body).await
+    }
+
+    /// Gated post-game extraction: did anything reusable happen?
+    pub async fn reflect(
+        &self,
+        session: &str,
+        outcome: &str,
+    ) -> Result<ReflectResponse, ModelError> {
+        let body = ReflectRequest { session, outcome };
+        post_json(&self.http, &self.player_url("reflect"), &body).await
+    }
+
+    /// Close a session with its outcome and turn count.
+    pub async fn end_session(
+        &self,
+        session: &str,
+        outcome: &str,
+        turns: u32,
+    ) -> Result<(), ModelError> {
+        let body = EndSessionRequest {
+            session,
+            outcome,
+            turns,
+        };
+        let _: serde_json::Value = post_json(&self.http, &self.player_url("end"), &body).await?;
+        Ok(())
+    }
+
+    fn player_url(&self, path: &str) -> String {
+        format!(
+            "{}/v1/{}/{}",
+            self.base_url,
+            encode_segment(&self.player),
+            path
+        )
+    }
+}
+
+async fn post_json<B, T>(http: &reqwest::Client, url: &str, body: &B) -> Result<T, ModelError>
+where
+    B: Serialize + ?Sized,
+    T: DeserializeOwned,
+{
+    let response = http
+        .post(url)
+        .json(body)
+        .send()
+        .await
+        .map_err(|e| ModelError::Http(e.to_string()))?;
+    read_json(response).await
+}
+
+async fn get_json<T: DeserializeOwned>(http: &reqwest::Client, url: &str) -> Result<T, ModelError> {
+    let response = http
+        .get(url)
+        .send()
+        .await
+        .map_err(|e| ModelError::Http(e.to_string()))?;
+    read_json(response).await
+}
+
+async fn read_json<T: DeserializeOwned>(response: reqwest::Response) -> Result<T, ModelError> {
+    let status = response.status();
+    let text = response
+        .text()
+        .await
+        .map_err(|e| ModelError::Http(e.to_string()))?;
+    if !status.is_success() {
+        return Err(ModelError::Api(format!("{status}: {text}")));
+    }
+    serde_json::from_str(&text).map_err(|e| ModelError::Parse(format!("{e}: {text}")))
+}
+
+/// A recall request phrased from one observation: a short keyword query plus the
+/// entity keys the graph is indexed by (`unit/<id>`, `hex/<q>,<r>`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct RecallQuery {
+    pub query: String,
+    pub entities: Vec<String>,
+}
+
+/// Names from the observation a query may mention.
+const QUERY_NAMES: usize = 6;
+/// Entity keys a query may name, so a request stays small.
+const QUERY_ENTITIES: usize = 12;
+
+impl RecallQuery {
+    pub fn from_observation(obs: &Observation) -> Self {
+        // Own units come first in the observation, so the names quoted are the
+        // ones the agent is actually looking at.
+        let mut names: Vec<&str> = Vec::new();
+        for unit in &obs.units {
+            if names.len() == QUERY_NAMES {
+                break;
+            }
+            let name = unit.name.trim();
+            if !name.is_empty() && !names.contains(&name) {
+                names.push(name);
+            }
+        }
+        for depot in &obs.depots {
+            if names.len() == QUERY_NAMES {
+                break;
+            }
+            let name = depot.name.trim();
+            if !name.is_empty() && !names.contains(&name) {
+                names.push(name);
+            }
+        }
+
+        let mut query = format!("turn {} {}", obs.turn, obs.active);
+        for name in names {
+            query.push(' ');
+            query.push_str(name);
+        }
+
+        let mut entities = Vec::new();
+        for unit in &obs.units {
+            push_entity(&mut entities, format!("unit/{}", unit.id));
+            if let Some(hex) = unit.hex {
+                push_entity(&mut entities, render_entity_hex(hex));
+            }
+        }
+        for depot in &obs.depots {
+            push_entity(&mut entities, render_entity_hex(depot.hex));
+        }
+        for &hex in &obs.objectives {
+            push_entity(&mut entities, render_entity_hex(hex));
+        }
+
+        RecallQuery { query, entities }
+    }
+}
+
+fn push_entity(entities: &mut Vec<String>, key: String) {
+    if entities.len() < QUERY_ENTITIES && !entities.contains(&key) {
+        entities.push(key);
+    }
+}
+
+fn render_entity_hex(hex: Hex) -> String {
+    format!("hex/{},{}", hex.q, hex.r)
+}
+
+/// The session id the harness uses for a game: `<scenario-slug>--<seed>`.
+pub fn session_id(scenario: &str, seed: u64) -> String {
+    format!("{}--{seed}", slug(scenario))
+}
+
+fn slug(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for ch in text.chars() {
+        if ch.is_ascii_alphanumeric() {
+            out.push(ch.to_ascii_lowercase());
+        } else if !out.ends_with('-') {
+            out.push('-');
+        }
+    }
+    out.trim_matches('-').to_string()
+}
+
+/// Percent-encode a player id for use as one path segment, so a `--player-prefix`
+/// holding a space or a slash still addresses one player.
+fn encode_segment(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for byte in text.bytes() {
+        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.' | b'~') {
+            out.push(byte as char);
+        } else {
+            out.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    out
+}
+
+/// Render an engine event into the transcript line the memory service stores.
+/// Only events worth remembering are captured — turn boundaries, refusals,
+/// eliminations and the outcome — so a game writes ~2 lines per turn.
+pub fn render_event(event: &Event) -> Option<MemoryEvent> {
+    let (kind, turn, side, text) = match event {
+        Event::TurnStart { turn, side } => (
+            "turn",
+            Some(*turn),
+            Some(side.to_string()),
+            format!("Game-Turn {turn}: the {side} turn begins"),
+        ),
+        Event::IllegalAction {
+            turn,
+            side,
+            action,
+            error,
+        } => (
+            "refusal",
+            Some(*turn),
+            Some(side.to_string()),
+            format!(
+                "Game-Turn {turn}, {side}: {} was refused — {error}",
+                render_action(action)
+            ),
+        ),
+        Event::Elimination {
+            turn,
+            unit,
+            name,
+            side,
+        } => (
+            "elimination",
+            Some(*turn),
+            Some(side.to_string()),
+            format!("Game-Turn {turn}: {name} (unit {unit}, {side}) was eliminated"),
+        ),
+        Event::Victory { turn, side, reason } => (
+            "victory",
+            Some(*turn),
+            Some(side.to_string()),
+            format!("Game-Turn {turn}: {side} wins by {}", render_reason(*reason)),
+        ),
+        Event::GameOver { outcome } => (
+            "gameOver",
+            None,
+            outcome.winner.map(|winner| winner.to_string()),
+            match outcome.winner {
+                Some(winner) => format!(
+                    "Game over: {winner} wins by {} ({}-{})",
+                    render_reason(outcome.reason),
+                    outcome.allied_score,
+                    outcome.axis_score
+                ),
+                None => format!(
+                    "Game over: draw by {} ({}-{})",
+                    render_reason(outcome.reason),
+                    outcome.allied_score,
+                    outcome.axis_score
+                ),
+            },
+        ),
+        _ => return None,
+    };
+    Some(MemoryEvent {
+        seq: None,
+        kind: kind.to_string(),
+        turn,
+        side,
+        text,
+    })
+}
+
+fn render_action(action: &Action) -> String {
+    match action {
+        Action::Move { unit, path } => match path.last() {
+            Some(hex) => format!("a move by unit {unit} to {}", render_hex(*hex)),
+            None => format!("a move by unit {unit} with no path"),
+        },
+        Action::Attack {
+            attacker,
+            target,
+            air_support,
+        } => {
+            if air_support.is_empty() {
+                format!("an attack by unit {attacker} on unit {target}")
+            } else {
+                format!(
+                    "an attack by unit {attacker} on unit {target} with air support {air_support:?}"
+                )
+            }
+        }
+        Action::AirRecon { squadron, target } => format!(
+            "air recon by squadron {squadron} over {}",
+            render_hex(*target)
+        ),
+        Action::Bomb { squadron, target } => format!(
+            "a bombing mission by squadron {squadron} on {}",
+            render_hex(*target)
+        ),
+        Action::Pass => "a pass".to_string(),
+        Action::EndTurn => "ending the turn".to_string(),
+    }
+}
+
+fn render_hex(hex: Hex) -> String {
+    format!("hex({},{})", hex.q, hex.r)
+}
+
+fn render_reason(reason: cna_engine::VictoryReason) -> &'static str {
+    match reason {
+        cna_engine::VictoryReason::Elimination => "elimination",
+        cna_engine::VictoryReason::ObjectiveControl => "objective control",
+        cna_engine::VictoryReason::Draw => "a draw",
+    }
+}
+
+/// Whether an engine event belongs in this side's own transcript. Events that
+/// name a unit go to the unit's owner; the public frame of the game (start,
+/// convoys, the result) goes to both. Fog of war is why: one player's brain must
+/// not learn where an undetected enemy unit went.
+fn event_belongs_to(event: &Event, side: Side, state: &GameState) -> bool {
+    fn owned_by(unit: UnitId, side: Side, state: &GameState) -> bool {
+        state
+            .units
+            .get(&unit)
+            .map(|u| u.side == side)
+            .unwrap_or(true)
+    }
+    match event {
+        Event::GameStart { .. }
+        | Event::Convoy { .. }
+        | Event::Victory { .. }
+        | Event::GameOver { .. } => true,
+        Event::TurnStart { side: s, .. }
+        | Event::TurnEnd { side: s, .. }
+        | Event::PhaseStart { side: s, .. }
+        | Event::Supply { side: s, .. }
+        | Event::Evaporation { side: s, .. }
+        | Event::Elimination { side: s, .. }
+        | Event::Reinforcement { side: s, .. }
+        | Event::IllegalAction { side: s, .. } => *s == side,
+        Event::Move { unit, .. } | Event::Retreat { unit, .. } | Event::Pasta { unit, .. } => {
+            owned_by(*unit, side, state)
+        }
+        Event::Attack { attacker, .. } | Event::AirCombat { attacker, .. } => {
+            owned_by(*attacker, side, state)
+        }
+        Event::AirSupport { squadron, .. }
+        | Event::AirRecon { squadron, .. }
+        | Event::Bomb { squadron, .. } => owned_by(*squadron, side, state),
+    }
+}
+
+/// One player's memory for one game: buffers the transcript lines a side writes,
+/// then flushes them in a single request at each turn boundary so the service
+/// never sits in front of a decision.
+pub struct MemorySession {
+    client: Arc<MemoryClient>,
+    side: Side,
+    session: String,
+    state: Mutex<SessionState>,
+}
+
+#[derive(Default)]
+struct SessionState {
+    next_seq: u64,
+    buffer: Vec<MemoryEvent>,
+}
+
+impl MemorySession {
+    pub fn new(client: Arc<MemoryClient>, side: Side, session: impl Into<String>) -> Self {
+        MemorySession {
+            client,
+            side,
+            session: session.into(),
+            state: Mutex::new(SessionState::default()),
+        }
+    }
+
+    pub fn side(&self) -> Side {
+        self.side
+    }
+
+    fn enabled(&self) -> bool {
+        self.client.mode().enabled()
+    }
+
+    /// Open the session for this game.
+    pub async fn start(&self, scenario: &str, seed: u64) {
+        if !self.enabled() {
+            return;
+        }
+        if let Err(e) = self
+            .client
+            .start_session(&self.session, scenario, seed)
+            .await
+        {
+            warn(self.client.player(), "start session", &e);
+        }
+    }
+
+    /// Buffer one engine event if it is this side's to remember.
+    pub fn observe(&self, event: &Event, state: &GameState) {
+        if !self.enabled() || !event_belongs_to(event, self.side, state) {
+            return;
+        }
+        let Some(mut row) = render_event(event) else {
+            return;
+        };
+        let mut st = self.state.lock();
+        row.seq = Some(st.next_seq);
+        st.next_seq += 1;
+        st.buffer.push(row);
+    }
+
+    /// Send everything buffered so far in one request. A failed flush drops the
+    /// batch: the transcript is an aid, not a record of truth.
+    pub async fn flush(&self) {
+        if !self.enabled() {
+            return;
+        }
+        let pending = {
+            let mut st = self.state.lock();
+            if st.buffer.is_empty() {
+                return;
+            }
+            std::mem::take(&mut st.buffer)
+        };
+        if let Err(e) = self.client.append_events(&self.session, &pending).await {
+            warn(self.client.player(), "append events", &e);
+        }
+    }
+
+    /// Flush the last turn and close the session with its outcome.
+    pub async fn finish(&self, outcome: &str, turns: u32) {
+        if !self.enabled() {
+            return;
+        }
+        self.flush().await;
+        if let Err(e) = self.client.end_session(&self.session, outcome, turns).await {
+            warn(self.client.player(), "end session", &e);
+        }
+    }
+}
+
+/// The outcome line a finished game writes into its session.
+pub fn outcome_text(winner: Option<Side>) -> String {
+    match winner {
+        Some(side) => format!("{side} victory"),
+        None => "draw".to_string(),
+    }
+}
+
+/// Wraps a seat's agent so every plan is preceded by a recall against that
+/// player's own brain. The recalled block is the only thing memory changes: the
+/// observation, the engine and the record are untouched.
+pub struct MemoryAgent {
+    inner: Arc<dyn Agent>,
+    client: Arc<MemoryClient>,
+}
+
+impl MemoryAgent {
+    pub fn new(inner: Arc<dyn Agent>, client: Arc<MemoryClient>) -> Self {
+        MemoryAgent { inner, client }
+    }
+}
+
+#[async_trait]
+impl Agent for MemoryAgent {
+    fn name(&self) -> &str {
+        self.inner.name()
+    }
+
+    async fn act(
+        &self,
+        obs: &Observation,
+        feedback: Option<&ActionError>,
+    ) -> Result<Vec<Action>, ModelError> {
+        self.act_with_context(obs, feedback, None).await
+    }
+
+    async fn act_with_context(
+        &self,
+        obs: &Observation,
+        feedback: Option<&ActionError>,
+        _context: Option<&str>,
+    ) -> Result<Vec<Action>, ModelError> {
+        let query = RecallQuery::from_observation(obs);
+        let block = match self.client.recall(&query, RECALL_LIMIT).await {
+            Ok(recall) if !recall.block.trim().is_empty() => Some(recall.block),
+            Ok(_) => None,
+            Err(e) => {
+                warn(self.client.player(), "recall", &e);
+                None
+            }
+        };
+        self.inner
+            .act_with_context(obs, feedback, block.as_deref())
+            .await
+    }
+
+    async fn chat(&self, system: &str, user: &str) -> Result<String, ModelError> {
+        self.inner.chat(system, user).await
+    }
+}
+
+fn warn(player: &str, operation: &str, error: &ModelError) {
+    eprintln!("[memory:{player}] {operation} failed: {error} — continuing without memory");
+}

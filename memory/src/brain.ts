@@ -397,11 +397,14 @@ export class Brain {
 
   /** Nodes and edges for the inspector. */
   graph(limit = 400): { nodes: GraphNode[]; edges: GraphEdge[] } {
-    const nodes = this.store.all<{ id: string; label: string; text: string }>(
+    // `closedAt` travels to the inspector so a superseded belief can be drawn as
+    // one: the point of keeping history is being able to see it.
+    const nodes = this.store.all<{ id: string; label: string; text: string; closed: boolean }>(
       `MATCH (n)
        WHERE n:Session OR n:Episode OR n:Entity OR n:Fact OR n:Procedure OR n:Doctrine
        RETURN coalesce(n.id, n.key, n.text) AS id, labels(n)[0] AS label,
-              coalesce(n.title, n.text, n.name, n.id) AS text
+              coalesce(n.title, n.text, n.name, n.id) AS text,
+              n.closedAt IS NOT NULL AS closed
        LIMIT $limit`,
       { limit },
     );
@@ -421,12 +424,23 @@ export class Brain {
    * A node's provenance: the verbatim events behind it. This is the whole point
    * of `(:FROM)->(:Episode)` — a claim in the graph is never unattributable.
    */
-  sourceEvents(id: string, window = 2): { id: string; label: string; text: string; events: EventRow[] } | undefined {
-    const node = this.store.one<{ id: string; label: string; text: string; session: string | null; seq: number | null }>(
+  sourceEvents(
+    id: string,
+    window = 2,
+  ): { id: string; label: string; text: string; closed: boolean; events: EventRow[] } | undefined {
+    const node = this.store.one<{
+      id: string;
+      label: string;
+      text: string;
+      closed: boolean;
+      session: string | null;
+      seq: number | null;
+    }>(
       `MATCH (n) WHERE coalesce(n.id, n.key) = $id
        OPTIONAL MATCH (n)-[:FROM]->(ep:Episode)
        RETURN coalesce(n.id, n.key) AS id, labels(n)[0] AS label,
               coalesce(n.title, n.text, n.name) AS text,
+              n.closedAt IS NOT NULL AS closed,
               coalesce(ep.session, n.session) AS session,
               coalesce(ep.seq, n.seq) AS seq
        LIMIT 1`,
@@ -437,7 +451,7 @@ export class Brain {
       node.session && node.seq !== null
         ? this.transcripts.read(node.session, Math.max(0, node.seq - window), node.seq + window)
         : [];
-    return { id: node.id, label: node.label, text: node.text ?? '', events };
+    return { id: node.id, label: node.label, text: node.text ?? '', closed: Boolean(node.closed), events };
   }
 
   stats() {

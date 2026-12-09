@@ -11,6 +11,9 @@ pub struct OpenAiAgent {
     base_url: String,
     api_key: String,
     temperature: f32,
+    json_mode: bool,
+    max_tokens: Option<u32>,
+    headers: std::collections::HashMap<String, String>,
     client: reqwest::Client,
 }
 
@@ -30,7 +33,17 @@ impl OpenAiAgent {
             base_url,
             api_key,
             temperature: config.temperature,
-            client: reqwest::Client::new(),
+            json_mode: config.json_mode.unwrap_or(true),
+            max_tokens: config.max_tokens,
+            headers: config.headers.clone(),
+            // A hung socket is worse than a failed call: the run looks alive and
+            // produces nothing. Fail the call and let the engine skip the turn.
+            client: reqwest::Client::builder()
+                .timeout(std::time::Duration::from_secs(
+                    std::env::var("CNA_HTTP_TIMEOUT_SECS").ok().and_then(|v| v.parse().ok()).unwrap_or(180),
+                ))
+                .build()
+                .unwrap_or_else(|_| reqwest::Client::new()),
         }
     }
 }
@@ -46,31 +59,65 @@ impl Agent for OpenAiAgent {
         obs: &Observation,
         feedback: Option<&ActionError>,
     ) -> Result<Vec<Action>, ModelError> {
+        self.act_with_context(obs, feedback, None).await
+    }
+
+    async fn act_with_context(
+        &self,
+        obs: &Observation,
+        feedback: Option<&ActionError>,
+        context: Option<&str>,
+    ) -> Result<Vec<Action>, ModelError> {
         let obs_json = serde_json::to_string(obs).map_err(|e| ModelError::Parse(e.to_string()))?;
         let mut body = json!({
             "model": self.model,
-            "response_format": {"type": "json_object"},
             "messages": [
                 {"role": "system", "content": ACTION_SCHEMA_DOC},
-                {"role": "user", "content": build_user_prompt(&obs_json, feedback)},
+                {"role": "user", "content": build_user_prompt(&obs_json, feedback, context)},
             ]
         });
+        if let Some(limit) = self.max_tokens {
+            body["max_tokens"] = json!(limit);
+        }
+        if self.json_mode {
+            body["response_format"] = json!({"type": "json_object"});
+        }
         // gpt-5.x reasoning models reject temperature=0; only send when non-zero.
         if self.temperature > 0.0 {
             body["temperature"] = json!(self.temperature);
         }
 
-        let resp = self
+        if let Ok(path) = std::env::var("CNA_DUMP_REQ") {
+            let _ = std::fs::write(&path, serde_json::to_vec_pretty(&body).unwrap_or_default());
+        }
+        if std::env::var("CNA_DEBUG_REQ").is_ok() {
+            eprintln!(
+                "cna-bench: request to {} body {} bytes",
+                self.base_url,
+                serde_json::to_vec(&body).map(|b| b.len()).unwrap_or(0)
+            );
+        }
+        let mut request = self
             .client
             .post(format!("{}/chat/completions", self.base_url.trim_end_matches('/')))
-            .bearer_auth(&self.api_key)
+            .bearer_auth(&self.api_key);
+        for (name, value) in &self.headers {
+            request = request.header(name.as_str(), value.as_str());
+        }
+        let resp = request
             .json(&body)
             .send()
             .await
             .map_err(|e| ModelError::Http(e.to_string()))?;
 
         let status = resp.status();
+        if std::env::var("CNA_DEBUG_REQ").is_ok() {
+            eprintln!("cna-bench: response {status}");
+        }
         let text = resp.text().await.map_err(|e| ModelError::Http(e.to_string()))?;
+        if std::env::var("CNA_DEBUG_REQ").is_ok() {
+            eprintln!("cna-bench: body {} bytes", text.len());
+        }
         if !status.is_success() {
             return Err(ModelError::Api(format!("{status}: {text}")));
         }
@@ -92,10 +139,24 @@ impl Agent for OpenAiAgent {
                 {"role": "user", "content": user},
             ]
         });
-        let resp = self
+        if let Ok(path) = std::env::var("CNA_DUMP_REQ") {
+            let _ = std::fs::write(&path, serde_json::to_vec_pretty(&body).unwrap_or_default());
+        }
+        if std::env::var("CNA_DEBUG_REQ").is_ok() {
+            eprintln!(
+                "cna-bench: request to {} body {} bytes",
+                self.base_url,
+                serde_json::to_vec(&body).map(|b| b.len()).unwrap_or(0)
+            );
+        }
+        let mut request = self
             .client
             .post(format!("{}/chat/completions", self.base_url.trim_end_matches('/')))
-            .bearer_auth(&self.api_key)
+            .bearer_auth(&self.api_key);
+        for (name, value) in &self.headers {
+            request = request.header(name.as_str(), value.as_str());
+        }
+        let resp = request
             .json(&body)
             .send()
             .await

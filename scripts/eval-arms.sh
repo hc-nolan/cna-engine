@@ -21,7 +21,7 @@ SEEDS="${SEEDS:-1 2 3 4 5 6 7 8}"
 TURNS="${TURNS:-12}"
 MEMORY="${ENGRAM_URL:-http://127.0.0.1:4319}"
 SCENARIO_FLAG="${SCENARIO_FLAG:---compass}"
-BIN="${BIN:-target/release/bench}"
+BIN="${BIN:-target/release/cna-bench}"
 
 if [ "$ARMS" != "none" ] || [ "${FORCE_DAEMON:-0}" = "1" ]; then
   if ! curl -sf -m 2 "$MEMORY/health" >/dev/null; then
@@ -32,7 +32,7 @@ fi
 
 if [ ! -x "$BIN" ]; then
   echo "building $BIN" >&2
-  cargo build --release -p bench
+  cargo build --release -p cna-bench
 fi
 
 mkdir -p eval
@@ -48,6 +48,7 @@ for arm in $ARMS; do
     rm -f games/*.json
     echo "== arm=$arm seed=$seed turns=$TURNS"
     args=(--games 1 --seed "$seed" "$SCENARIO_FLAG" --turns "$TURNS")
+    if [ -f agents.json ]; then args+=(--config agents.json); fi
     if [ "$arm" != "none" ]; then
       args+=(--memory "$MEMORY" --memory-arm "$arm")
     fi

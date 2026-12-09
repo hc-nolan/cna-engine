@@ -27,6 +27,11 @@ export function inspectorHtml(players: string[]): string {
   .tag { display:inline-block; padding:1px 6px; border:1px solid var(--line); border-radius:999px; font-size:11px; }
   .node text { font-size:9px; fill:var(--muted); pointer-events:none; }
   .edge { stroke:var(--line); stroke-width:1; }
+  .edge.supersedes { stroke:var(--doctrine); stroke-dasharray:3 3; opacity:.8; }
+  .edge.from { stroke:#33405a; stroke-dasharray:2 4; opacity:.55; }
+  .node.closed circle { opacity:.28; }
+  .node.closed text { opacity:.45; text-decoration:line-through; }
+  .node.closed { filter:saturate(.4); }
   #legend { display:flex; gap:10px; flex-wrap:wrap; }
   #legend span { display:flex; gap:4px; align-items:center; }
   #legend i { width:8px; height:8px; border-radius:50%; display:inline-block; }
@@ -41,6 +46,7 @@ export function inspectorHtml(players: string[]): string {
   <button id="reload">reload</button>
   <span id="count" class="muted"></span>
   <span id="legend">
+    <span><i style="background:var(--doctrine)"></i>supersedes</span>
     <span><i style="background:var(--fact)"></i>fact</span>
     <span><i style="background:var(--procedure)"></i>procedure</span>
     <span><i style="background:var(--doctrine)"></i>doctrine</span>
@@ -81,13 +87,14 @@ function render() {
   const edgeLayer = document.createElementNS(ns, 'g');
   for (const e of edges) {
     const line = document.createElementNS(ns, 'line');
-    line.setAttribute('class', 'edge');
+    line.setAttribute('class', 'edge' + (e.type === 'SUPERSEDES' ? ' supersedes' : e.type === 'FROM' ? ' from' : ''));
     camera.appendChild(line);
     e.el = line;
   }
   for (const n of nodes) {
     const g = document.createElementNS(ns, 'g');
     g.setAttribute('class', 'node');
+    if (n.closed) g.setAttribute('class', 'node closed');
     const circle = document.createElementNS(ns, 'circle');
     circle.setAttribute('r', n.label === 'Fact' || n.label === 'Procedure' ? 6 : 4);
     circle.setAttribute('fill', colour(n.label));
@@ -157,7 +164,8 @@ async function show(node) {
   const res = await fetch('/v1/' + encodeURIComponent(player) + '/node?id=' + encodeURIComponent(node.id));
   const data = await res.json();
   const citations = (data.events || []).map((ev) => '#' + ev.seq + ' [' + ev.kind + '] ' + ev.text).join('\\n');
-  detail.innerHTML = '<div><span class="tag" style="border-color:' + colour(node.label) + '">' + escapeHtml(node.label) + '</span></div>' +
+  const status = data.closed ? '<span class="tag" style="margin-left:6px;border-color:var(--doctrine)">superseded</span>' : '';
+  detail.innerHTML = '<div><span class="tag" style="border-color:' + colour(node.label) + '">' + escapeHtml(node.label) + '</span>' + status + '</div>' +
     '<h3>' + escapeHtml(node.text || node.id) + '</h3>' +
     '<p class="muted">' + escapeHtml(node.id) + '</p>' +
     (citations ? '<h4>source events</h4><pre>' + escapeHtml(citations) + '</pre>' : '<p class="muted">no linked events</p>');

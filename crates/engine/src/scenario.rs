@@ -197,15 +197,18 @@ fn full_map_cells() -> (Vec<(Hex, Terrain)>, i16, i16) {
                 } else if nbrs.iter().any(|t| *t == Terrain::Sea) {
                     Some((*h, Terrain::Sea))
                 } else {
-                    let mut counts = std::collections::HashMap::new();
+                    // Ties are common (an ambiguous cell between two kinds of
+                    // ground) and a `HashMap`'s iteration order is randomised per
+                    // process, which made the map - and so every record built on
+                    // it - differ between runs. Rank by count, then by a name that
+                    // does not depend on hashing.
+                    let mut counts: std::collections::HashMap<Terrain, u32> = std::collections::HashMap::new();
                     for t in &nbrs {
                         *counts.entry(*t).or_insert(0u32) += 1;
                     }
-                    let d = counts
-                        .into_iter()
-                        .max_by_key(|(_, n)| *n)
-                        .map(|(t, _)| t)
-                        .unwrap_or(Terrain::Clear);
+                    let mut ranked: Vec<(Terrain, u32)> = counts.into_iter().collect();
+                    ranked.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| format!("{:?}", a.0).cmp(&format!("{:?}", b.0))));
+                    let d = ranked.first().map(|(t, _)| *t).unwrap_or(Terrain::Clear);
                     Some((*h, d))
                 }
             }

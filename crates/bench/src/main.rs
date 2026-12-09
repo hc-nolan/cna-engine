@@ -3,12 +3,43 @@
 //! spectating, replay and analysis.
 
 use cna_engine::{compass_scenario, default_scenario, GameState, Side};
-use cna_models::{build_agent, run_streaming, run_streaming_team, Agent, AgentConfig, Participant};
+use cna_models::{
+    build_agent, run_streaming_team, run_streaming_with_memory, session_id, Agent, AgentConfig,
+    MemoryAgent, MemoryClient, MemorySession, Participant, RecallMode,
+};
 use std::path::PathBuf;
 use std::sync::Arc;
 
 const DEFAULT_GAMES_PER_PAIR: usize = 1;
 const DEFAULT_SEED: u64 = 42;
+const DEFAULT_MEMORY_URL: &str = "http://127.0.0.1:4319";
+
+/// Where memory lives for a run and under which player ids.
+#[derive(Debug, Clone)]
+struct MemoryOptions {
+    url: String,
+    arm: RecallMode,
+    player_prefix: String,
+}
+
+impl MemoryOptions {
+    /// One brain per seat, named `<prefix><seat>`. The seat keeps its memory
+    /// across games — that is what the paired comparison measures.
+    fn seat(
+        &self,
+        seat: &str,
+        side: Side,
+        session: &str,
+    ) -> (Arc<MemoryClient>, Arc<MemorySession>) {
+        let client = Arc::new(MemoryClient::new(
+            self.url.clone(),
+            format!("{}{seat}", self.player_prefix),
+            self.arm,
+        ));
+        let recorder = Arc::new(MemorySession::new(client.clone(), side, session));
+        (client, recorder)
+    }
+}
 
 #[derive(Debug)]
 struct GameResult {
@@ -25,15 +56,34 @@ async fn run_game(
     seed: u64,
     turns: Option<u32>,
     compass: bool,
+    memory: Option<&MemoryOptions>,
 ) -> GameResult {
     let mut scenario = if compass { compass_scenario() } else { default_scenario() };
     if let Some(t) = turns {
         scenario.turn_horizon = t;
     }
     let state = GameState::new(scenario, seed);
+    let session = session_id(&state.scenario_name, seed);
     let allied_seat = Participant::named(allied.name());
     let axis_seat = Participant::named(axis.name());
-    let result = run_streaming(state, allied, axis, |_ev, _st| {}, |_d| {}).await;
+
+    let mut recorders: Vec<Arc<MemorySession>> = Vec::new();
+    let (allied, axis) = match memory {
+        Some(options) => {
+            let (allied_client, allied_recorder) =
+                options.seat(allied.name(), Side::Allied, &session);
+            let (axis_client, axis_recorder) = options.seat(axis.name(), Side::Axis, &session);
+            recorders.push(allied_recorder);
+            recorders.push(axis_recorder);
+            let allied: Arc<dyn Agent> = Arc::new(MemoryAgent::new(allied, allied_client));
+            let axis: Arc<dyn Agent> = Arc::new(MemoryAgent::new(axis, axis_client));
+            (allied, axis)
+        }
+        None => (allied, axis),
+    };
+
+    let result =
+        run_streaming_with_memory(state, allied, axis, &recorders, |_ev, _st| {}, |_d| {}).await;
     let stats = result.stats.clone();
     let record = result.into_record(allied_seat, axis_seat);
     GameResult {
@@ -87,43 +137,80 @@ fn outcome_score(winner: Option<Side>) -> (f64, f64) {
     }
 }
 
-fn parse_args() -> (usize, u64, Option<PathBuf>, Option<u32>, bool, bool) {
-    let mut games = DEFAULT_GAMES_PER_PAIR;
-    let mut seed = DEFAULT_SEED;
-    let mut config: Option<PathBuf> = None;
-    let mut turns: Option<u32> = None;
-    let mut teams = false;
-    let mut compass = false;
+#[derive(Debug)]
+struct Args {
+    games: usize,
+    seed: u64,
+    config: Option<PathBuf>,
+    turns: Option<u32>,
+    teams: bool,
+    compass: bool,
+    memory_url: Option<String>,
+    memory_arm: Option<RecallMode>,
+    player_prefix: String,
+}
 
-    let mut args = std::env::args().skip(1);
-    while let Some(a) = args.next() {
+fn parse_args() -> Args {
+    let mut args = Args {
+        games: DEFAULT_GAMES_PER_PAIR,
+        seed: DEFAULT_SEED,
+        config: None,
+        turns: None,
+        teams: false,
+        compass: false,
+        memory_url: None,
+        memory_arm: None,
+        player_prefix: String::new(),
+    };
+
+    let mut rest = std::env::args().skip(1).peekable();
+    while let Some(a) = rest.next() {
         match a.as_str() {
             "--games" => {
-                if let Some(v) = args.next() {
-                    games = v.parse().unwrap_or(DEFAULT_GAMES_PER_PAIR);
+                if let Some(v) = rest.next() {
+                    args.games = v.parse().unwrap_or(DEFAULT_GAMES_PER_PAIR);
                 }
             }
             "--seed" => {
-                if let Some(v) = args.next() {
-                    seed = v.parse().unwrap_or(DEFAULT_SEED);
+                if let Some(v) = rest.next() {
+                    args.seed = v.parse().unwrap_or(DEFAULT_SEED);
                 }
             }
             "--config" => {
-                config = args.next().map(PathBuf::from);
+                args.config = rest.next().map(PathBuf::from);
             }
             "--turns" => {
-                turns = args.next().and_then(|v| v.parse().ok());
+                args.turns = rest.next().and_then(|v| v.parse().ok());
             }
             "--teams" => {
-                teams = true;
+                args.teams = true;
             }
             "--compass" => {
-                compass = true;
+                args.compass = true;
+            }
+            "--memory" => {
+                args.memory_url = match rest.peek() {
+                    Some(next) if !next.starts_with("--") => rest.next(),
+                    _ => Some(DEFAULT_MEMORY_URL.to_string()),
+                };
+            }
+            "--memory-arm" => {
+                if let Some(v) = rest.next() {
+                    match RecallMode::from_name(&v) {
+                        Some(mode) => args.memory_arm = Some(mode),
+                        None => eprintln!(
+                            "unknown --memory-arm {v:?}; expected off|transcript|graph|both"
+                        ),
+                    }
+                }
+            }
+            "--player-prefix" => {
+                args.player_prefix = rest.next().unwrap_or_default();
             }
             _ => {}
         }
     }
-    (games, seed, config, turns, teams, compass)
+    args
 }
 
 fn load_agents(config: Option<PathBuf>) -> Vec<Arc<dyn Agent>> {
@@ -143,9 +230,19 @@ fn load_agents(config: Option<PathBuf>) -> Vec<Arc<dyn Agent>> {
 
 #[tokio::main]
 async fn main() {
-    let (games_per_pair, seed_base, config, turns, teams, compass) = parse_args();
+    let args = parse_args();
+    let memory = args.memory_url.as_ref().map(|url| {
+        Arc::new(MemoryOptions {
+            url: url.clone(),
+            arm: args.memory_arm.unwrap_or(RecallMode::Both),
+            player_prefix: args.player_prefix.clone(),
+        })
+    });
 
-    if teams {
+    if args.teams {
+        if memory.is_some() {
+            eprintln!("[memory] --teams seats are not wired to memory; ignoring --memory");
+        }
         // 5v5 smoke run: five mock roles per side.
         let team_a: [Arc<dyn Agent>; 5] = std::array::from_fn(|i| {
             Arc::from(build_agent(&AgentConfig::mock(&format!("mock-a-{i}"))))
@@ -153,7 +250,7 @@ async fn main() {
         let team_b: [Arc<dyn Agent>; 5] = std::array::from_fn(|i| {
             Arc::from(build_agent(&AgentConfig::mock(&format!("mock-b-{i}"))))
         });
-        let r = run_team_game(team_a, team_b, seed_base, turns).await;
+        let r = run_team_game(team_a, team_b, args.seed, args.turns).await;
         println!(
             "5v5: winner={:?} turns={} illegal_allied={} illegal_axis={}",
             r.winner, r.turns, r.illegal_allied, r.illegal_axis
@@ -161,7 +258,7 @@ async fn main() {
         return;
     }
 
-    let players = load_agents(config);
+    let players = load_agents(args.config);
 
     if players.len() < 2 {
         eprintln!("need at least 2 agents");
@@ -170,10 +267,10 @@ async fn main() {
 
     // Build the schedule and spawn all games concurrently.
     let mut schedule: Vec<(usize, usize, u64)> = Vec::new();
-    let mut seed = seed_base;
+    let mut seed = args.seed;
     for i in 0..players.len() {
         for j in (i + 1)..players.len() {
-            for g in 0..games_per_pair {
+            for g in 0..args.games {
                 let (ai, bi) = if g % 2 == 0 { (i, j) } else { (j, i) };
                 schedule.push((ai, bi, seed));
                 seed = seed.wrapping_add(1);
@@ -188,8 +285,9 @@ async fn main() {
             let axis = players[bi].clone();
             let an = players[ai].name().to_string();
             let bn = players[bi].name().to_string();
+            let memory = memory.clone();
             tokio::spawn(async move {
-                let r = run_game(allied, axis, s, turns, compass).await;
+                let r = run_game(allied, axis, s, args.turns, args.compass, memory.as_deref()).await;
                 (s, an, bn, r)
             })
         })

@@ -3,13 +3,18 @@
 pub mod adapter;
 pub mod anthropic;
 pub mod game;
+pub mod memory;
 pub mod mock;
 pub mod openai;
 pub mod record;
 pub mod replay;
 
 pub use adapter::{build_agent, Agent, AgentConfig, ModelError, Provider, ACTION_SCHEMA_DOC};
-pub use game::{run_streaming, run_streaming_team, GameStats, RunResult};
+pub use game::{run_streaming, run_streaming_team, run_streaming_with_memory, GameStats, RunResult};
+pub use memory::{
+    outcome_text, render_event, session_id, MemoryAgent, MemoryClient, MemoryEvent,
+    MemoryPointer, MemorySession, RecallMode, RecallQuery, RecallResponse, RECALL_LIMIT,
+};
 pub use replay::{replay, Frame, Replay, ReplayError};
 pub use record::{
     obs_hash, stable_hash, Decision, GameRecord, Participant, RejectedAction, RECORD_VERSION,

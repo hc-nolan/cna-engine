@@ -28,6 +28,8 @@ export interface OpenAiLlmOptions {
   temperature?: number;
   timeoutMs?: number;
   maxTokens?: number;
+  /** Extra request headers: some gateways route by session id or vendor header. */
+  headers?: Record<string, string>;
 }
 
 export function openAiLlm(options: OpenAiLlmOptions): Llm {
@@ -40,6 +42,7 @@ export function openAiLlm(options: OpenAiLlmOptions): Llm {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
+        ...(options.headers ?? {}),
         ...(options.apiKey ? { authorization: `Bearer ${options.apiKey}` } : {}),
       },
       body: JSON.stringify({

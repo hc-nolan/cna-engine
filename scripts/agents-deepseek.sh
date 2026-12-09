@@ -23,9 +23,11 @@ umask 077
 cat > agents.json <<JSON
 [
   { "provider": "OpenAiCompatible", "name": "$ALLIED_NAME", "model": "$MODEL",
-    "base_url": "$BASE_URL", "api_key": "$KEY", "temperature": 0.0 },
+    "base_url": "$BASE_URL", "api_key": "$KEY", "temperature": 0.0, "json_mode": false, "max_tokens": 4000,
+    "headers": { "x-opencode-session": "cna-bench-allied" } },
   { "provider": "OpenAiCompatible", "name": "$AXIS_NAME", "model": "$MODEL",
-    "base_url": "$BASE_URL", "api_key": "$KEY", "temperature": 0.0 }
+    "base_url": "$BASE_URL", "api_key": "$KEY", "temperature": 0.0, "json_mode": false, "max_tokens": 4000,
+    "headers": { "x-opencode-session": "cna-bench-axis" } }
 ]
 JSON
 echo "wrote agents.json: $ALLIED_NAME vs $AXIS_NAME on $MODEL"

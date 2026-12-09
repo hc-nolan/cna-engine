@@ -3,6 +3,7 @@
 //! player actually submitted. Used by both the headless benchmark and the
 //! live-spectate server so the rules-of-play stay in one place.
 
+use crate::memory::{outcome_text, MemorySession};
 use crate::record::{obs_hash, stable_hash, Decision, GameRecord, Participant, RejectedAction};
 use crate::record::RECORD_VERSION;
 use crate::{Agent, ModelError};
@@ -187,13 +188,41 @@ fn refused(action: &Action, error: &ActionError) -> RejectedAction {
 /// Drive the game to completion, calling `on_events` with each batch of events
 /// the engine emits and `on_decision` with each plan a player submitted.
 pub async fn run_streaming(
-    mut state: GameState,
+    state: GameState,
     allied: Arc<dyn Agent>,
     axis: Arc<dyn Agent>,
     on_events: impl FnMut(&[Event], &GameState),
     on_decision: impl FnMut(&Decision),
 ) -> RunResult {
-    let mut sink = Sink::new(on_events, on_decision);
+    run_streaming_with_memory(state, allied, axis, &[], on_events, on_decision).await
+}
+
+/// Drive the game to completion while capturing each player's own transcript for
+/// the memory service. The recorders are fed from the event stream and flushed
+/// once per game-turn, so no append ever sits inside a decision.
+pub async fn run_streaming_with_memory(
+    mut state: GameState,
+    allied: Arc<dyn Agent>,
+    axis: Arc<dyn Agent>,
+    memory: &[Arc<MemorySession>],
+    mut on_events: impl FnMut(&[Event], &GameState),
+    on_decision: impl FnMut(&Decision),
+) -> RunResult {
+    for recorder in memory {
+        recorder.start(&state.scenario_name, state.seed).await;
+    }
+    let mut sink = Sink::new(
+        move |events: &[Event], state: &GameState| {
+            for recorder in memory {
+                for event in events {
+                    recorder.observe(event, state);
+                }
+            }
+            on_events(events, state);
+        },
+        on_decision,
+    );
+    let mut memory_turn = state.turn;
     let mut illegal_allied = 0u32;
     let mut illegal_axis = 0u32;
     let mut seq = 0u64;
@@ -221,7 +250,7 @@ pub async fn run_streaming(
                 ..Submission::at(&state, side, None, seq, sink.events.len())
             };
 
-            let plan = match agent.act(&obs, feedback.as_ref()).await {
+            let plan = match agent.act_with_context(&obs, feedback.as_ref(), None).await {
                 Ok(p) => p,
                 Err(e) => {
                     eprintln!("[{}] model error: {e}", agent.name());
@@ -284,6 +313,19 @@ pub async fn run_streaming(
             force_end_turn(&mut sink, &mut state, side, seq);
             seq += 1;
         }
+
+        if state.turn != memory_turn {
+            for recorder in memory {
+                recorder.flush().await;
+            }
+            memory_turn = state.turn;
+        }
+    }
+
+    let outcome = outcome_text(state.winner);
+    for recorder in memory {
+        recorder.flush().await;
+        recorder.finish(&outcome, state.turn).await;
     }
 
     RunResult {
@@ -401,7 +443,7 @@ pub async fn run_streaming_team(
                     obs_hash: obs_hash(&obs),
                     ..Submission::at(&state, side, Some(role), seq, sink.events.len())
                 };
-                let plan = match agent.act(&obs, None).await {
+                let plan = match agent.act_with_context(&obs, None, None).await {
                     Ok(p) => p,
                     Err(e) => {
                         eprintln!("[{}] model error: {e}", agent.name());

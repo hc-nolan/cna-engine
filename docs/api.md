@@ -40,9 +40,8 @@ Opening an existing id resumes it.
                 "ref": "insufficient-fuel" } ] }
 ```
 
-`seq` is optional: the server assigns it when absent, so a harness that knows its own order can
-send it. Duplicate `(session, seq)` is a no-op, which makes retries safe. Response
-`{ "written": <number of newly stored events> }`.
+`seq` is required (the log's identity is `(session, seq)`); a duplicate pair is a no-op, which
+makes retries safe. Response `{ "written": <number of newly stored events> }`.
 
 Kinds in use: `turn`, `refusal`, `move`, `attack`, `retreat`, `elimination`, `convoy`,
 `supply`, `evaporation`, `airRecon`, `bomb`, `airCombat`, `reinforcement`, `pasta`, `note`,
@@ -70,8 +69,10 @@ Response:
   "approxTokens": 391 }
 ```
 
-`block` is the only thing a consumer has to use. `pointers` carry citations so a UI can show
-provenance. `via` is `entity` | `transcript` | `vector`.
+`block` is the only thing a consumer has to use. `pointer.citation` is `session#seq` (or a node id
+when the pointer is not from the log); `via` is `entity` | `transcript` | `vector`, which is how
+the arms differ. Omitting `session` searches across every session this player has played —
+cross-game recall is the point of a brain, so a harness should usually omit it.
 
 ## POST /v1/:player/note
 
@@ -94,12 +95,13 @@ Gated, not scheduled: with no LLM configured it writes nothing and says why. Wit
 the session window and returns
 
 ```json
-{ "wrote": true, "procedures": [ { "id": "proc/…", "title": "…" } ],
-  "facts": [], "doctrines": [], "skipped": null, "usage": { "promptTokens": 0, "completionTokens": 0 } }
+{ "reusable": true, "why": "…one line on what was learned…",
+  "written": { "procedures": 2, "doctrines": 1, "facts": 0 },
+  "episode": "…--42/reflect/115" }
 ```
 
-`skipped` is a reason string when nothing reusable was found (the common case, and the point:
-most turns teach nothing).
+`reusable: false` plus a `why` is the common case, and the point: most sessions teach nothing
+reusable, and a memory that says so stays trustworthy.
 
 ## One writer
 

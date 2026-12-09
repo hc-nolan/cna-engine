@@ -20,6 +20,18 @@ pub struct AgentConfig {
     pub base_url: Option<String>,
     pub api_key: Option<String>,
     pub temperature: f32,
+    /// Cap the reply length, in tokens. A plan that overruns the cap cannot be
+    /// parsed, so leave room for the whole array.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_tokens: Option<u32>,
+    /// Ask for JSON mode. Some OpenAI-compatible gateways stall on
+    /// `response_format: json_object`; the prompts already demand raw JSON and
+    /// the parser tolerates prose, so this can be turned off per agent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub json_mode: Option<bool>,
+    /// Extra request headers, for gateways that route by session or vendor.
+    #[serde(default, skip_serializing_if = "std::collections::HashMap::is_empty")]
+    pub headers: std::collections::HashMap<String, String>,
 }
 
 impl AgentConfig {
@@ -31,6 +43,9 @@ impl AgentConfig {
             base_url: None,
             api_key: None,
             temperature: 0.0,
+            max_tokens: None,
+            json_mode: None,
+            headers: std::collections::HashMap::new(),
         }
     }
 }
@@ -58,6 +73,18 @@ pub trait Agent: Send + Sync {
         feedback: Option<&ActionError>,
     ) -> Result<Vec<Action>, ModelError>;
 
+    /// Produce the next turn's plan with optional recalled memory to condition
+    /// on. The default drops the context and behaves exactly like [`Agent::act`],
+    /// so an agent that knows nothing about memory keeps working.
+    async fn act_with_context(
+        &self,
+        obs: &Observation,
+        feedback: Option<&ActionError>,
+        _context: Option<&str>,
+    ) -> Result<Vec<Action>, ModelError> {
+        self.act(obs, feedback).await
+    }
+
     /// Free-form text generation — used for post-game strategy narratives.
     async fn chat(&self, system: &str, user: &str) -> Result<String, ModelError>;
 }
@@ -76,6 +103,8 @@ pub fn build_agent(config: &AgentConfig) -> Box<dyn Agent> {
 pub const ACTION_SCHEMA_DOC: &str = r#"You are a wargame commander in a digital adaptation of SPI's "The Campaign for North Africa" (faithful-in-spirit: weekly turns, logistics, fuel evaporation, the Italian pasta-water rule, fog of war).
 
 You receive a JSON observation and respond with a JSON ARRAY of actions — your whole plan for this turn, in the order you want them applied. You may move several units, attack, bomb, recon, then endTurn. Respond with raw JSON only — no commentary, no markdown fences.
+
+Keep the plan to the actions that matter this turn: 3 to 8 of them. A longer plan is not a better one, and every action you submit is checked against the rules.
 
 Action variants (hexes are {"q":int,"r":int} axial coordinates):
 - {"type":"move","unit":<unitId>,"path":[<hex>,...]}   path[0] must equal the unit's current hex; each step adjacent, passable, unoccupied.
@@ -98,8 +127,16 @@ Key rules:
 
 IMPORTANT: Respond with raw JSON only — no XML, no markdown code fences, no HTML/XML tags, no surrounding prose."#;
 
-pub fn build_user_prompt(obs_json: &str, feedback: Option<&ActionError>) -> String {
+pub fn build_user_prompt(
+    obs_json: &str,
+    feedback: Option<&ActionError>,
+    context: Option<&str>,
+) -> String {
     let mut s = format!("Observation:\n{obs_json}");
+    if let Some(context) = context.map(str::trim).filter(|c| !c.is_empty()) {
+        s.push_str("\n\n## What you remember from your own past games\n");
+        s.push_str(context);
+    }
     if let Some(e) = feedback {
         s.push_str(&format!(
             "\n\nYour previous action was illegal: {e}. Correct it and resubmit a legal action."
@@ -201,8 +238,21 @@ fn xml_parameters_to_json(content: &str) -> Option<serde_json::Value> {
 
 #[cfg(test)]
 mod tests {
-    use super::parse_action;
+    use super::{build_user_prompt, parse_action};
     use cna_engine::Action;
+
+    #[test]
+    fn memory_block_renders_as_its_own_section() {
+        let prompt = build_user_prompt("{}", None, Some("[MEMORY]\n- log: a move was refused"));
+        assert!(prompt.starts_with("Observation:\n{}"));
+        assert!(prompt.contains(
+            "## What you remember from your own past games\n[MEMORY]\n- log: a move was refused"
+        ));
+
+        // No context (or only whitespace) leaves the prompt exactly as it was.
+        assert_eq!(build_user_prompt("{}", None, None), "Observation:\n{}");
+        assert_eq!(build_user_prompt("{}", None, Some("  \n ")), "Observation:\n{}");
+    }
 
     #[test]
     fn parses_clean_json() {

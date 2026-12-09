@@ -40,13 +40,22 @@ impl Agent for AnthropicAgent {
         obs: &Observation,
         feedback: Option<&ActionError>,
     ) -> Result<Vec<Action>, ModelError> {
+        self.act_with_context(obs, feedback, None).await
+    }
+
+    async fn act_with_context(
+        &self,
+        obs: &Observation,
+        feedback: Option<&ActionError>,
+        context: Option<&str>,
+    ) -> Result<Vec<Action>, ModelError> {
         let obs_json = serde_json::to_string(obs).map_err(|e| ModelError::Parse(e.to_string()))?;
         let mut body = json!({
             "model": self.model,
             "max_tokens": 4096,
             "system": ACTION_SCHEMA_DOC,
             "messages": [
-                {"role": "user", "content": build_user_prompt(&obs_json, feedback)},
+                {"role": "user", "content": build_user_prompt(&obs_json, feedback, context)},
             ]
         });
         // claude-5.x rejects `temperature` entirely; only send it when non-zero.

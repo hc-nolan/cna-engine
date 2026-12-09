@@ -6,6 +6,7 @@
  * Set ENGRAM_HOST=0.0.0.0 deliberately when a container needs it.
  */
 
+import { randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { resolve } from 'node:path';
 import { Brain } from './brain.ts';
@@ -51,12 +52,30 @@ export function llmFromEnv(): Llm | undefined {
   const baseUrl = process.env.ENGRAM_LLM_URL;
   const model = process.env.ENGRAM_LLM_MODEL;
   if (!baseUrl || !model) return undefined;
+  const headers: Record<string, string> = { ...parseHeaders(process.env.ENGRAM_LLM_HEADERS) };
+  // OpenCode's gateway refuses a request it cannot route to a session, and it is
+  // the cheapest way to reach the model this project was developed against.
+  if (baseUrl.includes('opencode.ai') && !Object.keys(headers).some((name) => name.toLowerCase() === 'x-opencode-session')) {
+    headers['x-opencode-session'] = `engram-${randomUUID()}`;
+  }
   return openAiLlm({
     baseUrl,
     model,
     apiKey: secret('ENGRAM_LLM_KEY'),
     temperature: Number(process.env.ENGRAM_LLM_TEMPERATURE ?? 0),
+    headers,
   });
+}
+
+function parseHeaders(raw: string | undefined): Record<string, string> {
+  if (!raw) return {};
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (typeof parsed !== 'object' || parsed === null) return {};
+    return Object.fromEntries(Object.entries(parsed as Record<string, unknown>).map(([key, value]) => [key, String(value)]));
+  } catch {
+    return {};
+  }
 }
 
 export function brainFor(player: string): Brain {
