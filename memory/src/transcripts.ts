@@ -83,11 +83,19 @@ export class Transcripts {
         side TEXT,
         role TEXT,
         text TEXT NOT NULL,
-        ref TEXT
+        ref TEXT,
+        closed_at TEXT
       );
       CREATE INDEX IF NOT EXISTS events_session_seq ON events(session_id, seq);
       CREATE UNIQUE INDEX IF NOT EXISTS events_session_seq_unique ON events(session_id, seq);
     `);
+    // A store created before `closed_at` existed gets the column, not a new file:
+    // the log is the thing this system promises never to lose.
+    const columns = db.prepare('PRAGMA table_info(events)').all() as { name: string }[];
+    if (!columns.some((column) => column.name === 'closed_at')) {
+      db.exec('ALTER TABLE events ADD COLUMN closed_at TEXT');
+    }
+
     // External-content FTS5: the index reads `events.text`, so rows are never
     // duplicated and a read window stays the single source of truth.
     db.exec(`
@@ -159,9 +167,21 @@ export class Transcripts {
   }
 
   /** Full-text search. Rows come back with a highlighted snippet and a bm25 score. */
+  /**
+   * Close the log rows behind a fact that has been superseded. The log is
+   * immutable — nothing is rewritten or deleted — but "what do I currently
+   * believe" must not keep serving the event that taught the old value.
+   */
+  closeByRef(factId: string, at: string): number {
+    const result = this.#db
+      .prepare('UPDATE events SET closed_at = ? WHERE ref = ? AND closed_at IS NULL')
+      .run(at, factId);
+    return Number(result.changes ?? 0);
+  }
+
   search(
     query: string,
-    options: { limit?: number; session?: string; anyTerm?: boolean } = {},
+    options: { limit?: number; session?: string; anyTerm?: boolean; openOnly?: boolean } = {},
   ): FoundEvent[] {
     const match = toFtsQuery(query, options.anyTerm ? 'or' : 'and');
     if (!match) return [];
@@ -176,10 +196,11 @@ export class Transcripts {
          JOIN events e ON e.id = events_fts.rowid
          WHERE events_fts MATCH ?
            AND (? IS NULL OR e.session_id = ?)
+           AND (? = 0 OR e.closed_at IS NULL)
          ORDER BY score
          LIMIT ?`,
       )
-      .all(match, options.session ?? null, options.session ?? null, limit);
+      .all(match, options.session ?? null, options.session ?? null, options.openOnly ? 1 : 0, limit);
     return rows as unknown as FoundEvent[];
   }
 

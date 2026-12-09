@@ -187,6 +187,7 @@ export class Brain {
         limit: limit * 2,
         session: input.session,
         anyTerm: true,
+        openOnly: true,
       });
       found.forEach((row, index) => {
         bump(
@@ -300,6 +301,7 @@ export class Brain {
     const superseded = this.store.one<{ replaced: string }>(SUPERSEDE, {
       slots: [{ id, slot: input.slot ?? null }],
     })?.replaced;
+    if (superseded) this.transcripts.closeByRef(superseded, at);
     return { id, episodeId, superseded };
   }
 
@@ -600,7 +602,13 @@ function renderBlock(pointers: Pointer[]): string {
   for (const pointer of pointers) {
     // Collapse near-identical rows: "convoy delivered 16000 tons" and "…9000 tons"
     // are one memory, and a block of five of them teaches nothing.
-    const shape = collapse(pointer.text).toLowerCase().replace(/[0-9]+/g, '#').slice(0, 80);
+    // FTS highlights its matches with brackets, so the same sentence arrives in
+    // two shapes; strip them before deciding it is the same memory.
+    const shape = collapse(pointer.text)
+      .toLowerCase()
+      .replace(/[[\]]/g, '')
+      .replace(/[0-9]+/g, '#')
+      .slice(0, 80);
     if (seen.has(shape)) continue;
     seen.add(shape);
     const label = pointer.kind === 'transcript' ? 'log' : pointer.kind;

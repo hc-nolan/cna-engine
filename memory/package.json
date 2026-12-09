@@ -8,9 +8,10 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "node --test test/",
     "serve": "node src/server.ts",
-    "cli": "node src/cli.ts"
+    "mcp": "node src/mcp.ts",
+    "cli": "node src/cli.ts",
+    "test": "node --test"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",
@@ -19,5 +20,9 @@
   "devDependencies": {
     "@types/node": "^24.0.0",
     "typescript": "^5.7.0"
+  },
+  "bin": {
+    "engram": "./src/cli.ts",
+    "engram-mcp": "./src/mcp.ts"
   }
 }
