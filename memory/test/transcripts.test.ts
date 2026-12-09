@@ -55,11 +55,14 @@ test('full-text search ranks, snippets and cites', () => {
 });
 
 test('queries cannot smuggle FTS5 syntax', () => {
-  assert.equal(toFtsQuery('convoy OR convoy'), '"convoy" AND "or" AND "convoy"');
+  // a repeated word adds nothing to the query, and FTS5 operators are only ever bare words
+  assert.equal(toFtsQuery('convoy OR convoy'), '"convoy" AND "or"');
   assert.equal(toFtsQuery('"unbalanced'), '"unbalanced"');
   // single-character tokens are dropped as noise, and the operators with them
   assert.equal(toFtsQuery('NEAR(a b) -c *'), '"near"');
   assert.equal(toFtsQuery('  ...  '), '');
+  // recall asks about a situation, so it may match on any term and let bm25 rank
+  assert.equal(toFtsQuery('convoy supply benghazi', 'or'), '"convoy" OR "supply" OR "benghazi"');
 });
 
 test('a store survives close and reopen', () => {

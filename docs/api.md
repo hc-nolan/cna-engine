@@ -17,6 +17,7 @@ and monotonic; `(session, seq)` is the identity of an event.
 | POST | `/v1/:player/note` | keep something in the graph (L1) |
 | POST | `/v1/:player/reflect` | gated extraction: did anything reusable happen? |
 | POST | `/v1/:player/end` | close a session with its outcome |
+| POST | `/v1/:player/search` | full-text search over the log only (`{query,limit}` → `{hits,text}`) |
 | GET | `/v1/:player/graph?limit=400` | nodes and edges for the inspector |
 | GET | `/v1/:player/node?id=…` | one node plus the verbatim events behind it |
 | GET | `/v1/:player/stats` | counts, and LLM usage if configured |
@@ -66,7 +67,7 @@ Response:
 { "block": "…≤1600 chars, ready to paste into a prompt…",
   "pointers": [ { "id": "fact/…", "label": "Procedure", "text": "…",
                   "session": "…", "seq": 812, "score": 0.031, "via": "entity" } ],
-  "tokens": 391 }
+  "approxTokens": 391 }
 ```
 
 `block` is the only thing a consumer has to use. `pointers` carry citations so a UI can show
@@ -99,6 +100,12 @@ the session window and returns
 
 `skipped` is a reason string when nothing reusable was found (the common case, and the point:
 most turns teach nothing).
+
+## One writer
+
+A Relate store takes an exclusive lock, so exactly one process owns a player's brain. Run
+`engram serve` and point everything at it; the MCP server does this automatically when `/health`
+answers, and only opens the store itself when no daemon is running.
 
 ## Errors
 

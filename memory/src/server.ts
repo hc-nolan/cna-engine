@@ -152,6 +152,16 @@ async function route(request: IncomingMessage, response: ServerResponse): Promis
         brain.endSession(session, { outcome: stringOr(body.outcome), turns: numberOr(body.turns) });
         return send(response, 200, { ok: true });
       }
+      case 'POST search': {
+        const body = await jsonBody(request);
+        const query = stringOr(body.query) ?? '';
+        const limit = numberOr(body.limit) ?? 8;
+        const hits = brain.transcripts.search(query, { limit });
+        return send(response, 200, {
+          hits,
+          text: hits.length === 0 ? 'No matches.' : hits.map((hit) => `${hit.session}#${hit.seq} [${hit.kind}] ${hit.snippet}`).join('\n'),
+        });
+      }
       case 'GET graph': {
         return send(response, 200, brain.graph(Number(url.searchParams.get('limit') ?? 400)));
       }

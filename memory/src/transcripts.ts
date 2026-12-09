@@ -159,8 +159,11 @@ export class Transcripts {
   }
 
   /** Full-text search. Rows come back with a highlighted snippet and a bm25 score. */
-  search(query: string, options: { limit?: number; session?: string } = {}): FoundEvent[] {
-    const match = toFtsQuery(query);
+  search(
+    query: string,
+    options: { limit?: number; session?: string; anyTerm?: boolean } = {},
+  ): FoundEvent[] {
+    const match = toFtsQuery(query, options.anyTerm ? 'or' : 'and');
     if (!match) return [];
     const limit = options.limit ?? 8;
     const rows = this.#db
@@ -221,12 +224,21 @@ export class Transcripts {
  * Turn free text into an FTS5 query: every word quoted and ANDed, so the caller
  * cannot inject syntax and so a stray `-` or `*` cannot become an operator.
  */
-export function toFtsQuery(query: string): string {
-  const words = query
-    .toLowerCase()
-    .split(/[^\p{L}\p{N}_]+/u)
-    .filter((word) => word.length > 1)
-    .slice(0, 24);
+/**
+ * A query the FTS5 parser cannot be talked into doing something else.
+ *
+ * `and` is what a person means when they search. Recall is different: it gets a
+ * sentence about a situation, most of which will not appear in the log, so any
+ * term matching is what makes a hit likely at all — bm25 then ranks the rows
+ * that match several.
+ */
+export function toFtsQuery(query: string, operator: 'and' | 'or' = 'and'): string {
+  const words = [...new Set(
+    query
+      .toLowerCase()
+      .split(/[^\p{L}\p{N}_]+/u)
+      .filter((word) => word.length > 1),
+  )].slice(0, 24);
   if (words.length === 0) return '';
-  return words.map((word) => `"${word}"`).join(' AND ');
+  return words.map((word) => `"${word}"`).join(operator === 'or' ? ' OR ' : ' AND ');
 }

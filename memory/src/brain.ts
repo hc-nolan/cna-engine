@@ -176,7 +176,13 @@ export class Brain {
 
     // 2. full text over the transcript
     if (useTranscript && input.query && input.query.trim().length > 2) {
-      const found = this.transcripts.search(input.query, { limit: limit * 2, session: input.session });
+      // Recall gets a sentence about a situation, not a search box: match on any
+      // term and let bm25 rank the rows that share several.
+      const found = this.transcripts.search(input.query, {
+        limit: limit * 2,
+        session: input.session,
+        anyTerm: true,
+      });
       found.forEach((row, index) => {
         bump(
           {
@@ -529,8 +535,14 @@ function cite(session: string | null, seq: number | null): string {
 function renderBlock(pointers: Pointer[]): string {
   if (pointers.length === 0) return '';
   const lines: string[] = ['[MEMORY]'];
+  const seen = new Set<string>();
   let used = 0;
   for (const pointer of pointers) {
+    // Collapse near-identical rows: "convoy delivered 16000 tons" and "…9000 tons"
+    // are one memory, and a block of five of them teaches nothing.
+    const shape = collapse(pointer.text).toLowerCase().replace(/[0-9]+/g, '#').slice(0, 80);
+    if (seen.has(shape)) continue;
+    seen.add(shape);
     const label = pointer.kind === 'transcript' ? 'log' : pointer.kind;
     const detail =
       pointer.kind === 'procedure' && pointer.steps?.length
