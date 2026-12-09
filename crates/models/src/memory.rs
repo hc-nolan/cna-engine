@@ -282,6 +282,7 @@ impl MemoryClient {
             id: &'a str,
             kind: &'a str,
             seq: Option<u64>,
+            turn: u32,
             text: &'a str,
             entities: &'a [String],
         }
@@ -290,6 +291,7 @@ impl MemoryClient {
             id: &episode.id,
             kind: "turn",
             seq: episode.seq,
+            turn: episode.turn,
             text: &episode.text,
             entities: &episode.entities,
         };
@@ -805,6 +807,82 @@ struct SessionState {
     buffer: Vec<MemoryEvent>,
     /// Unit and hex anchors seen this turn, for the episode written at the flush.
     entities: std::collections::BTreeSet<String>,
+    /// The turn's arithmetic, accumulated as its events arrive. An episode that
+    /// says "a convoy arrived" cannot answer "how much tonnage came ashore".
+    digest: TurnDigest,
+}
+
+/// A week's numbers. Every field is something a later question can ask about, and
+/// every field is lost the moment it is summarised into prose.
+#[derive(Default)]
+struct TurnDigest {
+    convoy_tons: u32,
+    fuel_burned: u32,
+    attacks: u32,
+    refusals: std::collections::BTreeMap<String, u32>,
+    evaporated: std::collections::BTreeMap<String, u32>,
+    out_of_supply: std::collections::BTreeMap<String, u32>,
+    pasta: u32,
+    eliminated: Vec<String>,
+}
+
+impl TurnDigest {
+    fn observe(&mut self, event: &Event) {
+        use Event::*;
+        match event {
+            Convoy { tons, .. } => self.convoy_tons += tons,
+            Move { fuel_spent, .. } => self.fuel_burned += *fuel_spent as u32,
+            Attack { .. } => self.attacks += 1,
+            IllegalAction { error, .. } => {
+                let code = error.split(':').next().unwrap_or("Unknown").to_string();
+                *self.refusals.entry(code).or_default() += 1;
+            }
+            Evaporation { side, amount, .. } => {
+                *self.evaporated.entry(side.to_string()).or_default() += amount;
+            }
+            Supply { side, status, .. } if status == "outOfSupply" => {
+                *self.out_of_supply.entry(side.to_string()).or_default() += 1;
+            }
+            Pasta { .. } => self.pasta += 1,
+            Elimination { name, .. } => self.eliminated.push(name.clone()),
+            _ => {}
+        }
+    }
+
+    /// One dense line, facts first, rendered exactly as the importer renders it so
+    /// a played game and an imported one are answerable the same way.
+    fn render(&self, turn: u32) -> String {
+        fn tally(label: &str, counts: &std::collections::BTreeMap<String, u32>, unit: &str) -> String {
+            if counts.is_empty() {
+                return format!("{label} none");
+            }
+            let total: u32 = counts.values().sum();
+            let parts: Vec<String> = counts.iter().map(|(k, n)| format!("{k} {n}")).collect();
+            format!("{label} {total} ({}) {unit}", parts.join(", "))
+        }
+        let mut parts = Vec::new();
+        if self.convoy_tons > 0 {
+            parts.push(format!("convoy {} t", self.convoy_tons));
+        }
+        parts.push(tally("refusals", &self.refusals, "orders"));
+        parts.push(format!("attacks {}", self.attacks));
+        if self.fuel_burned > 0 {
+            parts.push(format!("fuel burned on the move {}", self.fuel_burned));
+        }
+        if !self.evaporated.is_empty() {
+            parts.push(tally("evaporated", &self.evaporated, "fuel"));
+        }
+        if !self.out_of_supply.is_empty() {
+            parts.push(tally("out of supply", &self.out_of_supply, "unit-reports"));
+        }
+        if self.pasta > 0 {
+            parts.push(format!("pasta water {}", self.pasta));
+        }
+        if !self.eliminated.is_empty() {
+            parts.push(format!("eliminated {}", self.eliminated.join(", ")));
+        }
+        format!("Game-Turn {turn}: {}.", parts.join("; "))
+    }
 }
 
 /// A turn's anchors and a line about what happened in it.
@@ -812,6 +890,11 @@ struct SessionState {
 pub struct MemoryEpisode {
     pub id: String,
     pub seq: Option<u64>,
+    /// The Game-Turn this episode covers. Stored as its own property because
+    /// "what happened in week 19" turns on a number, and a number is exactly what
+    /// an embedding flattens: the right week scores 0.70 against its own question
+    /// and the wrong week 0.64, so cosine alone lands on an arbitrary turn.
+    pub turn: u32,
     pub text: String,
     pub entities: Vec<String>,
 }
@@ -874,6 +957,7 @@ impl MemorySession {
         st.next_seq += 1;
         st.buffer.push(row);
         st.entities.extend(anchors);
+        st.digest.observe(event);
     }
 
     /// Send everything buffered so far in one request. A failed flush drops the
@@ -882,12 +966,16 @@ impl MemorySession {
         if !self.enabled() {
             return;
         }
-        let (pending, entities) = {
+        let (pending, entities, digest) = {
             let mut st = self.state.lock();
             if st.buffer.is_empty() {
                 return;
             }
-            (std::mem::take(&mut st.buffer), std::mem::take(&mut st.entities))
+            (
+                std::mem::take(&mut st.buffer),
+                std::mem::take(&mut st.entities),
+                std::mem::take(&mut st.digest),
+            )
         };
         if let Err(e) = self.client.append_events(&self.session, &pending).await {
             warn(self.client.player(), "append events", &e);
@@ -897,16 +985,25 @@ impl MemorySession {
         // service's episodes are what entity recall traverses; the transcript line
         // alone leaves the graph unable to say what a turn concerned.
         let turn = pending.first().and_then(|row| row.turn).unwrap_or(0);
+        let prefix = format!("Game-Turn {turn}: ");
         let summary = pending
             .iter()
             .take(4)
-            .map(|row| row.text.clone())
+            .map(|row| row.text.trim_start_matches(&prefix).to_string())
             .collect::<Vec<_>>()
             .join(" · ");
+        // The numbers lead; the narrative follows. A question about week 19 can
+        // only be answered if the tonnage survived the summarising.
+        let arithmetic = digest.render(turn);
         let episode = MemoryEpisode {
             id: format!("{}/t{turn}", self.session),
             seq: pending.first().and_then(|row| row.seq),
-            text: format!("Game-Turn {turn}: {summary}"),
+            turn,
+            text: if summary.is_empty() {
+                arithmetic
+            } else {
+                format!("{arithmetic} {summary}")
+            },
             entities: entities.into_iter().collect(),
         };
         if let Err(e) = self.client.write_episode(&self.session, &episode).await {

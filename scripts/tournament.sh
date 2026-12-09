@@ -32,7 +32,7 @@ mkdir -p "$OUT_ROOT"
 for model in $MODELS; do
   slug="$(echo "$model" | tr -c 'a-zA-Z0-9' '-' | sed 's/-*$//')"
   for arm in $ARMS; do
-    prefix="t-$slug-$arm-"
+    prefix="$arm-"
     # Same seeds for every arm and model: paired comparison, not a coin flip.
     for i in $(seq 1 "$GAMES"); do
       seed=$((SEED_BASE + i))
@@ -41,7 +41,9 @@ for model in $MODELS; do
       [ -f "$out/game_$seed.json" ] && { echo "skip $slug/$arm seed $seed"; continue; }
       arm_flag="$arm"
       [ "$arm" = "none" ] && arm_flag="off"
-      ENGRAM_LLM_MODEL="$model" ./scripts/agents-deepseek.sh "${prefix}allied" "${prefix}axis" >/dev/null
+      # Seat names carry the model, the prefix carries the arm: the player id is
+      # "<arm>-<model>-<side>", unique per arm and never doubled.
+      ENGRAM_LLM_MODEL="$model" ./scripts/agents-deepseek.sh "$slug-allied" "$slug-axis" >/dev/null
       started=$(date +%s)
       ./target/release/cna-bench --games 1 --seed "$seed" --compass --turns "$TURNS" \
         --config agents.json --memory "$ENGRAM_URL" --memory-arm "$arm_flag" \
