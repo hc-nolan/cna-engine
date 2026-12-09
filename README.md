@@ -1,99 +1,162 @@
-# Campaign for North Africa — AI Benchmark
+# Engram — a second brain for agents
 
-A benchmark for pitting different AI models against each other in a **model-playable,
-faithful-in-spirit digital adaptation of SPI's *The Campaign for North Africa*** (1978) —
-the famously longest, most logistics-obsessed wargame ever published. It ships a headless
-benchmark runner (round-robin + Elo) and a live **spectator UI** with a running report of
-everything that happens.
+**Relate by Neo4j Hackathon 2026 entry.** Engram gives an agent a memory that outlives its
+context window: an immutable transcript log of everything that happened, and a graph of what
+it *learned* from it — with citations back to the events, and corrections that close old
+beliefs instead of overwriting them.
 
-> **Legal note:** the reference game is © Decision Games. This project implements the game's
-> *mechanics* only, in original code/text/art — no copied rulebook text, counters, or map art.
-> See [`RULES-COVERAGE.md`](RULES-COVERAGE.md) for exactly what is faithful, reconstructed, and pending.
+The proving ground is a digital adaptation of SPI's *The Campaign for North Africa* (1978), the
+logistics-obsessed monster wargame, in which LLM agents play each other over weekly turns. That
+game is the ideal stress test for memory: it rewards doctrine ("never let armour outrun a depot
+by more than one turn of fuel") far more than it rewards a large context window.
 
-## What's inside
+- **The demo is a real game.** `stores/demo/` is a committed brain built from a recorded match:
+  the event log, one episode per game-turn, and the procedures reflection extracted from it. The
+  record it was built from sits next to it, so the store can be rebuilt and diffed.
+- **It is also a platform.** `engram serve` gives any harness an HTTP API; `src/mcp.ts` gives
+  Claude Code, pi, or any MCP client the same brain as five tools.
 
-- **A pure, deterministic rules engine** (`crates/engine`) — 3-Operations-Stage weekly turns with
-  per-stage initiative, 4-resource supply (fuel/ammo/stores/water) with fuel **evaporation**
-  (6%, 9% for Commonwealth) and the Italian **pasta-water rule**, a differential CRT, strategic
-  air (recon/bombing/interception), naval convoy supply, and **fog of war**.
-- **Provider-agnostic model adapter** (`crates/models`) — OpenAI, Anthropic, any OpenAI-compatible
-  endpoint (open weights via Ollama/vLLM), plus a deterministic offline `Mock` baseline.
-- **Headless benchmark** (`crates/bench`) — concurrent round-robin games, Elo ratings, and
-  per-game event logs persisted to `games/`.
-- **Live-spectate server + UI** (`crates/server`, `web/`) — a war-room-themed React UI streaming
-  the game state and an event ticker over WebSocket; replays completed games.
-
-The shared domain glossary lives in [`CONTEXT.md`](CONTEXT.md); architecture decisions are in
-[`docs/adr/`](docs/adr/).
-
-## Quick start
-
-```bash
-# 1) Headless benchmark (two mock agents, side-swapped round-robin)
-cargo run -p cna-bench -- --games 2 --seed 42
-
-# 2) Spectator: build the UI once, then run the server
-cd web && npm install && npm run build && cd ..
-cargo run -p cna-server
-# open http://127.0.0.1:8080  →  "▶ Start new game" and watch it unfold
+```
+                                     ┌────────────────────────────┐
+  events ──append──▶  L2 transcript  │  SQLite FTS5, one row per  │──read──▶ verbatim window
+                      (immutable)    │  event, (session,seq) = id │          (a citation resolves)
+                                     └─────────────┬──────────────┘
+                                                   │  gated reflect (a model, once per session)
+                                                   ▼
+                                     ┌────────────────────────────┐
+  recall ◀──entity ────▶  L1 graph  │  Relate: Player · Session  │──▶ Fact / Procedure / Doctrine
+            BM25 · vector            │  Episode · Entity · Meta   │      each (:FROM)-▶ Episode
+                                     └────────────────────────────┘
 ```
 
-The server serves `web/dist` and streams games over `ws://…/ws/spectate/{id}`. For UI hot-reload
-during development, run `cd web && npm run dev` instead (Vite proxies `/api` and `/ws` to `:8080`).
+## Why a graph, and why Relate
 
-## Running real models against each other
+A vector store answers "what text is near this text". An agent at a wargame table needs three
+things that are not text similarity:
 
-Write an agent config (a JSON array of [`AgentConfig`] objects):
+1. **Procedures, not facts.** The valuable object is the *method* by which something was
+   measured ("run the armour no further than one turn of fuel past the depot, then pause; fuel
+   also evaporates 9% a week, so carry a 10% margin") and its caveats. Engram stores that as a
+   `Procedure` with ordered steps, and `recall` renders it as instructions.
+2. **Belief revision.** A memory that appends is a memory that contradicts itself. Every derived
+   node carries `validFrom`/`validTo` and `recordedAt`/`closedAt` (bitemporal: when it was true
+   vs when we knew it). Writing a claim into an occupied `slot` closes the predecessor and links
+   `(new)-[:SUPERSEDES]->(old)`. Recall filters on `closedAt IS NULL`, so a correction changes
+   what the agent believes without erasing what it used to believe — and the vector index is
+   built with the same filter.
+3. **Provenance.** Every fact, procedure and doctrine has exactly one `(:FROM)->(:Episode)`, and
+   the episode carries `(session, seq)`. Any claim can be resolved back to the verbatim events
+   behind it (that is what the inspector's side panel shows). An ungrounded "memory" is a
+   hallucination with a timestamp.
+
+Relate is what makes those three cheap: constraints and `MERGE` for identity, typed edges for
+traversal, `datetime()` properties for the bitemporal fields, and a filtered vector index
+(`SEARCH f IN (VECTOR INDEX fact_embedding FOR $v WHERE f.closedAt IS NULL)`) so superseded
+knowledge is excluded *inside the index scan* rather than after it.
+
+The log half is deliberately dumb: SQLite with FTS5. BM25 over a verbatim log beats a summary
+of it, it costs nothing, and it cannot lie. Two stores, two jobs — the fusion happens in
+`recall`, by reciprocal rank.
+
+## Quickstart (offline, no key, no network)
+
+```bash
+cd memory
+node src/cli.ts import-record axis-01 ../games/game_42.json   # a real match into L2 + L1
+node src/cli.ts search axis-01 'convoy tons'                  # BM25 with citations
+node src/cli.ts recall axis-01 'we ran out of fuel for the convoy to benghazi' \
+     --session operation-compass-reduced--42
+ENGRAM_EMBED=local node src/cli.ts serve                     # http://127.0.0.1:4319
+```
+
+Open `http://127.0.0.1:4319/` for the inspector: nodes coloured by label, drag to move, scroll to
+zoom, click any node to read the events it came from.
+
+Requires Node 24 (it runs TypeScript directly) and `npm install`. The `relate` binary comes from
+the `@relate/relate` package; no server, no Docker.
+
+## The three hooks
+
+An agent needs memory at exactly three moments. Engram exposes nothing else.
+
+| Hook | When | What it does | Cost |
+| --- | --- | --- | --- |
+| `recall(query, entities, session)` | before planning | entity traversal + BM25 + vector, fused by reciprocal rank, rendered as a ≤1600-char block with citations | milliseconds, no model |
+| `note(text, entities, slot?)` | when something is worth keeping | episode + fact; fills a slot, closing its predecessor | milliseconds |
+| `reflect(session, outcome)` | when a session ends | gated extraction: writes procedures/doctrines/facts, or nothing and a reason | one model call |
+
+`reflect` is **gated, not scheduled**. It is not a nightly job that summarises everything; it is
+asked "did anything reusable happen?", and most of the time the honest answer is no — which is
+the answer that keeps a memory useful.
+
+Extraction prefers the *method*: the digest it reads leads with the shape of the session (convoys
+and tonnage, evaporation losses, refusals and their reasons) before individual moments, because
+"what happened" is arithmetic and "what to do differently" is memory.
+
+## The CNA harness
+
+`crates/` is a deterministic, pure rules engine for the campaign (weekly turns, three
+operations stages, fuel/ammo/stores/water, evaporation, the pasta-water rule, fog of war, a
+differential CRT, strategic air, convoy supply) plus a benchmark runner that plays models against
+each other and an Elo table over seeds.
+
+Memory plugs into the harness at the seam that matters: `Agent::act_with_context`. A
+`MemoryAgent` wraps any agent, recalls once per turn plan, and hands the block to the model as
+"What you remember from your own past games". With `--memory-arm transcript|graph|both` the same
+game can be played with the log only, the graph only, or both, which is what makes an ablation
+possible rather than an anecdote.
+
+`crates/models` also records every decision, including refused actions (`record.rs`), and
+`replay.rs` re-simulates a record from `seed + decisions` and compares the event log
+element-for-element. A benchmark whose games cannot be replayed is a story, not a measurement.
+
+## API and MCP
+
+HTTP, JSON, one brain per player: `docs/api.md`. The MCP server wraps the same four calls:
 
 ```json
-[
-  { "provider": "OpenAi",   "name": "gpt-6-luna",   "model": "gpt-6-luna", "temperature": 0.0 },
-  { "provider": "Anthropic","name": "claude-haiku-5-5", "model": "claude-haiku-5-5", "temperature": 0.0 }
-]
+{ "mcpServers": { "engram": { "command": "node",
+    "args": ["/abs/path/memory/src/mcp.ts"],
+    "env": { "ENGRAM_PLAYER": "hayden" } } } }
 ```
+
+Tools: `engram_recall`, `engram_note`, `engram_reflect`, `engram_search`, `engram_stats`. If
+`engram serve` is running the MCP server talks to it; a Relate store takes one writer, so it opens
+the store itself only when no daemon is up.
+
+## Configuration
+
+| Variable | Meaning |
+| --- | --- |
+| `ENGRAM_ROOT` | where player brains live (`players/`, each a directory per player) |
+| `ENGRAM_EMBED` | `none` \| `hash` \| `local` \| `openai` — `local` is bge-small-en-v1.5 in-process, 384d, ~6 ms per text |
+| `ENGRAM_LLM_URL` / `_MODEL` / `_KEY` | any OpenAI-compatible endpoint for `reflect` |
+| `ENGRAM_LLM_KEY_FILE` | path to a file holding the key (nothing on a command line) |
+
+`reflect` with no model configured writes nothing and says so; nothing else needs a model.
+
+## Layout
+
+```
+memory/            Engram: transcripts.ts, store.ts, brain.ts, embed.ts, llm.ts, server.ts, mcp.ts, cli.ts
+memory/test/       11 tests: FTS citations, supersession, gated reflect, round-trip persistence
+docs/api.md        the HTTP contract the harness codes against
+docs/design.md     the longer argument: L0/L1/L2, procedures over facts, the ablation
+docs/spikes/       what Relate actually does, from two working spikes (Rust and JS)
+crates/            the CNA engine, models, benchmark, server, replay
+stores/demo/       a committed brain: a real 12-turn game, inspectable and reproducible
+```
+
+## Tests
 
 ```bash
-export OPENAI_API_KEY=...      # used by OpenAI agents
-export ANTHROPIC_API_KEY=...   # used by Anthropic agents
-cargo run -p cna-bench -- --config agents.json --games 4 --seed 7
+cd memory && node --test            # 11 tests, no network
+cargo test --workspace              # engine determinism, record round-trip, replay
 ```
 
-`OpenAiCompatible` agents read `base_url` from config (default `https://api.openai.com/v1`) and
-`api_key` from config or `OPENAI_API_KEY` — point it at an Ollama/vLLM endpoint to benchmark
-local models. See [`agents.example.json`](agents.example.json).
+## Attribution
 
-The spectator server reads the **same** `agents.json` (or `$AGENTS_CONFIG`) from the repo root to
-pick the two live-game agents — place one there before `cargo run -p cna-server` to watch real
-models play live in the browser, or omit it to use the offline `mock-a`/`mock-b` baseline.
-
-## How a game plays
-
-Each side is controlled by one model (all five of CNA's staff roles are its observation
-partitions). A **Game-Turn = one week = three Operations Stages**, with initiative rolled per
-stage; supply/attrition are weekly, movement/combat CP reset per stage. The model sees only what
-its side can observe (fog of war) and submits **strictly validated actions** — `move`, `attack`,
-`airRecon`, `bomb`, `pass`, `endTurn`. Illegal actions are rejected with feedback and logged
-(legality is a tracked metric). Games terminate at a scenario horizon or when a side is
-eliminated, so Elo is always computable.
-
-The shipped scenario, **"Operation Compass (reduced)"**, is a coastal-desert slice of the Via
-Balbia with a reduced but real order of battle — faithful in *mechanics*, reduced in *scale*.
-
-## What the benchmark measures
-
-- **Elo** (primary) — round-robin, sides swapped, K=32.
-- **Legality rate** (secondary) — how often a model emits an action the rules reject.
-- Per-game telemetry — turns, winner, illegal-action counts, and the full event log.
-
-## Repository layout
-
-```
-crates/
-  engine/    pure deterministic rules (no I/O)
-  models/    Agent trait + providers + the shared game-driving loop
-  analyzer/  post-game stats + LLM strategy narrative
-  bench/     headless round-robin + Elo + event-log persistence
-  server/    Axum + WebSocket live stream, replay, analysis, static UI
-web/         React + Vite spectator UI
-docs/adr/    architecture decision records
-```
+The wargame harness is forked from [JacksonAHannan/cna-ai-benchmark](https://github.com/JacksonAHannan/cna-ai-benchmark)
+(MIT) and keeps its licence and history. *The Campaign for North Africa* is © Decision Games;
+this project implements the mechanics only, in original code, with no copied rulebook text,
+counters or map art. Engram itself is new work for the Relate by Neo4j Hackathon.
