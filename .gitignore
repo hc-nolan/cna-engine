@@ -22,3 +22,5 @@ agents.json
 # engram
 memory/node_modules/
 players/
+eval/
+!eval/summary.md
