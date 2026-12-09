@@ -1,10 +1,12 @@
 //! Shared game-driving loop: runs an engine [`GameState`] against two [`Agent`]s,
-//! streaming every emitted event batch through a callback. Used by both the
-//! headless benchmark and the live-spectate server so the rules-of-play stay in
-//! one place.
+//! streaming every emitted event batch through a callback and recording what each
+//! player actually submitted. Used by both the headless benchmark and the
+//! live-spectate server so the rules-of-play stay in one place.
 
-use crate::Agent;
-use cna_engine::{Action, ActionError, Event, GameState, Role, Side, UnitId};
+use crate::record::{obs_hash, stable_hash, Decision, GameRecord, Participant, RejectedAction};
+use crate::record::RECORD_VERSION;
+use crate::{Agent, ModelError};
+use cna_engine::{Action, ActionError, Event, GameState, Phase, Role, Side, UnitId};
 use std::sync::Arc;
 
 /// Max plan submissions per side per turn (a plan is a batch of actions).
@@ -18,16 +20,183 @@ pub struct GameStats {
     pub illegal_axis: u32,
 }
 
+/// Everything a finished game leaves behind: the scoreboard, the transcript, the
+/// event log, and the final state (so a caller can hash or snapshot it).
+#[derive(Debug)]
+pub struct RunResult {
+    pub stats: GameStats,
+    pub decisions: Vec<Decision>,
+    pub events: Vec<Event>,
+    pub state: GameState,
+}
+
+impl RunResult {
+    /// Package this game as a persistable record.
+    pub fn into_record(self, allied: Participant, axis: Participant) -> GameRecord {
+        let final_state_hash = Some(stable_hash(self.state.digest().as_bytes()));
+        GameRecord {
+            version: RECORD_VERSION,
+            engine: format!("{}:{}", env!("CARGO_PKG_VERSION"), self.state.scenario_id),
+            scenario_id: self.state.scenario_id.clone(),
+            scenario: self.state.scenario_name.clone(),
+            seed: self.state.seed,
+            horizon: self.state.turn_horizon,
+            allied,
+            axis,
+            winner: self.stats.winner,
+            turns: self.stats.turns,
+            illegal_allied: self.stats.illegal_allied,
+            illegal_axis: self.stats.illegal_axis,
+            decisions: self.decisions,
+            events: self.events,
+            final_state_hash,
+        }
+    }
+}
+
+/// Accumulates the record while forwarding events and decisions to the caller.
+struct Sink<F, G> {
+    on_events: F,
+    on_decision: G,
+    pub events: Vec<Event>,
+    pub decisions: Vec<Decision>,
+}
+
+impl<F, G> Sink<F, G>
+where
+    F: FnMut(&[Event], &GameState),
+    G: FnMut(&Decision),
+{
+    fn new(on_events: F, on_decision: G) -> Self {
+        Sink {
+            on_events,
+            on_decision,
+            events: Vec::new(),
+            decisions: Vec::new(),
+        }
+    }
+
+    fn events(&mut self, events: Vec<Event>, state: &GameState) {
+        if events.is_empty() {
+            return;
+        }
+        let start = self.events.len();
+        self.events.extend(events);
+        (self.on_events)(&self.events[start..], state);
+    }
+
+    fn decision(&mut self, decision: Decision) {
+        (self.on_decision)(&decision);
+        self.decisions.push(decision);
+    }
+
+    /// Forward the refusal the engine just logged. `apply` returns `Err` without
+    /// handing back events, so the `IllegalAction` it appended to the state log is
+    /// rescued here; the early-return paths (game over, not your turn) log nothing
+    /// and are synthesised instead. Either way the record holds the refusal.
+    fn refusal(
+        &mut self,
+        state: &GameState,
+        log_before: usize,
+        side: Side,
+        action: &Action,
+        error: &ActionError,
+    ) {
+        let logged = state.log.events.len() > log_before;
+        let events = if logged {
+            state.log.events[log_before..].to_vec()
+        } else {
+            vec![Event::IllegalAction {
+                turn: state.turn,
+                side,
+                action: action.clone(),
+                error: error.to_string(),
+            }]
+        };
+        self.events(events, state);
+    }
+}
+
+/// Where a submission was made — captured before the plan is applied, since the
+/// plan itself can roll the turn over.
+struct Submission {
+    seq: u64,
+    turn: u32,
+    stage: u8,
+    phase: Phase,
+    side: Side,
+    role: Option<Role>,
+    event_index: usize,
+    obs_hash: String,
+    feedback: Option<String>,
+    implicit: bool,
+}
+
+impl Submission {
+    fn at(state: &GameState, side: Side, role: Option<Role>, seq: u64, event_index: usize) -> Self {
+        Submission {
+            seq,
+            turn: state.turn,
+            stage: state.stage,
+            phase: state.phase,
+            side,
+            role,
+            event_index,
+            obs_hash: String::new(),
+            feedback: None,
+            implicit: false,
+        }
+    }
+
+    fn decision(
+        self,
+        proposed: Vec<Action>,
+        accepted: Vec<Action>,
+        rejected: Vec<RejectedAction>,
+        ended_turn: bool,
+        model_error: Option<String>,
+    ) -> Decision {
+        Decision {
+            seq: self.seq,
+            turn: self.turn,
+            stage: self.stage,
+            phase: self.phase,
+            side: self.side,
+            role: self.role,
+            event_index: self.event_index,
+            obs_hash: self.obs_hash,
+            feedback: self.feedback,
+            proposed,
+            accepted,
+            rejected,
+            ended_turn,
+            implicit: self.implicit,
+            model_error,
+        }
+    }
+}
+
+fn refused(action: &Action, error: &ActionError) -> RejectedAction {
+    RejectedAction {
+        action: action.clone(),
+        error: error.to_string(),
+        code: Some(format!("{:?}", error.code)),
+    }
+}
+
 /// Drive the game to completion, calling `on_events` with each batch of events
-/// the engine emits (actions, resolutions, turn transitions).
+/// the engine emits and `on_decision` with each plan a player submitted.
 pub async fn run_streaming(
     mut state: GameState,
     allied: Arc<dyn Agent>,
     axis: Arc<dyn Agent>,
-    mut on_events: impl FnMut(Vec<Event>, &GameState),
-) -> GameStats {
+    on_events: impl FnMut(&[Event], &GameState),
+    on_decision: impl FnMut(&Decision),
+) -> RunResult {
+    let mut sink = Sink::new(on_events, on_decision);
     let mut illegal_allied = 0u32;
     let mut illegal_axis = 0u32;
+    let mut seq = 0u64;
 
     while !state.is_over() {
         let side = state.active;
@@ -46,24 +215,41 @@ pub async fn run_streaming(
             }
 
             let obs = state.observation(side);
+            let at = Submission {
+                obs_hash: obs_hash(&obs),
+                feedback: feedback.as_ref().map(|e| e.to_string()),
+                ..Submission::at(&state, side, None, seq, sink.events.len())
+            };
+
             let plan = match agent.act(&obs, feedback.as_ref()).await {
                 Ok(p) => p,
                 Err(e) => {
                     eprintln!("[{}] model error: {e}", agent.name());
+                    sink.decision(at.decision(
+                        Vec::new(),
+                        Vec::new(),
+                        Vec::new(),
+                        false,
+                        Some(model_error_text(&e)),
+                    ));
+                    seq += 1;
                     break;
                 }
             };
 
+            let mut accepted = Vec::new();
+            let mut rejected = Vec::new();
             let mut first_error: Option<ActionError> = None;
             let mut ended = false;
             let mut acted = false;
-            for action in plan {
-                match state.apply(side, &action) {
+
+            for action in &plan {
+                let log_before = state.log.events.len();
+                match state.apply(side, action) {
                     Ok(events) => {
                         acted = true;
-                        if !events.is_empty() {
-                            on_events(events, &state);
-                        }
+                        accepted.push(action.clone());
+                        sink.events(events, &state);
                         if matches!(action, Action::EndTurn) || state.is_over() {
                             ended = true;
                             break;
@@ -75,6 +261,8 @@ pub async fn run_streaming(
                         } else {
                             illegal_axis += 1;
                         }
+                        rejected.push(refused(action, &e));
+                        sink.refusal(&state, log_before, side, action, &e);
                         if first_error.is_none() {
                             first_error = Some(e);
                         }
@@ -83,6 +271,8 @@ pub async fn run_streaming(
             }
 
             plans += 1;
+            sink.decision(at.decision(plan, accepted, rejected, ended, None));
+            seq += 1;
             feedback = first_error;
             if ended || !acted || state.is_over() {
                 break;
@@ -91,18 +281,21 @@ pub async fn run_streaming(
 
         // If the agent never ended its turn (step cap), force it.
         if !state.is_over() && state.active == side {
-            let events = state.apply(side, &Action::EndTurn).unwrap_or_default();
-            if !events.is_empty() {
-                on_events(events, &state);
-            }
+            force_end_turn(&mut sink, &mut state, side, seq);
+            seq += 1;
         }
     }
 
-    GameStats {
-        winner: state.winner,
-        turns: state.turn,
-        illegal_allied,
-        illegal_axis,
+    RunResult {
+        stats: GameStats {
+            winner: state.winner,
+            turns: state.turn,
+            illegal_allied,
+            illegal_axis,
+        },
+        decisions: sink.decisions,
+        events: sink.events,
+        state,
     }
 }
 
@@ -114,6 +307,45 @@ pub const ROLES: [Role; 5] = [
     Role::FrontLine,
     Role::RearArea,
 ];
+
+/// Close a turn the agent left open, recording it as an implicit decision.
+fn force_end_turn<F, G>(sink: &mut Sink<F, G>, state: &mut GameState, side: Side, seq: u64)
+where
+    F: FnMut(&[Event], &GameState),
+    G: FnMut(&Decision),
+{
+    let at = Submission {
+        implicit: true,
+        ..Submission::at(state, side, None, seq, sink.events.len())
+    };
+    let log_before = state.log.events.len();
+    match state.apply(side, &Action::EndTurn) {
+        Ok(events) => {
+            sink.events(events, state);
+            sink.decision(at.decision(
+                vec![Action::EndTurn],
+                vec![Action::EndTurn],
+                Vec::new(),
+                true,
+                None,
+            ));
+        }
+        Err(e) => {
+            sink.refusal(state, log_before, side, &Action::EndTurn, &e);
+            sink.decision(at.decision(
+                vec![Action::EndTurn],
+                Vec::new(),
+                vec![refused(&Action::EndTurn, &e)],
+                false,
+                None,
+            ));
+        }
+    }
+}
+
+fn model_error_text(error: &ModelError) -> String {
+    error.to_string()
+}
 
 /// The units a role *commands* in an action (attacker + air support, the moving
 /// unit, or the sortieing squadron); the target is an enemy and is not counted.
@@ -141,10 +373,13 @@ pub async fn run_streaming_team(
     mut state: GameState,
     allied: [Arc<dyn Agent>; 5],
     axis: [Arc<dyn Agent>; 5],
-    mut on_events: impl FnMut(Vec<Event>, &GameState),
-) -> GameStats {
+    on_events: impl FnMut(&[Event], &GameState),
+    on_decision: impl FnMut(&Decision),
+) -> RunResult {
+    let mut sink = Sink::new(on_events, on_decision);
     let mut illegal_allied = 0u32;
     let mut illegal_axis = 0u32;
+    let mut seq = 0u64;
 
     while !state.is_over() {
         let side = state.active;
@@ -162,21 +397,36 @@ pub async fn run_streaming_team(
                 }
                 let agent = team[i].as_ref();
                 let obs = state.role_observation(role, side);
+                let at = Submission {
+                    obs_hash: obs_hash(&obs),
+                    ..Submission::at(&state, side, Some(role), seq, sink.events.len())
+                };
                 let plan = match agent.act(&obs, None).await {
                     Ok(p) => p,
                     Err(e) => {
                         eprintln!("[{}] model error: {e}", agent.name());
+                        sink.decision(at.decision(
+                            Vec::new(),
+                            Vec::new(),
+                            Vec::new(),
+                            false,
+                            Some(model_error_text(&e)),
+                        ));
+                        seq += 1;
                         continue;
                     }
                 };
 
+                let mut accepted = Vec::new();
+                let mut rejected = Vec::new();
                 let mut ended = false;
-                for action in plan {
+
+                for action in &plan {
                     if state.is_over() {
-                        break 'turn;
+                        break;
                     }
                     // Role-control check: a role may only command its own units.
-                    let controls = controlled_units(&action).iter().all(|&u| {
+                    let controls = controlled_units(action).iter().all(|&u| {
                         state
                             .units
                             .get(&u)
@@ -189,28 +439,47 @@ pub async fn run_streaming_team(
                         } else {
                             illegal_axis += 1;
                         }
+                        let refusal = RejectedAction {
+                            action: action.clone(),
+                            error: format!("not {role:?}'s to command"),
+                            code: Some("NotControlled".to_string()),
+                        };
+                        sink.events(
+                            vec![Event::IllegalAction {
+                                turn: state.turn,
+                                side,
+                                action: action.clone(),
+                                error: refusal.error.clone(),
+                            }],
+                            &state,
+                        );
+                        rejected.push(refusal);
                         continue;
                     }
-                    match state.apply(side, &action) {
+                    let log_before = state.log.events.len();
+                    match state.apply(side, action) {
                         Ok(events) => {
                             acted = true;
-                            if !events.is_empty() {
-                                on_events(events, &state);
-                            }
+                            accepted.push(action.clone());
+                            sink.events(events, &state);
                             if matches!(action, Action::EndTurn) {
                                 ended = true;
                                 break;
                             }
                         }
-                        Err(_) => {
+                        Err(e) => {
                             if side == Side::Allied {
                                 illegal_allied += 1;
                             } else {
                                 illegal_axis += 1;
                             }
+                            rejected.push(refused(action, &e));
+                            sink.refusal(&state, log_before, side, action, &e);
                         }
                     }
                 }
+                sink.decision(at.decision(plan, accepted, rejected, ended, None));
+                seq += 1;
                 if ended {
                     break 'turn;
                 }
@@ -222,17 +491,20 @@ pub async fn run_streaming_team(
         }
 
         if !state.is_over() && state.active == side {
-            let events = state.apply(side, &Action::EndTurn).unwrap_or_default();
-            if !events.is_empty() {
-                on_events(events, &state);
-            }
+            force_end_turn(&mut sink, &mut state, side, seq);
         }
+        seq += 1;
     }
 
-    GameStats {
-        winner: state.winner,
-        turns: state.turn,
-        illegal_allied,
-        illegal_axis,
+    RunResult {
+        stats: GameStats {
+            winner: state.winner,
+            turns: state.turn,
+            illegal_allied,
+            illegal_axis,
+        },
+        decisions: sink.decisions,
+        events: sink.events,
+        state,
     }
 }

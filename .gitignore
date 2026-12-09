@@ -16,3 +16,5 @@ web/.vite
 .env.*
 !.env.example
 agents.json
+/.playwright-mcp/
+/games/

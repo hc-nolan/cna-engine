@@ -1,26 +1,14 @@
 //! Headless benchmark runner: plays a round-robin of games between agents,
-//! updates Elo, and persists each game's event log for later spectating/replay.
+//! updates Elo, and persists each game's record (decisions + event log) for later
+//! spectating, replay and analysis.
 
-use cna_engine::{compass_scenario, default_scenario, Event, GameState, Side};
-use cna_models::{build_agent, run_streaming, run_streaming_team, Agent, AgentConfig};
-use serde::Serialize;
+use cna_engine::{compass_scenario, default_scenario, GameState, Side};
+use cna_models::{build_agent, run_streaming, run_streaming_team, Agent, AgentConfig, Participant};
 use std::path::PathBuf;
 use std::sync::Arc;
 
 const DEFAULT_GAMES_PER_PAIR: usize = 1;
 const DEFAULT_SEED: u64 = 42;
-
-#[derive(Debug, Serialize)]
-struct GameRecord {
-    seed: u64,
-    allied: String,
-    axis: String,
-    winner: Option<Side>,
-    turns: u32,
-    illegal_allied: u32,
-    illegal_axis: u32,
-    events: Vec<Event>,
-}
 
 #[derive(Debug)]
 struct GameResult {
@@ -28,7 +16,7 @@ struct GameResult {
     turns: u32,
     illegal_allied: u32,
     illegal_axis: u32,
-    events: Vec<Event>,
+    record: cna_models::GameRecord,
 }
 
 async fn run_game(
@@ -43,14 +31,17 @@ async fn run_game(
         scenario.turn_horizon = t;
     }
     let state = GameState::new(scenario, seed);
-    let mut events = Vec::new();
-    let stats = run_streaming(state, allied, axis, |ev, _st| events.extend(ev)).await;
+    let allied_seat = Participant::named(allied.name());
+    let axis_seat = Participant::named(axis.name());
+    let result = run_streaming(state, allied, axis, |_ev, _st| {}, |_d| {}).await;
+    let stats = result.stats.clone();
+    let record = result.into_record(allied_seat, axis_seat);
     GameResult {
         winner: stats.winner,
         turns: stats.turns,
         illegal_allied: stats.illegal_allied,
         illegal_axis: stats.illegal_axis,
-        events,
+        record,
     }
 }
 
@@ -65,14 +56,17 @@ async fn run_team_game(
         scenario.turn_horizon = t;
     }
     let state = GameState::new(scenario, seed);
-    let mut events = Vec::new();
-    let stats = run_streaming_team(state, team_a, team_b, |ev, _st| events.extend(ev)).await;
+    let allied_seat = Participant::named(format!("{} (team)", team_a[0].name()));
+    let axis_seat = Participant::named(format!("{} (team)", team_b[0].name()));
+    let result = run_streaming_team(state, team_a, team_b, |_ev, _st| {}, |_d| {}).await;
+    let stats = result.stats.clone();
+    let record = result.into_record(allied_seat, axis_seat);
     GameResult {
         winner: stats.winner,
         turns: stats.turns,
         illegal_allied: stats.illegal_allied,
         illegal_axis: stats.illegal_axis,
-        events,
+        record,
     }
 }
 
@@ -214,16 +208,7 @@ async fn main() {
         elo[ai] = na;
         elo[bi] = nb;
 
-        let record = GameRecord {
-            seed: s,
-            allied: an.clone(),
-            axis: bn.clone(),
-            winner: r.winner,
-            turns: r.turns,
-            illegal_allied: r.illegal_allied,
-            illegal_axis: r.illegal_axis,
-            events: r.events,
-        };
+        let record = r.record;
         let path = format!("games/game_{s}.json");
         if let Ok(json) = serde_json::to_string_pretty(&record) {
             std::fs::write(&path, json).ok();

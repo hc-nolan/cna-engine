@@ -15,7 +15,7 @@ use cna_engine::{
     compass_scenario, default_scenario, fog::DepotView, map::Site, Event, GameState, Hex, Map,
     Side, Unit,
 };
-use cna_models::{build_agent, run_streaming, Agent, AgentConfig};
+use cna_models::{build_agent, run_streaming, Agent, AgentConfig, Participant};
 use parking_lot::Mutex;
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -144,6 +144,16 @@ fn to_text(msg: &WsMessage) -> Message {
     Message::Text(serde_json::to_string(msg).unwrap().into())
 }
 
+/// Seat name from a v1 record (`"allied": "name"`) or a v2 one (`{"name": …}`).
+fn seat_name(value: &Value) -> String {
+    value
+        .get("name")
+        .and_then(Value::as_str)
+        .or_else(|| value.as_str())
+        .unwrap_or("?")
+        .to_string()
+}
+
 /// Load live-game agents from `agents.json` (or `AGENTS_CONFIG`); fall back to mocks.
 fn load_live_agents() -> Vec<AgentConfig> {
     let path = std::env::var("AGENTS_CONFIG").unwrap_or_else(|_| "agents.json".to_string());
@@ -204,8 +214,8 @@ async fn analyze(Path(file): Path<String>, State(app): State<AppState>) -> Respo
     };
 
     Json(json!({
-        "allied": record["allied"],
-        "axis": record["axis"],
+        "allied": seat_name(&record["allied"]),
+        "axis": seat_name(&record["axis"]),
         "summary": summary,
         "narrative": narrative,
     }))
@@ -234,6 +244,8 @@ async fn start_game(State(app): State<AppState>) -> Json<Value> {
 
     let allied: Arc<dyn Agent> = Arc::from(build_agent(&configs[0]));
     let axis: Arc<dyn Agent> = Arc::from(build_agent(&configs[1]));
+    let allied_seat = Participant::from_config(&configs[0]);
+    let axis_seat = Participant::from_config(&configs[1]);
 
     // Paced event fan-out: driver -> mpsc -> (delay) -> broadcast.
     let (ev_tx, mut ev_rx) = tokio::sync::mpsc::unbounded_channel::<WsMessage>();
@@ -247,13 +259,32 @@ async fn start_game(State(app): State<AppState>) -> Json<Value> {
 
     let entry_for_task = entry.clone();
     tokio::spawn(async move {
-        let stats = run_streaming(state, allied, axis, |events, st| {
-            let _ = ev_tx.send(WsMessage::Events { events });
-            let sv = state_view(st);
-            *entry_for_task.latest.lock() = Some(sv.clone());
-            let _ = ev_tx.send(sv);
-        })
+        let result = run_streaming(
+            state,
+            allied,
+            axis,
+            |events, st| {
+                let _ = ev_tx.send(WsMessage::Events {
+                    events: events.to_vec(),
+                });
+                let sv = state_view(st);
+                *entry_for_task.latest.lock() = Some(sv.clone());
+                let _ = ev_tx.send(sv);
+            },
+            |_decision| {},
+        )
         .await;
+        let stats = result.stats.clone();
+
+        // Persist the finished game, so a live game is watchable again later.
+        let record = result.into_record(allied_seat, axis_seat);
+        if let Ok(json) = serde_json::to_string_pretty(&record) {
+            std::fs::create_dir_all("games").ok();
+            if let Err(e) = std::fs::write(format!("games/live_{id}.json"), json) {
+                eprintln!("[game {id}] could not persist record: {e}");
+            }
+        }
+
         let _ = ev_tx.send(WsMessage::Done {
             winner: stats.winner,
             turns: stats.turns,
@@ -358,8 +389,8 @@ async fn serve_replay(mut socket: WebSocket, file: String) {
         map: scenario.map.clone(),
         objectives: scenario.map.objectives.clone(),
         depots: depots_of(&scenario.map),
-        allied: record["allied"].as_str().unwrap_or("?").to_string(),
-        axis: record["axis"].as_str().unwrap_or("?").to_string(),
+        allied: seat_name(&record["allied"]),
+        axis: seat_name(&record["axis"]),
         turn: 0,
         stage: 1,
         active: Side::Allied,

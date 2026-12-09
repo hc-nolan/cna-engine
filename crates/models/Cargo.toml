@@ -13,3 +13,8 @@ async-trait.workspace = true
 parking_lot.workspace = true
 reqwest.workspace = true
 tokio.workspace = true
+
+[dev-dependencies]
+async-trait.workspace = true
+parking_lot.workspace = true
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
