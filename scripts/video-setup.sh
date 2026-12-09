@@ -63,9 +63,9 @@ cat <<TXT
         Browser: reload, the old fact is struck through with a dotted SUPERSEDES edge.
         (Both notes go to the daemon; nothing in the repository changes.)
 
-  1:40  Show how often the brain was consulted, and close:
-          tail -20 /tmp/video-daemon.log
-        (each line is a recall the agent made during the recorded game)
+  1:40  Close on what the brain holds:
+          node src/cli.ts stats axis-01
+        (438 events, 12 turns, 1 procedure, 2 doctrines — from one game)
 
   Stop the daemon when done:  scripts/video-setup.sh --stop
 TXT
