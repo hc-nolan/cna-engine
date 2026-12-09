@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Write agents.json for a real DeepSeek game, reading the key from its file so it
+# never appears in shell history, `ps`, or this repository (agents.json is ignored).
+#
+#   scripts/agents-deepseek.sh            # two seats, same model
+#   scripts/agents-deepseek.sh allied axis
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+KEY_FILE="${ENGRAM_LLM_KEY_FILE:-$HOME/.config/engram/key}"
+BASE_URL="${ENGRAM_LLM_URL:-https://opencode.ai/zen/go/v1}"
+MODEL="${ENGRAM_LLM_MODEL:-deepseek-v4.1-flash}"
+ALLIED_NAME="${1:-deepseek-allied}"
+AXIS_NAME="${2:-deepseek-axis}"
+
+if [ ! -f "$KEY_FILE" ]; then
+  echo "no key at $KEY_FILE (ENGRAM_LLM_KEY_FILE)" >&2
+  exit 1
+fi
+
+KEY="$(cat "$KEY_FILE")"
+umask 077
+cat > agents.json <<JSON
+[
+  { "provider": "OpenAiCompatible", "name": "$ALLIED_NAME", "model": "$MODEL",
+    "base_url": "$BASE_URL", "api_key": "$KEY", "temperature": 0.0 },
+  { "provider": "OpenAiCompatible", "name": "$AXIS_NAME", "model": "$MODEL",
+    "base_url": "$BASE_URL", "api_key": "$KEY", "temperature": 0.0 }
+]
+JSON
+echo "wrote agents.json: $ALLIED_NAME vs $AXIS_NAME on $MODEL"
