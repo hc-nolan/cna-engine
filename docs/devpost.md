@@ -91,7 +91,11 @@ which is what makes an ablation possible instead of an anecdote.
 - A memory service that runs offline, exposes HTTP *and* MCP, and ships an inspectable store.
 - An ablation over paired seeds: no memory / log only / graph only / both, with each arm's players
   kept across its own games so later games are played by a brain that remembers the earlier ones.
-- `{FILL: headline result}`
+- An inspectable store built from a real 12-turn game: 438 events, 41 refused actions and, after
+  one reflection, a procedure for diagnosing a refusal from its code — the thing the models kept
+  getting wrong.
+- The ablation harness itself, with a first paired seed reported honestly (it exposes that the
+  gateway, not the arm, decided who got to play).
 
 ## What's next
 

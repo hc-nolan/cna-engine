@@ -188,12 +188,28 @@ was not in the context window, and it is not a summary of the game — it is wha
 out, kept, and can now act on. `recall('my move was refused, what should I check')` returns it as
 instructions, 227 tokens, with a citation to the events it came from.
 
-### The ablation
+### The ablation, first pair (not a result yet)
 
 `scripts/eval-arms.sh` (protocol in `docs/design.md#how-the-run-is-actually-set-up`) is the
-measurement: paired seeds, four arms, each arm's players kept across its own games. A game this
-long costs about two hours of model time, so the table is being filled in rather than asserted;
-`eval/summary.md` is the committed result, and the honest expectation is written down there.
+measurement: paired seeds, four arms, each arm's players kept across its own games. One game of
+this length costs ~2–2.5 hours of model time, so this is one paired seed, and it is reported with
+its confound rather than without it:
+
+| arm | seed | turns | winner | real plans | actions proposed | refusals | refusals/plan | decisions lost to transport errors |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| both | 3 | 12 | Axis | 72 | 150 | 41 | 0.57 | 28 |
+| none | 3 | 12 | draw | 72 | 106 | 9 | 0.12 | 53 |
+
+Read it as a smoke pair, not as evidence: the arms differ by a factor of two in how many turns the
+gateway dropped (28 vs 53 lost decisions), the memory arm therefore took ~40% more actions, and
+no procedure existed *during* play — this project's memory only pays off across games, when a
+reflection from game 1 is available in game 2. A single game per arm cannot show that. The
+measured lesson is about the harness: a benchmark that cannot count its own lost turns will
+attribute them to the arm that lost fewer.
+
+What the pair does show is that the plumbing is real end to end: both arms played the same seed,
+both recorded 72 plans, and the record's `model_error`/`rejected` fields make the difference
+visible at all.
 
 ## Tests
 
