@@ -10,7 +10,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { resolve } from 'node:path';
 import { Brain } from './brain.ts';
 import { secret } from './config.ts';
-import { hashingEmbedder, openAiEmbedder, type Embedder } from './embed.ts';
+import { hashingEmbedder, localEmbedder, openAiEmbedder, type Embedder } from './embed.ts';
 import { inspectorHtml } from './inspector.ts';
 import { openAiLlm, type Llm } from './llm.ts';
 
@@ -21,10 +21,18 @@ const HOST = process.env.ENGRAM_HOST ?? '127.0.0.1';
 /** One brain per player, opened on first use. */
 const brains = new Map<string, Brain>();
 
-export function embedderFromEnv(): Embedder | undefined {
+export async function embedderFromEnv(): Promise<Embedder | undefined> {
   const kind = (process.env.ENGRAM_EMBED ?? 'none').toLowerCase();
   if (kind === 'none' || kind === 'off') return undefined;
   if (kind === 'hash') return hashingEmbedder(Number(process.env.ENGRAM_EMBED_DIM ?? 256));
+  if (kind === 'local') {
+    try {
+      return await localEmbedder({ model: process.env.ENGRAM_EMBED_MODEL });
+    } catch (error) {
+      console.warn(`engram: local embedder unavailable (${error instanceof Error ? error.message : error}); falling back to hashing`);
+      return hashingEmbedder(Number(process.env.ENGRAM_EMBED_DIM ?? 256));
+    }
+  }
   if (kind === 'openai') {
     const baseUrl = process.env.ENGRAM_EMBED_URL;
     const model = process.env.ENGRAM_EMBED_MODEL;
@@ -59,7 +67,7 @@ export function brainFor(player: string): Brain {
   return created;
 }
 
-const EMBEDDER = embedderFromEnv();
+const EMBEDDER = await embedderFromEnv();
 const LLM = llmFromEnv();
 
 export function createEngramServer() {

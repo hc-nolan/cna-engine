@@ -44,8 +44,8 @@ function usage(message?: string): never {
   process.exit(2);
 }
 
-function open(player: string): Brain {
-  return Brain.open({ root: ROOT, player, embedder: embedderFromEnv(), llm: llmFromEnv() });
+async function open(player: string): Promise<Brain> {
+  return Brain.open({ root: ROOT, player, embedder: await embedderFromEnv(), llm: llmFromEnv() });
 }
 
 function parseFlags(args: string[]): { positional: string[]; flags: Map<string, string> } {
@@ -87,7 +87,7 @@ async function main(): Promise<void> {
     }
     case 'init': {
       const player = positional[0] ?? usage('init needs a player name');
-      const brain = open(player);
+      const brain = await open(player);
       console.log(JSON.stringify(brain.stats(), null, 2));
       brain.close();
       return;
@@ -96,7 +96,7 @@ async function main(): Promise<void> {
       const player = positional[0];
       const file = positional[1];
       if (!player || !file) usage('import-record needs <player> <record.json>');
-      const brain = open(player);
+      const brain = await open(player);
       const result = importRecord(brain, readFileSync(file, 'utf8'));
       console.log(JSON.stringify(result, null, 2));
       brain.close();
@@ -106,7 +106,7 @@ async function main(): Promise<void> {
       const player = positional[0];
       const query = positional.slice(1).join(' ');
       if (!player) usage('recall needs <player> <query>');
-      const brain = open(player);
+      const brain = await open(player);
       const recall = await brain.recall({
         query,
         entities: list(flags.get('entities')),
@@ -123,7 +123,7 @@ async function main(): Promise<void> {
       const text = positional.slice(1).join(' ');
       const session = flags.get('session');
       if (!player || !text || !session) usage('note needs <player> <text> --session <id>');
-      const brain = open(player);
+      const brain = await open(player);
       const note = await brain.note({
         sessionId: session,
         text,
@@ -138,7 +138,7 @@ async function main(): Promise<void> {
       const player = positional[0];
       const session = flags.get('session');
       if (!player || !session) usage('reflect needs <player> --session <id>');
-      const brain = open(player);
+      const brain = await open(player);
       const reflection = await brain.reflect({ sessionId: session, outcome: flags.get('outcome') });
       console.log(JSON.stringify(reflection, null, 2));
       brain.close();
@@ -148,7 +148,7 @@ async function main(): Promise<void> {
       const player = positional[0];
       const query = positional.slice(1).join(' ');
       if (!player || !query) usage('search needs <player> <query>');
-      const brain = open(player);
+      const brain = await open(player);
       const hits = brain.transcripts.search(query, { limit: Number(flags.get('limit') ?? 8) });
       for (const hit of hits) console.log(`${hit.session}#${hit.seq} [${hit.kind}] ${hit.snippet}`);
       if (hits.length === 0) console.log('(no matches)');
@@ -158,7 +158,7 @@ async function main(): Promise<void> {
     case 'read': {
       const [player, session, from, to] = positional;
       if (!player || !session) usage('read needs <player> <session> <from> <to>');
-      const brain = open(player);
+      const brain = await open(player);
       for (const event of brain.transcripts.read(session, Number(from ?? 0), Number(to ?? 20))) {
         console.log(`#${event.seq} [${event.kind}${event.turn ? ` t${event.turn}` : ''}${event.side ? ` ${event.side}` : ''}] ${event.text}`);
       }
@@ -167,7 +167,7 @@ async function main(): Promise<void> {
     }
     case 'sessions': {
       const player = positional[0] ?? usage('sessions needs a player');
-      const brain = open(player);
+      const brain = await open(player);
       for (const session of brain.transcripts.sessions()) {
         console.log(`${session.id} · ${session.scenario ?? '?'} · turns ${session.turns ?? '?'} · ${session.outcome ?? 'unfinished'}`);
       }
@@ -176,14 +176,14 @@ async function main(): Promise<void> {
     }
     case 'graph': {
       const player = positional[0] ?? usage('graph needs a player');
-      const brain = open(player);
+      const brain = await open(player);
       console.log(JSON.stringify(brain.graph(Number(flags.get('limit') ?? 200)), null, flags.get('compact') === 'true' ? 0 : 2));
       brain.close();
       return;
     }
     case 'stats': {
       const player = positional[0] ?? usage('stats needs a player');
-      const brain = open(player);
+      const brain = await open(player);
       console.log(JSON.stringify(brain.stats(), null, 2));
       brain.close();
       return;

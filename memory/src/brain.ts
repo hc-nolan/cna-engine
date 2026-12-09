@@ -165,6 +165,7 @@ export class Brain {
             text: row.text,
             citation: cite(row.session, row.seq),
             score: 0,
+            via: 'entity',
             id: row.id,
             steps: row.steps ?? undefined,
             caveats: row.caveats ?? undefined,
@@ -190,6 +191,7 @@ export class Brain {
             text: row.snippet || row.text,
             citation: `${row.session}#${row.seq}`,
             score: 0,
+            via: 'transcript',
           },
           index,
         );
@@ -228,6 +230,7 @@ export class Brain {
               text: row.text,
               citation: row.session ? cite(row.session, row.seq) : (row.id ?? ''),
               score: 0,
+              via: 'vector',
               id: row.id,
               steps: row.steps ?? undefined,
               caveats: row.caveats ?? undefined,

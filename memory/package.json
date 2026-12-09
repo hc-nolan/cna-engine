@@ -13,6 +13,7 @@
     "cli": "node src/cli.ts"
   },
   "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
     "@relate/relate": "^1.6.0"
   },
   "devDependencies": {

@@ -94,3 +94,52 @@ function fnv(text: string): number {
   }
   return hash;
 }
+
+/**
+ * Embeddings from a small ONNX model, run in this process.
+ *
+ * The gap between a 33M-parameter sentence embedder and a hosted one is nothing
+ * like the gap between a small LLM and a frontier model: bge-small sits within a
+ * few points of the hosted small models on retrieval, and here it embeds a short
+ * text in a few milliseconds on a CPU. That is what makes an offline,
+ * reproducible demo possible — the store committed to the repository was built
+ * with the same weights a judge runs.
+ *
+ * The dependency is loaded lazily and by name, so a checkout without
+ * `@huggingface/transformers` still runs (server.ts falls back to hashing).
+ */
+export interface LocalEmbedderOptions {
+  model?: string;
+  /** Override the reported dimension; only for a model whose output is truncated. */
+  dim?: number;
+}
+
+const DEFAULT_LOCAL_MODEL = 'Xenova/bge-small-en-v1.5';
+
+export async function localEmbedder(options: LocalEmbedderOptions = {}): Promise<Embedder> {
+  const model = options.model ?? DEFAULT_LOCAL_MODEL;
+  const transformers = (await import('@huggingface/transformers')) as {
+    pipeline: (task: string, model: string, options?: Record<string, unknown>) => Promise<Extractor>;
+  };
+  const extract = await transformers.pipeline('feature-extraction', model, { dtype: 'fp32' });
+  const probe = await extract(['dimension probe'], { pooling: 'mean', normalize: true });
+  const dim = options.dim ?? probe.dims[1];
+
+  return {
+    id: `local:${model}:${dim}`,
+    dim,
+    async embed(texts: string[]): Promise<number[][]> {
+      if (texts.length === 0) return [];
+      const output = await extract(texts, { pooling: 'mean', normalize: true });
+      const vectors: number[][] = [];
+      for (let row = 0; row < output.dims[0]; row += 1) {
+        vectors.push(Array.from(output.data.slice(row * dim, (row + 1) * dim)));
+      }
+      return vectors;
+    },
+  };
+}
+
+interface Extractor {
+  (texts: string[], options: { pooling: 'mean'; normalize: boolean }): Promise<{ dims: number[]; data: Float32Array }>;
+}
