@@ -394,3 +394,22 @@ impl Scenario {
             .collect()
     }
 }
+
+impl Scenario {
+    /// Look a scenario up by its stable id, for replaying a recorded game.
+    ///
+    /// The id — not the display name — is the contract: renaming a scenario must
+    /// not orphan every record that used it.
+    pub fn by_id(id: &str) -> Option<Scenario> {
+        match id {
+            "compass" => Some(default_scenario()),
+            "compass-full" => Some(compass_scenario()),
+            _ => None,
+        }
+    }
+
+    /// The ids [`Scenario::by_id`] knows.
+    pub fn ids() -> &'static [&'static str] {
+        &["compass", "compass-full"]
+    }
+}
