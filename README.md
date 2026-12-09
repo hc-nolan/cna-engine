@@ -152,6 +152,7 @@ memory/test/       11 tests: FTS citations, supersession, gated reflect, round-t
 docs/api.md        the HTTP contract the harness codes against
 docs/design.md     the longer argument: L0/L1/L2, procedures over facts, the ablation
 docs/spikes/       what Relate actually does, from two working spikes (Rust and JS)
+docs/overnight.md  a session log: what broke, in the order it broke
 crates/            the CNA engine, models, benchmark, server, replay
 stores/demo/       a committed brain: a real 12-turn game, inspectable and reproducible
 ```
