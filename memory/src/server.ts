@@ -89,8 +89,17 @@ export function brainFor(player: string): Brain {
 const EMBEDDER = await embedderFromEnv();
 const LLM = llmFromEnv();
 
+const LOG_REQUESTS = process.env.ENGRAM_LOG_REQUESTS === '1';
+
 export function createEngramServer() {
   return createServer(async (request, response) => {
+    const started = Date.now();
+    if (LOG_REQUESTS) {
+      // A run's value is easier to argue with a log of what the brain was asked.
+      response.on('finish', () => {
+        console.error(`engram ${request.method} ${request.url} ${response.statusCode} ${Date.now() - started}ms`);
+      });
+    }
     try {
       await route(request, response);
     } catch (error) {

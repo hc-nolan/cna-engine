@@ -2,7 +2,7 @@
 //! and a tampered record is refused rather than obeyed.
 
 use async_trait::async_trait;
-use cna_engine::{default_scenario, Action, ActionError, GameState, Hex, Observation, Side};
+use cna_engine::{default_scenario, Action, ActionError, GameState, Hex, Observation};
 use cna_models::{run_streaming, Agent, ModelError, Participant};
 
 struct Scripted {

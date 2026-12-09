@@ -44,8 +44,12 @@ function usage(message?: string): never {
   process.exit(2);
 }
 
+const openBrains: Brain[] = [];
+
 async function open(player: string): Promise<Brain> {
-  return Brain.open({ root: ROOT, player, embedder: await embedderFromEnv(), llm: llmFromEnv() });
+  const brain = Brain.open({ root: ROOT, player, embedder: await embedderFromEnv(), llm: llmFromEnv() });
+  openBrains.push(brain);
+  return brain;
 }
 
 function parseFlags(args: string[]): { positional: string[]; flags: Map<string, string> } {
@@ -356,5 +360,14 @@ function renderEvent(event: EngineEvent): Omit<EventRow, 'seq'> | undefined {
 
 main().catch((error) => {
   console.error(error instanceof Error ? error.message : error);
+  // A failed command must still close its store: otherwise the write-ahead log is
+  // left beside the database and the next reader sees a store mid-flight.
+  for (const brain of openBrains) {
+    try {
+      brain.close();
+    } catch {
+      // nothing useful to say about a store that would not close
+    }
+  }
   process.exit(1);
 });
