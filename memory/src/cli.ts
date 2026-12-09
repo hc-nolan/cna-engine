@@ -1,0 +1,360 @@
+#!/usr/bin/env node
+/**
+ * Engram's command line: the same brain the HTTP API serves, for a human at a
+ * shell or an agent with a `bash` tool.
+ *
+ *   engram init <player>
+ *   engram import-record <player> <games/live_1.json>     # a CNA game into L2 + L1
+ *   engram recall <player> "how far can armour run from a depot" [--entities k1,k2]
+ *   engram note <player> "<text>" --session <id> [--slot s] [--entities k1,k2]
+ *   engram reflect <player> --session <id> [--outcome draw]
+ *   engram search <player> "convoy benghazi"
+ *   engram graph <player> | stats <player> | sessions <player>
+ *   engram serve
+ */
+
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { Brain } from './brain.ts';
+import { embedderFromEnv, llmFromEnv } from './server.ts';
+import type { EventRow } from './transcripts.ts';
+
+const ROOT = process.env.ENGRAM_ROOT ?? resolve('players');
+
+function usage(message?: string): never {
+  if (message) console.error(`error: ${message}`);
+  console.error(
+    [
+      'engram <command> [options]',
+      '',
+      '  init <player>                        create a brain and print its stats',
+      '  import-record <player> <record.json> load a CNA game record into the brain',
+      '  recall <player> <query>              recall pointers for a situation',
+      '  note <player> <text> --session <id>  keep something',
+      '  reflect <player> --session <id>      ask whether anything reusable happened',
+      '  search <player> <query>              full-text search the transcripts',
+      '  read <player> <session> <from> <to>   read a verbatim window',
+      '  sessions <player> | graph <player> | stats <player>',
+      '  serve                                run the HTTP API + inspector',
+      '',
+      'Environment: ENGRAM_ROOT, ENGRAM_EMBED=none|hash|openai, ENGRAM_EMBED_URL,',
+      '             ENGRAM_EMBED_MODEL, ENGRAM_EMBED_DIM, ENGRAM_LLM_URL, ENGRAM_LLM_MODEL',
+    ].join('\n'),
+  );
+  process.exit(2);
+}
+
+function open(player: string): Brain {
+  return Brain.open({ root: ROOT, player, embedder: embedderFromEnv(), llm: llmFromEnv() });
+}
+
+function parseFlags(args: string[]): { positional: string[]; flags: Map<string, string> } {
+  const positional: string[] = [];
+  const map = new Map<string, string>();
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index];
+    if (arg.startsWith('--')) {
+      const key = arg.slice(2);
+      const next = args[index + 1];
+      if (next && !next.startsWith('--')) {
+        map.set(key, next);
+        index += 1;
+      } else {
+        map.set(key, 'true');
+      }
+    } else {
+      positional.push(arg);
+    }
+  }
+  return { positional, flags: map };
+}
+
+function list(value: string | undefined): string[] {
+  return value ? value.split(',').map((item) => item.trim()).filter(Boolean) : [];
+}
+
+async function main(): Promise<void> {
+  const [command, ...rest] = process.argv.slice(2);
+  const { positional, flags } = parseFlags(rest);
+
+  switch (command) {
+    case 'serve': {
+      const { createEngramServer } = await import('./server.ts');
+      const port = Number(process.env.ENGRAM_PORT ?? 4319);
+      const host = process.env.ENGRAM_HOST ?? '127.0.0.1';
+      createEngramServer().listen(port, host, () => console.log(`engram listening on http://${host}:${port}`));
+      return;
+    }
+    case 'init': {
+      const player = positional[0] ?? usage('init needs a player name');
+      const brain = open(player);
+      console.log(JSON.stringify(brain.stats(), null, 2));
+      brain.close();
+      return;
+    }
+    case 'import-record': {
+      const player = positional[0];
+      const file = positional[1];
+      if (!player || !file) usage('import-record needs <player> <record.json>');
+      const brain = open(player);
+      const result = importRecord(brain, readFileSync(file, 'utf8'));
+      console.log(JSON.stringify(result, null, 2));
+      brain.close();
+      return;
+    }
+    case 'recall': {
+      const player = positional[0];
+      const query = positional.slice(1).join(' ');
+      if (!player) usage('recall needs <player> <query>');
+      const brain = open(player);
+      const recall = await brain.recall({
+        query,
+        entities: list(flags.get('entities')),
+        session: flags.get('session'),
+        limit: Number(flags.get('limit') ?? 6),
+      });
+      console.log(recall.block || '(nothing recalled)');
+      if (flags.get('json') === 'true') console.log(JSON.stringify(recall.pointers, null, 2));
+      brain.close();
+      return;
+    }
+    case 'note': {
+      const player = positional[0];
+      const text = positional.slice(1).join(' ');
+      const session = flags.get('session');
+      if (!player || !text || !session) usage('note needs <player> <text> --session <id>');
+      const brain = open(player);
+      const note = await brain.note({
+        sessionId: session,
+        text,
+        entities: list(flags.get('entities')),
+        slot: flags.get('slot'),
+      });
+      console.log(JSON.stringify(note, null, 2));
+      brain.close();
+      return;
+    }
+    case 'reflect': {
+      const player = positional[0];
+      const session = flags.get('session');
+      if (!player || !session) usage('reflect needs <player> --session <id>');
+      const brain = open(player);
+      const reflection = await brain.reflect({ sessionId: session, outcome: flags.get('outcome') });
+      console.log(JSON.stringify(reflection, null, 2));
+      brain.close();
+      return;
+    }
+    case 'search': {
+      const player = positional[0];
+      const query = positional.slice(1).join(' ');
+      if (!player || !query) usage('search needs <player> <query>');
+      const brain = open(player);
+      const hits = brain.transcripts.search(query, { limit: Number(flags.get('limit') ?? 8) });
+      for (const hit of hits) console.log(`${hit.session}#${hit.seq} [${hit.kind}] ${hit.snippet}`);
+      if (hits.length === 0) console.log('(no matches)');
+      brain.close();
+      return;
+    }
+    case 'read': {
+      const [player, session, from, to] = positional;
+      if (!player || !session) usage('read needs <player> <session> <from> <to>');
+      const brain = open(player);
+      for (const event of brain.transcripts.read(session, Number(from ?? 0), Number(to ?? 20))) {
+        console.log(`#${event.seq} [${event.kind}${event.turn ? ` t${event.turn}` : ''}${event.side ? ` ${event.side}` : ''}] ${event.text}`);
+      }
+      brain.close();
+      return;
+    }
+    case 'sessions': {
+      const player = positional[0] ?? usage('sessions needs a player');
+      const brain = open(player);
+      for (const session of brain.transcripts.sessions()) {
+        console.log(`${session.id} · ${session.scenario ?? '?'} · turns ${session.turns ?? '?'} · ${session.outcome ?? 'unfinished'}`);
+      }
+      brain.close();
+      return;
+    }
+    case 'graph': {
+      const player = positional[0] ?? usage('graph needs a player');
+      const brain = open(player);
+      console.log(JSON.stringify(brain.graph(Number(flags.get('limit') ?? 200)), null, flags.get('compact') === 'true' ? 0 : 2));
+      brain.close();
+      return;
+    }
+    case 'stats': {
+      const player = positional[0] ?? usage('stats needs a player');
+      const brain = open(player);
+      console.log(JSON.stringify(brain.stats(), null, 2));
+      brain.close();
+      return;
+    }
+    default:
+      usage(command ? `unknown command ${command}` : undefined);
+  }
+}
+
+/**
+ * Turn a CNA game record into events and a session. The record already carries
+ * decisions, refusals and the engine's event log, which is exactly the L2 shape:
+ * one row per thing that happened, with the decision as its reference.
+ */
+export function importRecord(brain: Brain, text: string): { session: string; events: number } {
+  const record = JSON.parse(text) as {
+    seed?: number;
+    scenario?: string;
+    turns?: number;
+    winner?: string | null;
+    decisions?: Decision[];
+    events?: EngineEvent[];
+  };
+  const sessionId = `${(record.scenario ?? 'game').toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${record.seed ?? 0}`;
+  brain.startSession({ id: sessionId, scenario: record.scenario, seed: record.seed });
+
+  const rows: EventRow[] = [];
+  let seq = 0;
+  const push = (row: Omit<EventRow, 'seq'>) => rows.push({ seq: seq++, ...row });
+
+  for (const decision of record.decisions ?? []) {
+    const side = decision.side ?? '?';
+    const turn = decision.turn ?? null;
+    for (const rejected of decision.rejected ?? []) {
+      push({
+        kind: 'refusal',
+        turn,
+        side,
+        text: `${side} tried ${describeAction(rejected.action)} and the rules refused it: ${rejected.error}`,
+        ref: rejected.code ?? null,
+      });
+    }
+    if (decision.ended_turn) {
+      push({ kind: 'turn', turn, side, text: `${side} ended the turn${decision.implicit ? ' (forced by the engine)' : ''}` });
+    }
+  }
+  for (const event of record.events ?? []) {
+    const rendered = renderEvent(event);
+    if (rendered) push(rendered);
+  }
+
+  const written = brain.appendEvents(sessionId, rows);
+
+  // One episode per game-turn: the graph's unit of "what happened", pointing at
+  // the events above. Without this the brain would be text-search only.
+  const turns = new Map<number, EventRow[]>();
+  for (const row of rows) {
+    if (typeof row.turn !== 'number') continue;
+    const bucket = turns.get(row.turn) ?? [];
+    bucket.push(row);
+    turns.set(row.turn, bucket);
+  }
+  for (const [turn, bucket] of [...turns.entries()].sort((a, b) => a[0] - b[0])) {
+    const interesting = bucket.filter((row) => /refusal|eliminat|victory|convoy|evaporation/.test(row.kind));
+    const text = [...interesting, ...bucket]
+      .slice(0, 6)
+      .map((row) => row.text)
+      .join(' · ');
+    brain.store.write(
+      `MATCH (s:Session {id: $session})
+       MERGE (ep:Episode {id: $id})
+         ON CREATE SET ep.session = $session, ep.kind = 'turn', ep.at = datetime($at),
+                       ep.text = $text, ep.seq = $seq
+       MERGE (s)-[:HAS_EPISODE]->(ep)`,
+      {
+        session: sessionId,
+        id: `${sessionId}/t${turn}`,
+        at: turnDate(turn),
+        text: `Game-Turn ${turn}: ${text}`.slice(0, 600),
+        seq: bucket[0].seq,
+      },
+    );
+  }
+
+  brain.endSession(sessionId, { outcome: record.winner ?? 'draw', turns: record.turns });
+  return { session: sessionId, events: written };
+}
+
+/** Game-Turn 1 of the imported scenarios is September 1940; a turn is a week. */
+function turnDate(turn: number): string {
+  const start = Date.UTC(1940, 8, 1);
+  return new Date(start + Math.max(0, turn - 1) * 7 * 86_400_000).toISOString();
+}
+
+interface Decision {
+  side?: string;
+  turn?: number;
+  ended_turn?: boolean;
+  implicit?: boolean;
+  rejected?: { action?: unknown; error?: string; code?: string }[];
+}
+
+interface EngineEvent {
+  type: string;
+  turn?: number;
+  side?: string;
+  [key: string]: unknown;
+}
+
+function describeAction(action: unknown): string {
+  if (!action || typeof action !== 'object') return 'an action';
+  const record = action as Record<string, unknown>;
+  const type = String(record.type ?? '?');
+  const unit = record.unit ?? record.attacker ?? record.squadron;
+  const path = Array.isArray(record.path) ? record.path : undefined;
+  const target = record.target;
+  const hex = (value: unknown) =>
+    value && typeof value === 'object' ? `${(value as { q?: number }).q},${(value as { r?: number }).r}` : '?';
+  if (type === 'move' && path) return `move unit ${unit} ${path.map(hex).join('→')}`;
+  if (type === 'attack') return `attack unit ${target} with unit ${unit}`;
+  if (type === 'airRecon') return `recon ${hex(target)} with squadron ${unit}`;
+  if (type === 'bomb') return `bomb ${hex(target)} with squadron ${unit}`;
+  return type;
+}
+
+function renderEvent(event: EngineEvent): Omit<EventRow, 'seq'> | undefined {
+  const turn = typeof event.turn === 'number' ? event.turn : null;
+  const side = typeof event.side === 'string' ? event.side : null;
+  const hex = (value: unknown) =>
+    value && typeof value === 'object' ? `${(value as { q?: number }).q},${(value as { r?: number }).r}` : '?';
+  const text = (() => {
+    switch (event.type) {
+      case 'convoy':
+        return `Axis convoy delivered ${event.tons} tons`;
+      case 'evaporation':
+        return `${event.subject} lost ${event.amount} fuel to evaporation (${event.rate_percent}%)`;
+      case 'pasta':
+        return `${event.name}: ${event.note}`;
+      case 'supply':
+        return `${event.name} is ${event.status}`;
+      case 'move':
+        return `unit ${event.unit} moved ${hex(event.from)}→${hex(event.to)} (${event.mp_spent} mp, ${event.fuel_spent} fuel)`;
+      case 'attack':
+        return `unit ${event.attacker} attacked ${event.defender} at ${event.odds_numerator}:${event.odds_denominator} → ${event.result} (losses ${event.attacker_losses}/${event.defender_losses})`;
+      case 'retreat':
+        return `unit ${event.unit} retreated ${hex(event.from)}→${hex(event.to)}`;
+      case 'elimination':
+        return `${event.name} was destroyed`;
+      case 'airRecon':
+        return `recon of ${hex(event.target)} revealed ${(event.revealed as unknown[] | undefined)?.length ?? 0} units`;
+      case 'bomb':
+        return `bombing of ${hex(event.target)} cost ${event.supply_hit} supply${event.intercepted ? ', intercepted' : ''}`;
+      case 'airCombat':
+        return `air combat: ${event.attacker} vs ${event.defender} (losses ${event.attacker_losses}/${event.defender_losses})`;
+      case 'reinforcement':
+        return `${event.name} arrived at ${hex(event.hex)}`;
+      case 'illegalAction':
+        return `illegal action refused: ${event.error}`;
+      case 'victory':
+        return `${event.side} won`;
+      case 'gameOver':
+        return 'the game ended';
+      default:
+        return undefined;
+    }
+  })();
+  if (!text) return undefined;
+  return { kind: event.type, turn, side, text };
+}
+
+main().catch((error) => {
+  console.error(error instanceof Error ? error.message : error);
+  process.exit(1);
+});

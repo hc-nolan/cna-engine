@@ -18,3 +18,7 @@ web/.vite
 agents.json
 /.playwright-mcp/
 /games/
+
+# engram
+memory/node_modules/
+players/

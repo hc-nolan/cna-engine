@@ -1,0 +1,569 @@
+/**
+ * A brain: one player's L0/L1 graph over their own L2 transcripts.
+ *
+ * Three hooks, and nothing else in the hot path:
+ *   `recall` — before a prompt: what do I already know that bears on this?
+ *   `note`   — during: this is worth keeping.
+ *   `reflect`— after: did anything reusable happen, and what should I write?
+ *
+ * The brain never decides *for* the agent. It returns pointers with citations
+ * into the transcript, so the agent (or a reader) can always resolve a claim to
+ * the events it came from.
+ */
+
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Embedder } from './embed.ts';
+import type { Llm } from './llm.ts';
+import { RECALL_BY_ENTITY, SUPERSEDE, WRITE_DOCTRINES, WRITE_EPISODE, WRITE_FACTS, WRITE_PROCEDURES } from './schema.ts';
+import { Store } from './store.ts';
+import { Transcripts, type EventRow } from './transcripts.ts';
+
+export interface BrainOptions {
+  /** Directory holding one subdirectory per player. */
+  root: string;
+  player: string;
+  embedder?: Embedder;
+  llm?: Llm;
+}
+
+export interface Pointer {
+  kind: 'procedure' | 'doctrine' | 'fact' | 'transcript';
+  text: string;
+  /** Where this came from: `<session>#<seq>`. Resolves through the transcript store. */
+  citation: string;
+  score: number;
+  id?: string;
+  steps?: string[];
+  caveats?: string[];
+}
+
+export interface Recall {
+  pointers: Pointer[];
+  /** The block a harness prepends to a prompt. Empty when nothing was found. */
+  block: string;
+  /** Rough token cost of `block`, so a caller can prove there is no overhead. */
+  approxTokens: number;
+}
+
+export interface Reflection {
+  reusable: boolean;
+  why: string;
+  written: { procedures: number; doctrines: number; facts: number };
+  episode: string;
+}
+
+const RRF_K = 60;
+const MAX_BLOCK_CHARS = 1600;
+
+export class Brain {
+  readonly player: string;
+  readonly store: Store;
+  readonly transcripts: Transcripts;
+  #embedder?: Embedder;
+  #llm?: Llm;
+
+  private constructor(player: string, store: Store, transcripts: Transcripts, embedder?: Embedder, llm?: Llm) {
+    this.player = player;
+    this.store = store;
+    this.transcripts = transcripts;
+    this.#embedder = embedder;
+    this.#llm = llm;
+  }
+
+  static open(options: BrainOptions): Brain {
+    const dir = join(options.root, options.player);
+    mkdirSync(dir, { recursive: true });
+    const store = Store.open(join(dir, 'graph.rl'), { embeddingDim: options.embedder?.dim });
+    const transcripts = Transcripts.open(join(dir, 'transcripts.sqlite'));
+    return new Brain(options.player, store, transcripts, options.embedder, options.llm);
+  }
+
+  // ---- sessions ---------------------------------------------------------
+
+  startSession(input: { id?: string; scenario?: string; seed?: number; at?: string }): string {
+    const at = input.at ?? new Date().toISOString();
+    const id = input.id ?? `${slug(input.scenario ?? 'session')}-${at.replace(/[:.]/g, '').slice(0, 15)}`;
+    this.transcripts.openSession({ id, scenario: input.scenario, seed: input.seed, startedAt: at });
+    this.store.write(
+      `MERGE (p:Player {id: $player})
+         ON CREATE SET p.name = $player
+       WITH p
+       MERGE (s:Session {id: $id})
+         ON CREATE SET s.scenario = $scenario, s.seed = $seed, s.startedAt = datetime($at)
+       MERGE (p)-[:PLAYED]->(s)`,
+      { player: this.player, id, scenario: input.scenario ?? null, seed: input.seed ?? null, at },
+    );
+    return id;
+  }
+
+  endSession(sessionId: string, input: { outcome?: string; turns?: number; at?: string } = {}): void {
+    const at = input.at ?? new Date().toISOString();
+    this.transcripts.openSession({ id: sessionId, endedAt: at, outcome: input.outcome, turns: input.turns });
+    this.store.write(
+      `MATCH (s:Session {id: $id})
+       SET s.endedAt = datetime($at), s.outcome = coalesce($outcome, s.outcome), s.turns = coalesce($turns, s.turns)`,
+      { id: sessionId, at, outcome: input.outcome ?? null, turns: input.turns ?? null },
+    );
+  }
+
+  /**
+   * Append history. Events are the L2 record; every derived node points at an
+   * episode, which points at a seq range here.
+   */
+  appendEvents(sessionId: string, events: EventRow[]): number {
+    return this.transcripts.append(sessionId, events);
+  }
+
+  // ---- recall -----------------------------------------------------------
+
+  /**
+   * What do I already know about this? Entity-anchored traversal, full-text
+   * search over the transcript, and (with an embedder) vector search over
+   * derived knowledge, fused by reciprocal rank.
+   */
+  async recall(input: {
+    query?: string;
+    entities?: string[];
+    session?: string;
+    limit?: number;
+    /** Which arm to serve: the whole brain, transcripts only, or graph only. */
+    mode?: 'both' | 'transcript' | 'graph';
+  }): Promise<Recall> {
+    const limit = input.limit ?? 6;
+    const mode = input.mode ?? 'both';
+    const useGraph = mode !== 'transcript';
+    const useTranscript = mode !== 'graph';
+    const ranked = new Map<string, Pointer>();
+
+    const bump = (pointer: Pointer, rank: number) => {
+      const key = `${pointer.kind}:${pointer.id ?? pointer.citation}:${pointer.text.slice(0, 40)}`;
+      const previous = ranked.get(key);
+      const gain = 1 / (RRF_K + rank);
+      if (previous) previous.score += gain;
+      else ranked.set(key, { ...pointer, score: gain });
+    };
+
+    // 1. entities the caller named (or that the situation mentions)
+    const entityKeys = this.entityKeys(input.entities ?? []);
+    if (useGraph && entityKeys.length > 0) {
+      const rows = this.store.all<{
+        kind: string;
+        text: string;
+        id: string;
+        steps: string[] | null;
+        caveats: string[] | null;
+        episode: string | null;
+        session: string | null;
+        seq: number | null;
+      }>(RECALL_BY_ENTITY, { keys: entityKeys, limit: limit * 2 });
+      rows.forEach((row, index) => {
+        if (!row.text) return;
+        bump(
+          {
+            kind: normalizeKind(row.kind),
+            text: row.text,
+            citation: cite(row.session, row.seq),
+            score: 0,
+            id: row.id,
+            steps: row.steps ?? undefined,
+            caveats: row.caveats ?? undefined,
+          },
+          index,
+        );
+      });
+    }
+
+    // 2. full text over the transcript
+    if (useTranscript && input.query && input.query.trim().length > 2) {
+      const found = this.transcripts.search(input.query, { limit: limit * 2, session: input.session });
+      found.forEach((row, index) => {
+        bump(
+          {
+            kind: 'transcript',
+            text: row.snippet || row.text,
+            citation: `${row.session}#${row.seq}`,
+            score: 0,
+          },
+          index,
+        );
+      });
+    }
+
+    // 3. vectors over derived knowledge, when an embedder is configured
+    if (useGraph && this.#embedder && input.query && input.query.trim().length > 2) {
+      try {
+        const [vector] = await this.#embedder.embed([input.query]);
+        const rows = [
+          ...this.store.all<VectorRow>(
+            `MATCH (f:Fact)
+             SEARCH f IN (VECTOR INDEX fact_embedding FOR $vector WHERE f.closedAt IS NULL LIMIT $k) SCORE AS score
+             OPTIONAL MATCH (f)-[:FROM]->(ep:Episode)
+             RETURN 'Fact' AS kind, f.text AS text, f.id AS id,
+                    coalesce(f.steps, []) AS steps, coalesce(f.caveats, []) AS caveats,
+                    ep.session AS session, ep.seq AS seq`,
+            { vector, k: limit * 2 },
+          ),
+          ...this.store.all<VectorRow>(
+            `MATCH (p:Procedure)
+             SEARCH p IN (VECTOR INDEX procedure_embedding FOR $vector WHERE p.closedAt IS NULL LIMIT $k) SCORE AS score
+             OPTIONAL MATCH (p)-[:FROM]->(ep:Episode)
+             RETURN 'Procedure' AS kind, p.title AS text, p.id AS id,
+                    coalesce(p.steps, []) AS steps, coalesce(p.caveats, []) AS caveats,
+                    ep.session AS session, ep.seq AS seq`,
+            { vector, k: limit * 2 },
+          ),
+        ];
+        rows.forEach((row, index) => {
+          if (!row.text) return;
+          bump(
+            {
+              kind: normalizeKind(row.kind),
+              text: row.text,
+              citation: row.session ? cite(row.session, row.seq) : (row.id ?? ''),
+              score: 0,
+              id: row.id,
+              steps: row.steps ?? undefined,
+              caveats: row.caveats ?? undefined,
+            },
+            index,
+          );
+        });
+      } catch {
+        // Vector recall is an optimisation, never a requirement: a missing index
+        // or a broken embedder must not break a recall that FTS can serve.
+      }
+    }
+
+    const pointers = [...ranked.values()].sort((a, b) => b.score - a.score).slice(0, limit);
+    const block = renderBlock(pointers);
+    return { pointers, block, approxTokens: Math.ceil(block.length / 4) };
+  }
+
+  // ---- note -------------------------------------------------------------
+
+  /**
+   * Keep this. Writes an episode plus a fact; when the fact fills a `slot`, the
+   * previous occupant is closed and linked rather than overwritten.
+   */
+  async note(input: {
+    sessionId: string;
+    text: string;
+    entities?: string[];
+    slot?: string;
+    kind?: string;
+    at?: string;
+  }): Promise<{ id: string; episodeId: string; superseded?: string }> {
+    const at = input.at ?? new Date().toISOString();
+    const seq = this.nextSeq(input.sessionId);
+    const episodeId = `${input.sessionId}/note/${seq}`;
+    // The id identifies this write; the slot is what a successor closes. Reusing
+    // the slot as the id made a correction overwrite its predecessor.
+    const id = `fact/${input.sessionId}/${seq}`;
+    const embedding = this.#embedder ? (await this.#embedder.embed([input.text]))[0] : undefined;
+
+    this.appendEvents(input.sessionId, [
+      { seq, kind: input.kind ?? 'note', text: input.text, at, ref: id },
+    ]);
+    this.store.write(WRITE_EPISODE, {
+      episode: { id: episodeId, session: input.sessionId, kind: 'note', at, text: input.text, seq },
+      mentions: (input.entities ?? []).map((key) => ({ key, name: key, kind: 'entity' })),
+    });
+    this.store.write(WRITE_FACTS, {
+      episodeId,
+      at,
+      dim: this.#embedder?.dim ?? null,
+      facts: [
+        {
+          id,
+          text: input.text,
+          slot: input.slot ?? null,
+          validFrom: at,
+          about: input.entities ?? [],
+          embedding: embedding ?? null,
+        },
+      ],
+    });
+    const superseded = this.store.one<{ replaced: string }>(SUPERSEDE, {
+      slots: [{ id, slot: input.slot ?? null }],
+    })?.replaced;
+    return { id, episodeId, superseded };
+  }
+
+  // ---- reflect ----------------------------------------------------------
+
+  /**
+   * Did anything reusable happen? Gated: a cheap model is asked, and only a yes
+   * produces nodes. Procedures are the prize; facts are the cheap tier.
+   */
+  async reflect(input: { sessionId: string; outcome?: string; at?: string; maxChars?: number }): Promise<Reflection> {
+    const at = input.at ?? new Date().toISOString();
+    const seq = this.nextSeq(input.sessionId);
+    const episodeId = `${input.sessionId}/reflect/${seq}`;
+
+    if (!this.#llm) {
+      return { reusable: false, why: 'no model configured', written: { procedures: 0, doctrines: 0, facts: 0 }, episode: episodeId };
+    }
+
+    const digest = this.digest(input.sessionId, input.maxChars ?? 8000);
+    const extraction = await this.#llm.json<Extraction>(
+      EXTRACT_SYSTEM,
+      `SESSION: ${input.sessionId}\nOUTCOME: ${input.outcome ?? 'unknown'}\n\nTRANSCRIPT\n${digest}`,
+    );
+
+    if (!extraction.reusable) {
+      return {
+        reusable: false,
+        why: extraction.why ?? 'nothing reusable',
+        written: { procedures: 0, doctrines: 0, facts: 0 },
+        episode: episodeId,
+      };
+    }
+
+    const procedures = (extraction.procedures ?? []).slice(0, 6);
+    const doctrines = (extraction.doctrines ?? []).slice(0, 6);
+    const facts = (extraction.facts ?? []).slice(0, 8);
+    const texts = [...procedures.map((p) => `${p.title}. ${p.steps.join(' ')}`), ...doctrines.map((d) => d.text), ...facts.map((f) => f.text)];
+    const vectors = this.#embedder && texts.length > 0 ? await this.#embedder.embed(texts) : [];
+
+    this.appendEvents(input.sessionId, [
+      { seq, kind: 'reflection', text: `reflected: ${extraction.why ?? ''}`, at, ref: episodeId },
+    ]);
+    this.store.write(WRITE_EPISODE, {
+      episode: { id: episodeId, session: input.sessionId, kind: 'reflection', at, text: extraction.why ?? '', seq },
+      mentions: this.entityKeys([...procedures, ...doctrines, ...facts].flatMap((x) => x.about ?? [])).map((key) => ({
+        key,
+        name: key,
+        kind: 'entity',
+      })),
+    });
+
+    let offset = 0;
+    this.store.write(WRITE_PROCEDURES, {
+      episodeId,
+      at,
+      dim: this.#embedder?.dim ?? null,
+      procedures: procedures.map((p) => ({
+        id: `proc/${input.sessionId}/${seq}/${slug(p.title).slice(0, 24)}`,
+        title: p.title,
+        steps: p.steps,
+        caveats: p.caveats ?? [],
+        about: p.about ?? [],
+        embedding: vectors[offset++] ?? null,
+      })),
+    });
+    this.store.write(WRITE_DOCTRINES, {
+      episodeId,
+      at,
+      doctrines: doctrines.map((d) => ({ id: `doc/${input.sessionId}/${seq}/${slug(d.text).slice(0, 24)}`, text: d.text })),
+    });
+    this.store.write(WRITE_FACTS, {
+      episodeId,
+      at,
+      dim: this.#embedder?.dim ?? null,
+      facts: facts.map((f) => ({
+        id: `fact/${input.sessionId}/${seq}/${slug(f.text).slice(0, 24)}`,
+        text: f.text,
+        slot: f.slot ?? null,
+        validFrom: f.validFrom ?? at,
+        about: f.about ?? [],
+        embedding: vectors[offset++] ?? null,
+      })),
+    });
+    for (const fact of facts) {
+      if (fact.slot) {
+        this.store.write(SUPERSEDE, { slots: [{ id: `fact/${input.sessionId}/${seq}/${slug(fact.text).slice(0, 24)}`, slot: fact.slot }] });
+      }
+    }
+
+    return {
+      reusable: true,
+      why: extraction.why ?? '',
+      written: { procedures: procedures.length, doctrines: doctrines.length, facts: facts.length },
+      episode: episodeId,
+    };
+  }
+
+  // ---- reading ----------------------------------------------------------
+
+  /** Nodes and edges for the inspector. */
+  graph(limit = 400): { nodes: GraphNode[]; edges: GraphEdge[] } {
+    const nodes = this.store.all<{ id: string; label: string; text: string }>(
+      `MATCH (n)
+       WHERE n:Session OR n:Episode OR n:Entity OR n:Fact OR n:Procedure OR n:Doctrine
+       RETURN coalesce(n.id, n.key, n.text) AS id, labels(n)[0] AS label,
+              coalesce(n.title, n.text, n.name, n.id) AS text
+       LIMIT $limit`,
+      { limit },
+    );
+    const edges = this.store.all<{ source: string; target: string; type: string }>(
+      `MATCH (a)-[r]->(b)
+       WHERE (a:Session OR a:Episode OR a:Entity OR a:Fact OR a:Procedure OR a:Doctrine)
+         AND (b:Session OR b:Episode OR b:Entity OR b:Fact OR b:Procedure OR b:Doctrine)
+       RETURN coalesce(a.id, a.key, a.text) AS source,
+              coalesce(b.id, b.key) AS target, type(r) AS type
+       LIMIT $limit`,
+      { limit: limit * 3 },
+    );
+    return { nodes, edges };
+  }
+
+  /**
+   * A node's provenance: the verbatim events behind it. This is the whole point
+   * of `(:FROM)->(:Episode)` — a claim in the graph is never unattributable.
+   */
+  sourceEvents(id: string, window = 2): { id: string; label: string; text: string; events: EventRow[] } | undefined {
+    const node = this.store.one<{ id: string; label: string; text: string; session: string | null; seq: number | null }>(
+      `MATCH (n) WHERE coalesce(n.id, n.key) = $id
+       OPTIONAL MATCH (n)-[:FROM]->(ep:Episode)
+       RETURN coalesce(n.id, n.key) AS id, labels(n)[0] AS label,
+              coalesce(n.title, n.text, n.name) AS text,
+              coalesce(ep.session, n.session) AS session,
+              coalesce(ep.seq, n.seq) AS seq
+       LIMIT 1`,
+      { id },
+    );
+    if (!node) return undefined;
+    const events =
+      node.session && node.seq !== null
+        ? this.transcripts.read(node.session, Math.max(0, node.seq - window), node.seq + window)
+        : [];
+    return { id: node.id, label: node.label, text: node.text ?? '', events };
+  }
+
+  stats() {
+    return { player: this.player, ...this.store.stats(), events: this.transcripts.count() };
+  }
+
+  close(): void {
+    this.store.close();
+    this.transcripts.close();
+  }
+
+  // ---- internals --------------------------------------------------------
+
+  /** Entity keys the caller passed, normalised (`7th-armoured` -> `unit/cw/7th-armoured` is the caller's job). */
+  private entityKeys(entities: string[]): string[] {
+    const keys = new Set<string>();
+    for (const entity of entities) {
+      const key = entity.trim().toLowerCase();
+      if (key.length > 0) keys.add(key);
+    }
+    return [...keys];
+  }
+
+  private nextSeq(sessionId: string): number {
+    const row = this.transcripts
+      .read(sessionId, Number.MAX_SAFE_INTEGER - 1, Number.MAX_SAFE_INTEGER)
+      .pop();
+    const last = this.store.one<{ n: number }>(
+      'MATCH (ep:Episode {session: $session}) RETURN coalesce(max(ep.seq), -1) AS n',
+      { session: sessionId },
+    )?.n;
+    const events = row ? row.seq + 1 : 0;
+    return Math.max(events, (last ?? -1) + 1);
+  }
+
+  private digest(sessionId: string, maxChars: number): string {
+    const rows = this.transcripts.read(sessionId, 0, Number.MAX_SAFE_INTEGER);
+    const lines: string[] = [];
+    let used = 0;
+    // Prefer the moments that teach something: refusals, losses, notes, results.
+    const interesting = rows.filter((row) => /refus|illegal|note|eliminat|reflection/i.test(row.kind));
+    const rest = rows.filter((row) => !interesting.includes(row));
+    for (const row of [...interesting, ...rest]) {
+      const line = `#${row.seq} [${row.kind}${row.turn ? ` t${row.turn}` : ''}${row.side ? ` ${row.side}` : ''}] ${row.text}`;
+      if (used + line.length > maxChars) break;
+      lines.push(line);
+      used += line.length + 1;
+    }
+    return lines.join('\n');
+  }
+}
+
+interface VectorRow {
+  kind: string;
+  text: string | null;
+  id: string;
+  steps: string[] | null;
+  caveats: string[] | null;
+  session: string | null;
+  seq: number | null;
+}
+
+interface Extraction {
+  reusable: boolean;
+  why?: string;
+  procedures?: { title: string; steps: string[]; caveats?: string[]; about?: string[] }[];
+  doctrines?: { text: string; about?: string[] }[];
+  facts?: { text: string; slot?: string; about?: string[]; validFrom?: string }[];
+}
+
+const EXTRACT_SYSTEM = `You keep an agent's long-term memory. You are shown a session's event log and asked whether anything in it is worth keeping for a future session.
+
+Be strict. Most sessions teach nothing reusable; say so. The valuable thing is almost never a measurement — it is the *method* by which a measurement was obtained, including its caveats, so a later session can adapt it instead of rediscovering it.
+
+Reply with JSON only:
+{
+  "reusable": boolean,
+  "why": "one sentence",
+  "procedures": [{"title": "...", "steps": ["..."], "caveats": ["..."], "about": ["entity/key"]}],
+  "doctrines": [{"text": "a durable heuristic", "about": ["entity/key"]}],
+  "facts": [{"text": "a stable fact", "slot": "optional/slot/key", "about": ["entity/key"]}]
+}
+
+Entity keys look like "unit/cw/7th-armoured", "hex/C4023", "concept/supply-range". Never invent measurements that the log does not show.`;
+
+function normalizeKind(label: string): Pointer['kind'] {
+  const lower = (label ?? '').toLowerCase();
+  if (lower === 'procedure') return 'procedure';
+  if (lower === 'doctrine') return 'doctrine';
+  return 'fact';
+}
+
+function cite(session: string | null, seq: number | null): string {
+  if (!session) return '';
+  return seq === null || seq === undefined ? session : `${session}#${seq}`;
+}
+
+function renderBlock(pointers: Pointer[]): string {
+  if (pointers.length === 0) return '';
+  const lines: string[] = ['[MEMORY]'];
+  let used = 0;
+  for (const pointer of pointers) {
+    const label = pointer.kind === 'transcript' ? 'log' : pointer.kind;
+    const detail =
+      pointer.kind === 'procedure' && pointer.steps?.length
+        ? `${pointer.text} -> ${pointer.steps.join('; ')}${pointer.caveats?.length ? ` (caveats: ${pointer.caveats.join('; ')})` : ''}`
+        : pointer.text;
+    const line = `- ${label}: ${collapse(detail)}${pointer.citation ? ` (${pointer.citation})` : ''}`;
+    if (used + line.length > MAX_BLOCK_CHARS) break;
+    lines.push(line);
+    used += line.length + 1;
+  }
+  return lines.length > 1 ? lines.join('\n') : '';
+}
+
+function collapse(text: string): string {
+  return text.replace(/\s+/g, ' ').trim().slice(0, 260);
+}
+
+function slug(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 60);
+}
+
+export interface GraphNode {
+  id: string;
+  label: string;
+  text: string;
+}
+
+export interface GraphEdge {
+  source: string;
+  target: string;
+  type: string;
+}

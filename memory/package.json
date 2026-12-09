@@ -1,0 +1,22 @@
+{
+  "name": "engram",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Engram: a second brain for agents - an L1 graph over an immutable transcript log",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test test/",
+    "serve": "node src/server.ts",
+    "cli": "node src/cli.ts"
+  },
+  "dependencies": {
+    "@relate/relate": "^1.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.7.0"
+  }
+}
