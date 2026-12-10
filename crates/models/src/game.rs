@@ -254,8 +254,27 @@ pub async fn run_streaming_with_memory(
                 ..Submission::at(&state, side, None, seq, sink.events.len())
             };
 
-            let plan = match agent.act_with_context(&obs, feedback.as_ref(), None).await {
-                Ok(p) => p,
+            // A gateway can answer 200 with an empty plan: a reasoning model that
+            // ran out of budget, or one that decided nothing was worth doing. That
+            // is a lost turn, not a decision, so ask once more before recording it
+            // - over 111 turns a flaky gateway otherwise fills the record with
+            // endTurns and the game measures nothing.
+            let mut attempt = agent.act_with_context(&obs, feedback.as_ref(), None).await;
+            if let Ok(plan) = &attempt {
+                if plan.is_empty() {
+                    attempt = agent
+                        .act_with_context(&obs, feedback.as_ref(), Some(EMPTY_PLAN_NUDGE))
+                        .await;
+                }
+            }
+            let plan = match attempt {
+                Ok(p) if !p.is_empty() => p,
+                Ok(_) => {
+                    eprintln!("[{}] empty plan twice; ending the turn", agent.name());
+                    sink.decision(at.decision(Vec::new(), Vec::new(), Vec::new(), true, Some("empty plan".to_string())));
+                    seq += 1;
+                    break;
+                }
                 Err(e) => {
                     eprintln!("[{}] model error: {e}", agent.name());
                     sink.decision(at.decision(
@@ -381,6 +400,11 @@ fn summarise(decisions: &[Decision], winner: Option<Side>, turns: u32) -> String
     let by_type: Vec<(String, u32)> = kinds.into_iter().collect();
     outcome_summary(winner, turns, decisions.len(), accepted, &refused, &by_type)
 }
+
+/// Appended to the prompt when a model answered with an empty plan.
+const EMPTY_PLAN_NUDGE: &str = "Your previous reply was an empty JSON array and the turn was not taken. \
+Return 3 to 8 actions as a JSON array, ending with {\"type\":\"endTurn\"}. Use the move menu rather than \
+inventing paths.";
 
 /// The five staff roles in play order.
 pub const ROLES: [Role; 5] = [
