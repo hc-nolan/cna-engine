@@ -183,12 +183,23 @@ pub fn parse_action(content: &str) -> Result<Action, ModelError> {
 }
 
 /// Parse a model's turn plan — a JSON array of actions — tolerating a single
-/// action object, markdown fences, and surrounding prose.
+/// action object, markdown fences, surrounding prose, and the field spellings a
+/// model reaches for when it has not read the schema closely (`action` instead of
+/// `type`, `to` instead of a one-step `path`, `{"actions": [...]}`).
+///
+/// A refusal should mean the engine rejected a legal-looking order, not that the
+/// harness could not read the envelope: those are different failures and only one
+/// of them is worth measuring.
 pub fn parse_plan(content: &str) -> Result<Vec<Action>, ModelError> {
     let trimmed = content.trim();
-    // 1. Direct array.
+    // 1. Direct array, then the same array with alias fields rewritten.
     if let Ok(actions) = serde_json::from_str::<Vec<Action>>(trimmed) {
         if !actions.is_empty() {
+            return Ok(actions);
+        }
+    }
+    if let Ok(value) = serde_json::from_str::<serde_json::Value>(trimmed) {
+        if let Some(actions) = actions_from_value(&value) {
             return Ok(actions);
         }
     }
@@ -204,6 +215,11 @@ pub fn parse_plan(content: &str) -> Result<Vec<Action>, ModelError> {
                     return Ok(actions);
                 }
             }
+            if let Ok(value) = serde_json::from_str::<serde_json::Value>(&content[start..=end]) {
+                if let Some(actions) = actions_from_value(&value) {
+                    return Ok(actions);
+                }
+            }
         }
     }
     // 4. First `{...}` embedded in noise → single action.
@@ -211,6 +227,11 @@ pub fn parse_plan(content: &str) -> Result<Vec<Action>, ModelError> {
         if end > start {
             if let Ok(action) = serde_json::from_str::<Action>(&content[start..=end]) {
                 return Ok(vec![action]);
+            }
+            if let Ok(value) = serde_json::from_str::<serde_json::Value>(&content[start..=end]) {
+                if let Some(actions) = actions_from_value(&value) {
+                    return Ok(actions);
+                }
             }
         }
     }
@@ -222,6 +243,140 @@ pub fn parse_plan(content: &str) -> Result<Vec<Action>, ModelError> {
     }
     let snippet: String = content.chars().take(120).collect();
     Err(ModelError::Parse(format!("no valid action plan in: {snippet}…")))
+}
+
+
+/// Read a plan out of a JSON value, rewriting the near-miss spellings a model
+/// uses before deserialising. Returns None when nothing in the value is an
+/// action, so the caller can keep trying the other shapes.
+fn actions_from_value(value: &serde_json::Value) -> Option<Vec<Action>> {
+    let list: Vec<serde_json::Value> = match value {
+        serde_json::Value::Array(items) => items.clone(),
+        // `{"actions": [...]}`, `{"plan": [...]}`, `{"orders": [...]}`
+        serde_json::Value::Object(map) => {
+            let nested = ["actions", "plan", "orders", "moves"]
+                .iter()
+                .find_map(|k| map.get(*k).and_then(|v| v.as_array()).cloned());
+            match nested {
+                Some(items) => items.clone(),
+                None => vec![value.clone()],
+            }
+        }
+        _ => return None,
+    };
+    let actions: Vec<Action> = list
+        .iter()
+        .map(normalize_action)
+        .filter_map(|v| serde_json::from_value::<Action>(v).ok())
+        .collect();
+    if actions.is_empty() {
+        None
+    } else {
+        Some(actions)
+    }
+}
+
+/// One action object, with `action`/`kind`/`name` accepted for `type`, a
+/// one-step `to` accepted for `path`, and "q,r" strings accepted for hexes.
+fn normalize_action(value: &serde_json::Value) -> serde_json::Value {
+    let serde_json::Value::Object(map) = value else {
+        return value.clone();
+    };
+    let mut out = map.clone();
+
+    if !out.contains_key("type") {
+        for key in ["action", "kind", "name", "command"] {
+            if let Some(serde_json::Value::String(kind)) = map.get(key) {
+                out.insert("type".to_string(), serde_json::Value::String(kind.clone()));
+                break;
+            }
+        }
+    }
+    if let Some(serde_json::Value::String(kind)) = out.get("type") {
+        if let Some(canonical) = canonical_kind(kind) {
+            out.insert("type".to_string(), serde_json::Value::String(canonical));
+        }
+    }
+
+    // `unit` may arrive as `unitId` / `unit_id` / `id`.
+    if !out.contains_key("unit") {
+        for key in ["unitId", "unit_id", "id"] {
+            if let Some(v) = map.get(key) {
+                out.insert("unit".to_string(), v.clone());
+                break;
+            }
+        }
+    }
+
+    // A move may name only its destination.
+    if !out.contains_key("path") {
+        if let Some(destination) = map.get("to").or_else(|| map.get("target")).or_else(|| map.get("destination")) {
+            out.insert("path".to_string(), serde_json::Value::Array(vec![hex_value(destination)]));
+        }
+    } else if let Some(serde_json::Value::Array(path)) = map.get("path") {
+        let rewritten: Vec<serde_json::Value> = path.iter().map(hex_value).collect();
+        out.insert("path".to_string(), serde_json::Value::Array(rewritten));
+    }
+    // An attack names its victim as `target`; a recon/bomb names a hex there.
+    if !out.contains_key("target") {
+        if let Some(v) = map.get("victim").or_else(|| map.get("defender")) {
+            out.insert("target".to_string(), v.clone());
+        }
+    }
+    let kind = out.get("type").and_then(|t| t.as_str()).map(str::to_string);
+    if kind.as_deref() == Some("airRecon") && !out.contains_key("squadron") {
+        if let Some(v) = map.get("unit") {
+            out.insert("squadron".to_string(), v.clone());
+        }
+    }
+    // A recon or a bombing run names a hex, so the same "q,r" tolerance applies.
+    if matches!(kind.as_deref(), Some("airRecon") | Some("bomb")) {
+        if let Some(target) = map.get("target").cloned() {
+            out.insert("target".to_string(), hex_value(&target));
+        }
+    }
+    serde_json::Value::Object(out)
+}
+
+fn canonical_kind(kind: &str) -> Option<String> {
+    let squashed: String = kind
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric())
+        .collect::<String>()
+        .to_ascii_lowercase();
+    let canonical = match squashed.as_str() {
+        "move" | "march" | "advance" | "movetounit" | "relocate" => "move",
+        "attack" | "assault" | "engage" => "attack",
+        "airrecon" | "recon" | "reconnaissance" | "airreconn" => "airRecon",
+        "bomb" | "bombing" | "airbomb" | "bombard" => "bomb",
+        "pass" | "hold" | "skip" => "pass",
+        "endturn" | "end" | "done" | "finishturn" => "endTurn",
+        _ => return None,
+    };
+    Some(canonical.to_string())
+}
+
+/// A hex as an object, or as `"q,r"` / `[q, r]`.
+fn hex_value(value: &serde_json::Value) -> serde_json::Value {
+    match value {
+        serde_json::Value::String(text) => {
+            let parts: Vec<i16> = text
+                .split(|c: char| c == ',' || c == ' ' || c == ';')
+                .filter_map(|p| p.trim().parse::<i16>().ok())
+                .collect();
+            if parts.len() == 2 {
+                return serde_json::json!({"q": parts[0], "r": parts[1]});
+            }
+            value.clone()
+        }
+        serde_json::Value::Array(parts) if parts.len() == 2 => {
+            match (parts[0].as_i64(), parts[1].as_i64()) {
+                (Some(q), Some(r)) => serde_json::json!({"q": q, "r": r}),
+                _ => value.clone(),
+            }
+        }
+        _ => value.clone(),
+    }
 }
 
 fn xml_parameters_to_json(content: &str) -> Option<serde_json::Value> {
