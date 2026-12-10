@@ -122,9 +122,22 @@ pub struct Observation {
 /// One legal move: the path to submit and what it will cost.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct MoveOption {
+    /// Where the unit ends up. Send `{"type":"move","unit":N,"to":<hex>}` and the
+    /// engine plots the route.
+    pub to: Hex,
+    /// The route, kept for validation and tests but not sent: a menu that offers
+    /// both a destination and a step list gets its step list copied, and a step
+    /// list computed against a stale board is the top refusal at every scale.
+    #[serde(skip_serializing)]
     pub path: Vec<Hex>,
     pub cp: u32,
     pub fuel: u32,
+    /// The objective this move gets closer to, and by how many hexes. A list of
+    /// reachable hexes is a puzzle; a list of reachable hexes with a reason is a
+    /// decision the model can make.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub toward: Option<String>,
+    pub gain: i32,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -393,13 +406,30 @@ impl GameState {
         let mut best: std::collections::HashMap<Hex, (u32, Vec<Hex>)> = std::collections::HashMap::new();
         let mut queue = std::collections::VecDeque::from([(start, 0u32, vec![start])]);
         best.insert(start, (0, vec![start]));
+        // A plan is a batch: by the time the third order is applied, the hex the
+        // menu offered may be occupied by the first. Stopping as close as possible
+        // to the named hex keeps the intent ("go there") and turns a refusal into a
+        // partial move, which is what a staff officer would do.
+        let mut closest: Option<(i32, u32, Vec<Hex>)> = None;
         while let Some((hex, cp, path)) = queue.pop_front() {
-            if hex == destination {
+            if hex == destination && !self.occupied_by_any(hex) {
                 return Some(path);
+            }
+            if hex != start {
+                let distance = hex.distance(destination);
+                let better = match &closest {
+                    None => true,
+                    Some((best_distance, best_cp, _)) => {
+                        (distance, cp) < (*best_distance, *best_cp)
+                    }
+                };
+                if better {
+                    closest = Some((distance, cp, path.clone()));
+                }
             }
             for next in hex.neighbors() {
                 let Some(cell) = self.map.get(next) else { continue };
-                if !cell.terrain.passable() || (next != destination && self.occupied_by_any(next)) {
+                if !cell.terrain.passable() || self.occupied_by_any(next) {
                     continue;
                 }
                 let total = cp + cell.terrain.move_cost(mobile) as u32;
@@ -415,7 +445,7 @@ impl GameState {
                 }
             }
         }
-        None
+        closest.map(|(_, _, path)| path)
     }
 
     /// One glyph per theatre cell: `~` sea, `.` open desert, `^` rough going, `#`
@@ -538,7 +568,17 @@ impl GameState {
             .collect()
     }
 
-    /// Up to six affordable destinations, each with the path that reaches it.
+    /// The destinations this unit can reach this week, freshly computed. Used for
+    /// refusal feedback, which must not quote a menu the plan has already moved on
+    /// from.
+    pub fn move_options(&self, unit: UnitId) -> Vec<MoveOption> {
+        match self.units.get(&unit) {
+            Some(u) if !u.eliminated() => self.move_menu(u),
+            _ => Vec::new(),
+        }
+    }
+
+    /// Up to twelve affordable destinations, each with the path that reaches it.
     /// Costs are the engine's own: a path offered here passes `validate_move`.
     fn move_menu(&self, unit: &Unit) -> Vec<MoveOption> {
         let Some(start) = unit.hex else {
@@ -578,23 +618,45 @@ impl GameState {
                 queue.push_back((next, total, next_path));
             }
         }
+        // What the unit is trying to reach: the nearest objective its side does not
+        // hold. Movement is scored by progress toward it, so the menu is a set of
+        // choices with a purpose rather than an alphabetical list of hexes.
+        let target = self
+            .map
+            .objectives
+            .iter()
+            .filter(|&&hex| {
+                self.units
+                    .values()
+                    .find(|u| !u.eliminated() && u.hex == Some(hex))
+                    .map(|u| u.side != unit.side)
+                    .unwrap_or(true)
+            })
+            .map(|&hex| (hex, start.distance(hex)))
+            .min_by_key(|&(_, distance)| distance);
         let mut options: Vec<MoveOption> = best
             .into_iter()
             .filter(|(hex, (cp, _))| {
                 *hex != start && (!mobile || (*cp + 4) / 5 <= unit.fuel as u32)
             })
-            .map(|(_, (cp, path))| MoveOption {
+            .map(|(hex, (cp, path))| MoveOption {
+                to: hex,
                 path,
                 cp,
                 fuel: (cp + 4) / 5,
+                toward: target.and_then(|(goal, _)| self.map.get(goal).and_then(|cell| cell.name.clone())),
+                gain: target
+                    .map(|(goal, from)| from - hex.distance(goal))
+                    .unwrap_or(0),
             })
             .collect();
-        // Ties broken by the path itself, not by HashMap iteration order: the
-        // observation is hashed into every record, so two identical games must
-        // produce byte-identical menus. (This is determinism bug #3 in this repo.)
+        // Progress first, then cheapness. Ties broken by the path itself, not by
+        // HashMap iteration order: the observation is hashed into every record, so
+        // two identical games must produce byte-identical menus. (Determinism bug #3.)
         options.sort_by(|a, b| {
-            a.cp
-                .cmp(&b.cp)
+            b.gain
+                .cmp(&a.gain)
+                .then_with(|| a.cp.cmp(&b.cp))
                 .then_with(|| a.path.len().cmp(&b.path.len()))
                 .then_with(|| {
                     a.path
@@ -604,7 +666,9 @@ impl GameState {
                         .cmp(&b.path.iter().map(|h| (h.q, h.r)).collect::<Vec<_>>())
                 })
         });
-        options.truncate(6);
+        // A dozen, not six: six was an arbitrary cap that hid most of the map from a
+        // model that could not see the map anyway.
+        options.truncate(12);
         options
     }
 

@@ -124,7 +124,7 @@ WHAT YOUR UNITS ARE
 - `water` is a separate stock; a vehicle with no water cannot move either. Italian units also draw water for pasta.
 - `ammo` is needed to attack; `missions` are air sorties.
 - `organization` and `morale` shift the assault columns: close assault favours the bigger formation and the better morale, and a 2:1 raw-strength edge is +2 columns.
-- Assault can leave units `contact: true` (engaged): engaged units cannot move, only attack.
+- Assault can leave units `contact: true` (engaged): an engaged unit cannot move, only attack. Do not order it to move - it will be refused, and the refusal is not a hint that a different hex would work.
 - A unit attacks once per week. Combat is not free - a 1:1 assault on a dug-in defender is how a division disappears.
 
 HOW TO ACTUALLY PLAY IT
@@ -132,10 +132,10 @@ HOW TO ACTUALLY PLAY IT
 - Do not outrun supply: a unit far from a stocked port is a unit that cannot move next week.
 - Recon before you commit; you only see enemy units your own units or aircraft have found.
 - Every move should serve a goal - take an objective, close on an enemy, or shorten your supply line. A unit that shuffles between the same two hexes week after week is a unit you are wasting.
-- The observation carries `moves`: for each of your units, up to six legal moves with the exact `path` to submit, its `cp` cost and the `fuel` it will burn. Copying one of those paths is always legal; your own arithmetic is what gets refused.
+- The observation carries `moves`: for each of your units, up to twelve destinations it can reach this week, each with `to` (the hex it ends on), `cp` and `fuel` cost, and `toward`/`gain` (the objective it closes on, and by how many hexes). Send `{"type":"move","unit":N,"to":<hex>}` and the engine plots the route; if the hex is taken by the time your order is applied, the unit stops as close to it as it can get this week. A hex that is not on the menu is usually sea, mountain or out of reach - that is what gets refused.
 
 ACTION VARIANTS (hexes are {"q":int,"r":int} axial coordinates)
-- {"type":"move","unit":<unitId>,"path":[<hex>,...]}   path[0] must equal the unit's current hex; each step adjacent, passable, unoccupied.
+- {"type":"move","unit":<unitId>,"to":<hex>}   the destination decides; the engine finds the route.
 - {"type":"attack","attacker":<unitId>,"target":<unitId>,"airSupport":[<airUnitId>,...]}  attacker adjacent (artillery 1-2 hexes); target visible.
 - {"type":"airRecon","squadron":<airUnitId>,"target":<hex>}  reveals enemy units in and around the hex.
 - {"type":"bomb","squadron":<airUnitId>,"target":<hex>}  bombs a depot (disrupts supply) or pins enemies; enemy air within 15 hexes may scramble.

@@ -7,7 +7,7 @@ use crate::memory::{outcome_summary, outcome_text, MemorySession};
 use crate::record::{obs_hash, stable_hash, Decision, GameRecord, Participant, RejectedAction};
 use crate::record::RECORD_VERSION;
 use crate::{Agent, ModelError};
-use cna_engine::{Action, ActionError, Event, GameState, Observation, Phase, Role, Side, UnitId};
+use cna_engine::{Action, ActionError, ActionErrorKind, Event, GameState, Observation, Phase, Role, Side, UnitId};
 use std::sync::Arc;
 
 /// Max plan submissions per side per turn (a plan is a batch of actions).
@@ -26,6 +26,28 @@ pub struct GameStats {
     /// Moves the engine plotted itself, because the destination was not one of the
     /// six offered but was reachable this week.
     pub paths_computed: u32,
+}
+
+/// "This unit can reach: (31,80), (30,79), ..." — the answer a refused move needs.
+///
+/// Computed from the live state, not the observation: a plan moves several units in
+/// sequence, so the menu the model was given can be stale by the time one order in
+/// it is refused.
+fn reachable_hint(state: &GameState, unit: UnitId) -> Option<String> {
+    let mut destinations: Vec<String> = state
+        .move_options(unit)
+        .iter()
+        .take(12)
+        .map(|option| format!("({},{})", option.to.q, option.to.r))
+        .collect();
+    if destinations.is_empty() {
+        return None;
+    }
+    destinations.dedup();
+    Some(format!(
+        "Reachable destinations for unit {unit} this week: {}. Send one of those as \"to\".",
+        destinations.join(", ")
+    ))
 }
 
 /// Honour the destination, not the step list.
@@ -48,22 +70,28 @@ fn resolve_move(
     let Some(destination) = path.last().copied() else {
         return action.clone();
     };
-    if let Some(entry) = obs.moves.iter().find(|entry| entry.unit == *unit) {
-        if let Some(option) = entry.options.iter().find(|option| option.path.last() == Some(&destination)) {
-            if &option.path != path {
-                *menu_snaps += 1;
-                return Action::Move { unit: *unit, path: option.path.clone() };
+    // Always plot from the live board. A plan is a batch: the first move can put a
+    // unit where the third one was heading, and a menu path computed before the
+    // batch starts then fails with "path must start at the unit's current hex" -
+    // an error about arithmetic that hides an error about the plan.
+    if let Some(route) = state.path_to(*unit, destination) {
+        if &route != path {
+            match obs
+                .moves
+                .iter()
+                .find(|entry| entry.unit == *unit)
+                .and_then(|entry| entry.options.iter().find(|option| option.path.last() == Some(&destination)))
+            {
+                Some(_) => *menu_snaps += 1,
+                None => *paths_computed += 1,
             }
-            return action.clone();
+            return Action::Move { unit: *unit, path: route };
         }
+        return action.clone();
     }
-    match state.path_to(*unit, destination) {
-        Some(route) if &route != path => {
-            *paths_computed += 1;
-            Action::Move { unit: *unit, path: route }
-        }
-        _ => action.clone(),
-    }
+    // The unit cannot move at all this week (engaged, dry, no movement). Leave the
+    // order as written so the engine answers with the real reason.
+    action.clone()
 }
 
 /// Everything a finished game leaves behind: the scoreboard, the transcript, the
@@ -378,9 +406,39 @@ pub async fn run_streaming_with_memory(
             }
 
             plans += 1;
+            // Remember the refused action before the decision consumes the list: the
+            // next prompt explains what this unit could have reached instead.
+            let refused_action = rejected.last().map(|row| row.action.clone());
             sink.decision(at.decision(plan, accepted, rejected, ended, None));
             seq += 1;
-            feedback = first_error;
+            // A refusal code is a diagnosis without a prescription. When a move is
+            // refused, say which hexes this unit could have reached instead: the
+            // model cannot read the map, and "ImpassableHex" tells it nothing about
+            // where to go next.
+            feedback = first_error.clone().map(|error| match &refused_action {
+                Some(action) => match (action, error.code) {
+                    (Action::Move { unit, .. }, code)
+                        if matches!(
+                            code,
+                            ActionErrorKind::ImpassableHex
+                                | ActionErrorKind::PathDiscontinuous
+                                | ActionErrorKind::NotAdjacent
+                                | ActionErrorKind::InvalidTarget
+                                | ActionErrorKind::UnknownHex
+                        ) =>
+                    {
+                        match reachable_hint(&state, *unit) {
+                            Some(hint) => ActionError {
+                                code: error.code,
+                                message: format!("{} {hint}", error.message),
+                            },
+                            None => error,
+                        }
+                    }
+                    _ => error,
+                },
+                None => error,
+            });
             if ended || !acted || state.is_over() {
                 break;
             }

@@ -112,6 +112,28 @@ impl GameState {
         let start = unit
             .hex
             .ok_or_else(|| ActionError::new(ActionErrorKind::EliminatedUnit, "unit is eliminated"))?;
+        // Why this unit cannot move comes before what is wrong with its path. A model
+        // that orders an engaged unit to march is told "your path is broken", tries a
+        // different path, and is refused again - the useful answer is that an engaged
+        // unit can only attack.
+        if unit.contact {
+            return Err(ActionError::new(
+                ActionErrorKind::Engaged,
+                "unit is engaged and can only attack",
+            ));
+        }
+        if unit.movement == 0 {
+            return Err(ActionError::new(
+                ActionErrorKind::NotEnoughMovement,
+                "unit has no movement points this stage",
+            ));
+        }
+        if unit.kind.is_mobile() && unit.water == 0 {
+            return Err(ActionError::new(
+                ActionErrorKind::OutOfWater,
+                "a vehicle with no water cannot move",
+            ));
+        }
         if path[0] != start {
             return Err(ActionError::new(
                 ActionErrorKind::PathDiscontinuous,
