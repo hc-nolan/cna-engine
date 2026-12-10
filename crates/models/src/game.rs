@@ -335,15 +335,21 @@ pub async fn run_streaming_with_memory(
             // - over 111 turns a flaky gateway otherwise fills the record with
             // endTurns and the game measures nothing.
             let mut attempt = agent.act_with_context(&obs, feedback.as_ref(), None).await;
-            if let Ok(plan) = &attempt {
-                if plan.is_empty() {
-                    // An empty array under load is the gateway shedding work, not
-                    // the model declining: back off before asking again.
-                    tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
-                    attempt = agent
-                        .act_with_context(&obs, feedback.as_ref(), Some(EMPTY_PLAN_NUDGE))
-                        .await;
-                }
+            let retry = match &attempt {
+                // An empty array under load is the gateway shedding work, not the
+                // model declining: back off before asking again.
+                Ok(plan) if plan.is_empty() => Some(EMPTY_PLAN_NUDGE),
+                // Malformed JSON is the same kind of accident - a note with a raw
+                // newline in it, a truncated array - and the same cure: ask once
+                // more, saying what was wrong, instead of losing the turn.
+                Err(e) if e.is_parse_error() => Some(MALFORMED_PLAN_NUDGE),
+                _ => None,
+            };
+            if let Some(nudge) = retry {
+                tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
+                attempt = agent
+                    .act_with_context(&obs, feedback.as_ref(), Some(nudge))
+                    .await;
             }
             let plan = match attempt {
                 Ok(p) if !p.is_empty() => p,
@@ -515,6 +521,11 @@ fn summarise(decisions: &[Decision], winner: Option<Side>, turns: u32) -> String
     let by_type: Vec<(String, u32)> = kinds.into_iter().collect();
     outcome_summary(winner, turns, decisions.len(), accepted, &refused, &by_type)
 }
+
+/// Appended when the reply could not be parsed as a plan at all.
+const MALFORMED_PLAN_NUDGE: &str = "Your previous reply was not valid JSON and the turn was not taken. \
+Return only a JSON array of action objects, ending with {\"type\":\"endTurn\"}. Keep every `note` \
+on one line with no unescaped quotes or newlines.";
 
 /// Appended to the prompt when a model answered with an empty plan.
 const EMPTY_PLAN_NUDGE: &str = "Your previous reply was an empty JSON array and the turn was not taken. \

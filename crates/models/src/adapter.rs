@@ -67,6 +67,14 @@ pub enum ModelError {
     Parse(String),
 }
 
+impl ModelError {
+    /// A reply we could not read is worth asking for again; an HTTP failure is not
+    /// (the gateway already answered, badly).
+    pub fn is_parse_error(&self) -> bool {
+        matches!(self, ModelError::Parse(_))
+    }
+}
+
 #[async_trait]
 pub trait Agent: Send + Sync {
     fn name(&self) -> &str;
