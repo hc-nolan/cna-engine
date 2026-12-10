@@ -26,6 +26,7 @@ fn recall_request_body_matches_the_api() {
         entities: &entities,
         limit: 6,
         mode: RecallMode::Both,
+        session: None,
     };
     let body = serde_json::to_value(&request).expect("serialize recall body");
 
@@ -250,7 +251,7 @@ async fn mode_off_never_calls_the_service() {
     let obs = state.observation(Side::Allied);
 
     let recall = client
-        .recall(&RecallQuery::from_observation(&obs), 6)
+        .recall(&RecallQuery::from_observation(&obs), 6, None)
         .await
         .expect("off must not attempt a call");
     assert!(recall.block.is_empty());
@@ -280,7 +281,7 @@ async fn off_session_records_and_closes_without_a_call() {
 async fn off_agent_plans_without_memory() {
     let client = Arc::new(MemoryClient::new(UNREACHABLE, "off-player", RecallMode::Off));
     let inner: Arc<dyn Agent> = Arc::new(cna_models::mock::MockAgent::new("mock-a".to_string()));
-    let agent = MemoryAgent::new(inner, client);
+    let agent = MemoryAgent::new(inner, client, "off-session");
     let state = GameState::new(default_scenario(), 3);
     let obs = state.observation(Side::Allied);
 
@@ -343,6 +344,7 @@ async fn live_session_round_trip() {
                 entities: Vec::new(),
             },
             6,
+            Some(&session),
         )
         .await
         .expect("recall");
