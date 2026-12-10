@@ -43,10 +43,13 @@ for model in $MODELS; do
       [ "$arm" = "none" ] && arm_flag="off"
       # Seat names carry the model, the prefix carries the arm: the player id is
       # "<arm>-<model>-<side>", unique per arm and never doubled.
-      ENGRAM_LLM_MODEL="$model" ./scripts/agents-deepseek.sh "$slug-allied" "$slug-axis" >/dev/null
+      # A config per model: a shared agents.json is rewritten under any other
+      # run's feet, and a bench that reloads it mid-game changes opponent.
+      config="$OUT_ROOT/$slug/agents.json"
+      AGENTS_OUT="$config" ENGRAM_LLM_MODEL="$model" ./scripts/agents-deepseek.sh "$slug-allied" "$slug-axis" >/dev/null
       started=$(date +%s)
       ./target/release/cna-bench --games 1 --seed "$seed" --compass --turns "$TURNS" \
-        --config agents.json --memory "$ENGRAM_URL" --memory-arm "$arm_flag" \
+        --config "$config" --memory "$ENGRAM_URL" --memory-arm "$arm_flag" \
         --player-prefix "$prefix" --out "$out" >> "$out/bench.log" 2>&1 || true
       took=$(( $(date +%s) - started ))
       echo "$(date +%H:%M) $model $arm seed $seed ${took}s"

@@ -13,6 +13,7 @@ pub struct OpenAiAgent {
     temperature: f32,
     json_mode: bool,
     max_tokens: Option<u32>,
+    reasoning_effort: Option<String>,
     headers: std::collections::HashMap<String, String>,
     client: reqwest::Client,
 }
@@ -35,6 +36,11 @@ impl OpenAiAgent {
             temperature: config.temperature,
             json_mode: config.json_mode.unwrap_or(true),
             max_tokens: config.max_tokens,
+            reasoning_effort: config.reasoning_effort.clone().or_else(|| {
+                std::env::var("CNA_REASONING_EFFORT")
+                    .ok()
+                    .filter(|v| !v.trim().is_empty())
+            }),
             headers: config.headers.clone(),
             // A hung socket is worse than a failed call: the run looks alive and
             // produces nothing. Fail the call and let the engine skip the turn.
@@ -78,6 +84,12 @@ impl Agent for OpenAiAgent {
         });
         if let Some(limit) = self.max_tokens {
             body["max_tokens"] = json!(limit);
+        }
+        // A reasoning model asked to answer with a small JSON array will still
+        // spend hundreds of tokens thinking about it. `minimal` is the lowest the
+        // gateway honours, and measured, it turns 500 reasoning tokens into 6.
+        if let Some(effort) = &self.reasoning_effort {
+            body["reasoning_effort"] = json!(effort);
         }
         if self.json_mode {
             body["response_format"] = json!({"type": "json_object"});

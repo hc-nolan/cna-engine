@@ -19,18 +19,21 @@ if [ ! -f "$KEY_FILE" ]; then
 fi
 
 KEY="$(cat "$KEY_FILE")"
+OUT="${AGENTS_OUT:-agents.json}"
 umask 077
-cat > agents.json <<JSON
+cat > "$OUT" <<JSON
 [
   { "provider": "OpenAiCompatible", "name": "$ALLIED_NAME", "model": "$MODEL",
     "base_url": "$BASE_URL", "api_key": "$KEY", "temperature": 0.0, "json_mode": false, "max_tokens": 4000,
+    "reasoning_effort": "${CNA_REASONING_EFFORT:-minimal}",
     "headers": { "x-opencode-session": "cna-bench-allied" } },
   { "provider": "OpenAiCompatible", "name": "$AXIS_NAME", "model": "$MODEL",
     "base_url": "$BASE_URL", "api_key": "$KEY", "temperature": 0.0, "json_mode": false, "max_tokens": 4000,
+    "reasoning_effort": "${CNA_REASONING_EFFORT:-minimal}",
     "headers": { "x-opencode-session": "cna-bench-axis" } }
 ]
 JSON
 # max_tokens, not a cap on the answer: this model spends most of its budget on
 # reasoning tokens, and without room the plan comes back empty with
 # finish_reason=length. 4000 leaves space for both.
-echo "wrote agents.json: $ALLIED_NAME vs $AXIS_NAME on $MODEL"
+echo "wrote $OUT: $ALLIED_NAME vs $AXIS_NAME on $MODEL"

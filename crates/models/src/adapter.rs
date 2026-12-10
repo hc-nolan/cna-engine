@@ -29,6 +29,12 @@ pub struct AgentConfig {
     /// the parser tolerates prose, so this can be turned off per agent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub json_mode: Option<bool>,
+    /// How much thinking a reasoning model is allowed to do before answering.
+    /// `minimal` (or `none`) turns a 500-token deliberation into a 20-token one:
+    /// the plan is a small JSON array, and the model does not need to reason its
+    /// way to it. Defaults to `CNA_REASONING_EFFORT`, else `minimal`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reasoning_effort: Option<String>,
     /// Extra request headers, for gateways that route by session or vendor.
     #[serde(default, skip_serializing_if = "std::collections::HashMap::is_empty")]
     pub headers: std::collections::HashMap<String, String>,
@@ -45,6 +51,7 @@ impl AgentConfig {
             temperature: 0.0,
             max_tokens: None,
             json_mode: None,
+            reasoning_effort: None,
             headers: std::collections::HashMap::new(),
         }
     }
