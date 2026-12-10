@@ -108,6 +108,24 @@ Balbia with a reduced but real order of battle — faithful in *mechanics*, redu
 - **Legality rate** (secondary) — how often a model emits an action the rules reject.
 - Per-game telemetry — turns, winner, illegal-action counts, and the full event log.
 
+Two caveats, both earned by running it. Elo says little here: the scenario is unbalanced (the Axis
+starts winning and usually keeps it), so a 12-turn game can be lost by a better player. And the
+refusal count stopped being an interesting signal once the engine started offering a legal-move menu
+— refusals are now 3–6% of orders, and nearly all of them are one mistake (`InvalidTarget`, moving
+into an occupied hex).
+
+## A campaign, and what a model does with one
+
+`scripts/real-game.sh 111 7 campaign-` played the full 111-week campaign with memory on, and the
+record (`campaign-111.json`, 5,272 events) is the honest picture of a model playing CNA: **1,660
+orders, 671 of them moves, 666 end-turns, 9 attacks, 5 recon flights, 52 refusals (3%)**. Three
+attacks in a war that lasts two years, all in week 1. The Axis won because it starts ahead.
+
+`engram/scripts/chronicle.ts` turns a record into prose phase by phase — with each phase's numbers
+above the paragraph that narrates them, so a claim can be checked — and the result reads like what
+happened: a hundred weeks of careful shipping, and a front that never broke. The engine can tell a
+story; it just is not the story the rulebook is about.
+
 ## Repository layout
 
 ```
