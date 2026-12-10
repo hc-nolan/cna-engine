@@ -262,6 +262,9 @@ pub async fn run_streaming_with_memory(
             let mut attempt = agent.act_with_context(&obs, feedback.as_ref(), None).await;
             if let Ok(plan) = &attempt {
                 if plan.is_empty() {
+                    // An empty array under load is the gateway shedding work, not
+                    // the model declining: back off before asking again.
+                    tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
                     attempt = agent
                         .act_with_context(&obs, feedback.as_ref(), Some(EMPTY_PLAN_NUDGE))
                         .await;
