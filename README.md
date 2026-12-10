@@ -126,6 +126,32 @@ above the paragraph that narrates them, so a claim can be checked — and the re
 happened: a hundred weeks of careful shipping, and a front that never broke. The engine can tell a
 story; it just is not the story the rulebook is about.
 
+### What it took to stop the shuffling
+
+Four changes, each measured on 12-turn games against the same agents (glm-5.3-flash, two seeds per
+row). The first two fixed the harness; the last two fixed the play.
+
+| change | refusals/game | attacks | moves | direction reversals |
+|---|---|---|---|---|
+| briefing (campaign, victory, theatre map) | 18–22 | 3 / 2 | 171–175 | 71 |
+| move options: 12 destinations, not paths | 41–68 | 1–2 | ~180 | 79–84 |
+| resolve the route from the live board | 16–30 | 2 / 1 | ~190 | 98–106 |
+| **a standing plan per unit** | **2–27** | **2–7** | **109–148** | **29–67** |
+
+The middle rows are not a regression, they are a measurement moving: once a move could be executed,
+the refusals that remained were about the *plan* (a hex that had since been occupied) rather than
+about arithmetic (a hex in the sea). Refusals per game are now in single digits.
+
+What made the difference was not more map, or a cheaper model, or a longer prompt. It was giving the
+model somewhere to keep a decision: `{"type":"plan","unit":7,"goal":{…},"note":"7th Armoured:
+Sidi Barrani, then hold"}`, echoed every week, with the move menu aimed at it. The plans it writes
+are the ones the briefing asks for — "Arty: hold Halfaya Pass; fix supply", "Poles: hold Alexandria"
+— one to three goals per unit over twelve weeks, revised when the situation changes.
+
+This is also the argument for the memory layer next to it: a plan is memory with a destination, and
+the difference between a model that shuffles and a model that marches is whether last week's decision
+survives the week.
+
 ## Repository layout
 
 ```
