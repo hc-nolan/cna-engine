@@ -59,10 +59,11 @@ async fn run_game(
     axis: Arc<dyn Agent>,
     seed: u64,
     turns: Option<u32>,
+    scenario_id: Option<&str>,
     compass: bool,
     memory: Option<&MemoryOptions>,
 ) -> GameResult {
-    let mut scenario = if compass { compass_scenario() } else { default_scenario() };
+    let mut scenario = pick_scenario(scenario_id, compass);
     if let Some(t) = turns {
         scenario.turn_horizon = t;
     }
@@ -162,6 +163,9 @@ struct Args {
     turns: Option<u32>,
     teams: bool,
     compass: bool,
+    /// A scenario id from `Scenario::by_id`; `--compass` is the shorthand for
+    /// `--scenario compass-full`.
+    scenario: Option<String>,
     /// Print what the scenario hands each side and exit: how a scenario is
     /// balanced is a fact about the setup, not something to infer from who won.
     balance: bool,
@@ -181,6 +185,7 @@ fn parse_args() -> Args {
         turns: None,
         teams: false,
         compass: false,
+        scenario: None,
         balance: false,
         memory_url: None,
         memory_arm: None,
@@ -218,8 +223,17 @@ fn parse_args() -> Args {
             "--compass" => {
                 args.compass = true;
             }
+            "--scenario" => {
+                args.scenario = rest.next();
+            }
             "--balance" => {
                 args.balance = true;
+            }
+            "--list-scenarios" => {
+                for id in cna_engine::Scenario::ids() {
+                    println!("{id}");
+                }
+                std::process::exit(0);
             }
             "--memory" => {
                 args.memory_url = match rest.peek() {
@@ -258,6 +272,24 @@ fn load_agents(config: Option<PathBuf>) -> Vec<Arc<dyn Agent>> {
             Arc::from(build_agent(&AgentConfig::mock("mock-a"))),
             Arc::from(build_agent(&AgentConfig::mock("mock-b"))),
         ]
+    }
+}
+
+/// The scenario to play: an id from the registry, or the two historical shortcuts.
+fn pick_scenario(id: Option<&str>, compass: bool) -> cna_engine::Scenario {
+    if let Some(id) = id {
+        return cna_engine::Scenario::by_id(id).unwrap_or_else(|| {
+            eprintln!(
+                "unknown --scenario {id:?}; known: {}",
+                cna_engine::Scenario::ids().join(", ")
+            );
+            std::process::exit(2);
+        });
+    }
+    if compass {
+        compass_scenario()
+    } else {
+        default_scenario()
     }
 }
 
@@ -333,6 +365,18 @@ fn print_balance(scenario: cna_engine::Scenario, seed: u64) {
         allied_distance,
         held[1]
     );
+    // One machine-readable line, so a script can refuse to run a lopsided series.
+    println!(
+        "balance: id={id} allied_units={} allied_strength={} axis_units={} axis_strength={} objectives={} allied_holds={} axis_holds={} allied_task={}",
+        count[0],
+        strength[0],
+        count[1],
+        strength[1],
+        objectives.len(),
+        held[0],
+        held[1],
+        objectives.len() - held[0]
+    );
 }
 
 #[tokio::main]
@@ -347,7 +391,7 @@ async fn main() {
     });
 
     if args.balance {
-        let mut scenario = if args.compass { compass_scenario() } else { default_scenario() };
+        let mut scenario = pick_scenario(args.scenario.as_deref(), args.compass);
         if let Some(t) = args.turns {
             scenario.turn_horizon = t;
         }
@@ -374,6 +418,7 @@ async fn main() {
         return;
     }
 
+    let scenario_id = Arc::new(args.scenario.clone());
     let players = load_agents(args.config);
 
     if players.len() < 2 {
@@ -402,8 +447,9 @@ async fn main() {
             let an = players[ai].name().to_string();
             let bn = players[bi].name().to_string();
             let memory = memory.clone();
+            let scenario_id = scenario_id.clone();
             tokio::spawn(async move {
-                let r = run_game(allied, axis, s, args.turns, args.compass, memory.as_deref()).await;
+                let r = run_game(allied, axis, s, args.turns, scenario_id.as_deref(), args.compass, memory.as_deref()).await;
                 (s, an, bn, r)
             })
         })
