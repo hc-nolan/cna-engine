@@ -4,7 +4,7 @@
 
 use cna_engine::{compass_scenario, default_scenario, GameState, Side};
 use cna_models::{
-    build_agent, run_streaming_team, run_streaming_with_memory, session_id, Agent, AgentConfig,
+    build_agent, run_streaming_team, run_streaming_with_memory, run_session_id, Agent, AgentConfig,
     MemoryAgent, MemoryClient, MemorySession, Participant, RecallMode,
 };
 use std::path::PathBuf;
@@ -63,7 +63,11 @@ async fn run_game(
         scenario.turn_horizon = t;
     }
     let state = GameState::new(scenario, seed);
-    let session = session_id(&state.scenario_name, seed);
+    let started = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or(0);
+    let session = run_session_id(&state.scenario_name, seed, started);
     let allied_seat = Participant::named(allied.name());
     let axis_seat = Participant::named(axis.name());
 
@@ -75,8 +79,10 @@ async fn run_game(
             let (axis_client, axis_recorder) = options.seat(axis.name(), Side::Axis, &session);
             recorders.push(allied_recorder);
             recorders.push(axis_recorder);
-            let allied: Arc<dyn Agent> = Arc::new(MemoryAgent::new(allied, allied_client));
-            let axis: Arc<dyn Agent> = Arc::new(MemoryAgent::new(axis, axis_client));
+            let allied: Arc<dyn Agent> =
+                Arc::new(MemoryAgent::new(allied, allied_client, session.clone()));
+            let axis: Arc<dyn Agent> =
+                Arc::new(MemoryAgent::new(axis, axis_client, session.clone()));
             (allied, axis)
         }
         None => (allied, axis),
@@ -85,7 +91,10 @@ async fn run_game(
     let result =
         run_streaming_with_memory(state, allied, axis, &recorders, |_ev, _st| {}, |_d| {}).await;
     let stats = result.stats.clone();
-    let record = result.into_record(allied_seat, axis_seat);
+    let mut record = result.into_record(allied_seat, axis_seat);
+    // The record names its own session: a replay of the same seed gets a new id,
+    // so a demo or a probe cannot read the other game's week 19.
+    record.session = Some(session.clone());
     GameResult {
         winner: stats.winner,
         turns: stats.turns,
@@ -110,7 +119,7 @@ async fn run_team_game(
     let axis_seat = Participant::named(format!("{} (team)", team_b[0].name()));
     let result = run_streaming_team(state, team_a, team_b, |_ev, _st| {}, |_d| {}).await;
     let stats = result.stats.clone();
-    let record = result.into_record(allied_seat, axis_seat);
+    let mut record = result.into_record(allied_seat, axis_seat);
     GameResult {
         winner: stats.winner,
         turns: stats.turns,

@@ -52,6 +52,7 @@ impl RunResult {
             illegal_axis: self.stats.illegal_axis,
             decisions: self.decisions,
             events: self.events,
+            session: None,
             final_state_hash,
             memory: self.memory,
         }

@@ -158,6 +158,11 @@ pub struct RecallRequest<'a> {
     pub entities: &'a [String],
     pub limit: usize,
     pub mode: RecallMode,
+    /// Which game this question is about. Continuity means "what happened in
+    /// *this* game": a turn number alone collides with every earlier game's week
+    /// 19, so events are scoped while knowledge (facts, procedures) stays global.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub session: Option<&'a str>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -308,6 +313,7 @@ impl MemoryClient {
         &self,
         query: &RecallQuery,
         limit: usize,
+        session: Option<&str>,
     ) -> Result<RecallResponse, ModelError> {
         if !self.mode.enabled() {
             return Ok(RecallResponse::default());
@@ -317,6 +323,7 @@ impl MemoryClient {
             entities: &query.entities,
             limit,
             mode: self.mode,
+            session: session,
         };
         let response: RecallResponse = post_json(&self.http, &self.player_url("recall"), &body).await?;
         let mut tally = self.tally.lock();
@@ -473,6 +480,14 @@ fn render_entity_hex(hex: Hex) -> String {
 /// The session id the harness uses for a game: `<scenario-slug>--<seed>`.
 pub fn session_id(scenario: &str, seed: u64) -> String {
     format!("{}--{seed}", slug(scenario))
+}
+
+/// A session id that cannot collide with an earlier run of the same scenario and
+/// seed. Replaying seed 7 twice used to give both games the id
+/// `italian-campaign-full-map--7`, so "which player remembers this game" had two
+/// answers and a probe could read the other game's week 19.
+pub fn run_session_id(scenario: &str, seed: u64, started_ms: u128) -> String {
+    format!("{}-{:x}", session_id(scenario, seed), started_ms as u64 & 0xffffff)
 }
 
 fn slug(text: &str) -> String {
@@ -1123,11 +1138,16 @@ pub fn outcome_summary(
 pub struct MemoryAgent {
     inner: Arc<dyn Agent>,
     client: Arc<MemoryClient>,
+    session: String,
 }
 
 impl MemoryAgent {
-    pub fn new(inner: Arc<dyn Agent>, client: Arc<MemoryClient>) -> Self {
-        MemoryAgent { inner, client }
+    pub fn new(inner: Arc<dyn Agent>, client: Arc<MemoryClient>, session: impl Into<String>) -> Self {
+        MemoryAgent {
+            inner,
+            client,
+            session: session.into(),
+        }
     }
 }
 
@@ -1152,7 +1172,7 @@ impl Agent for MemoryAgent {
         _context: Option<&str>,
     ) -> Result<Vec<Action>, ModelError> {
         let query = RecallQuery::from_observation(obs);
-        let block = match self.client.recall(&query, RECALL_LIMIT).await {
+        let block = match self.client.recall(&query, RECALL_LIMIT, Some(&self.session)).await {
             Ok(recall) if !recall.block.trim().is_empty() => Some(recall.block),
             Ok(_) => None,
             Err(e) => {

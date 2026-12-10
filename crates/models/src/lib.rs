@@ -12,7 +12,7 @@ pub mod replay;
 pub use adapter::{build_agent, Agent, AgentConfig, ModelError, Provider, ACTION_SCHEMA_DOC};
 pub use game::{run_streaming, run_streaming_team, run_streaming_with_memory, GameStats, RunResult};
 pub use memory::{
-    outcome_text, render_event, session_id, MemoryAgent, MemoryClient, MemoryEvent,
+    outcome_text, render_event, run_session_id, session_id, MemoryAgent, MemoryClient, MemoryEvent,
     MemoryPointer, MemorySession, RecallMode, RecallQuery, RecallResponse, RECALL_LIMIT,
 };
 pub use replay::{replay, Frame, Replay, ReplayError};

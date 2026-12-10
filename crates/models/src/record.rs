@@ -117,6 +117,11 @@ pub struct GameRecord {
     pub illegal_axis: u32,
     pub decisions: Vec<Decision>,
     pub events: Vec<Event>,
+    /// The memory session this game was played under. Replaying a seed must not
+    /// collide with the earlier run, so the id carries a run stamp and the record
+    /// is where it is written down.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub session: Option<String>,
     /// Hash of the final state, so a replay can prove it landed in the same place.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub final_state_hash: Option<String>,
