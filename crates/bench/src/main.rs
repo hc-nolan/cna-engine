@@ -162,6 +162,9 @@ struct Args {
     turns: Option<u32>,
     teams: bool,
     compass: bool,
+    /// Print what the scenario hands each side and exit: how a scenario is
+    /// balanced is a fact about the setup, not something to infer from who won.
+    balance: bool,
     memory_url: Option<String>,
     memory_arm: Option<RecallMode>,
     player_prefix: String,
@@ -178,6 +181,7 @@ fn parse_args() -> Args {
         turns: None,
         teams: false,
         compass: false,
+        balance: false,
         memory_url: None,
         memory_arm: None,
         player_prefix: String::new(),
@@ -213,6 +217,9 @@ fn parse_args() -> Args {
             }
             "--compass" => {
                 args.compass = true;
+            }
+            "--balance" => {
+                args.balance = true;
             }
             "--memory" => {
                 args.memory_url = match rest.peek() {
@@ -254,6 +261,80 @@ fn load_agents(config: Option<PathBuf>) -> Vec<Arc<dyn Agent>> {
     }
 }
 
+/// What the scenario hands each side, before any model touches it.
+///
+/// "The Axis wins every game" is only a result about the players if the setup does
+/// not already decide it. This prints the setup: who holds the objectives, who has
+/// the strength, and how far the attacker has to walk - so a scenario's bias is a
+/// number in the log rather than an inference from the scoreboard.
+fn print_balance(scenario: cna_engine::Scenario, seed: u64) {
+    let name = scenario.name.clone();
+    let id = scenario.id.clone();
+    let horizon = scenario.turn_horizon;
+    let (year, month) = (scenario.start_year, scenario.start_month);
+    let state = GameState::new(scenario, seed);
+
+    // Ground truth, not an observation: fog of war would hide the other side and
+    // make the Axis look like two units.
+    let mut count = [0usize; 2];
+    let mut strength = [0u32; 2];
+    for unit in state.units.values().filter(|u| !u.eliminated()) {
+        let i = usize::from(unit.side == Side::Axis);
+        count[i] += 1;
+        strength[i] += u32::from(unit.strength);
+    }
+    let objectives = state.map.objectives.clone();
+    let mut held = [0usize; 2];
+    for &hex in &objectives {
+        match state
+            .units
+            .values()
+            .find(|u| !u.eliminated() && u.hex == Some(hex))
+            .map(|u| u.side)
+        {
+            Some(Side::Allied) => held[0] += 1,
+            Some(Side::Axis) => held[1] += 1,
+            None => {}
+        }
+    }
+    let allied_distance = objectives
+        .iter()
+        .filter(|&&hex| {
+            !state
+                .units
+                .values()
+                .any(|u| !u.eliminated() && u.hex == Some(hex) && u.side == Side::Allied)
+        })
+        .filter_map(|&hex| {
+            state
+                .units
+                .values()
+                .filter(|u| !u.eliminated() && u.side == Side::Allied)
+                .filter_map(|u| u.hex.map(|h| h.distance(hex)))
+                .min()
+        })
+        .min()
+        .unwrap_or(0);
+    println!("scenario: {name} ({id}), horizon {horizon} turns from {year}-{month:02}");
+    println!(
+        "objectives: {} - Allied holds {}, Axis holds {}, unheld {}",
+        objectives.len(),
+        held[0],
+        held[1],
+        objectives.len() - held[0] - held[1]
+    );
+    println!(
+        "forces: Allied {} units / {} strength, Axis {} units / {} strength",
+        count[0], strength[0], count[1], strength[1]
+    );
+    println!(
+        "the task: the Allies must take {} objective(s), the nearest {} hexes from one of their units; the Axis must not lose the {} it holds",
+        objectives.len() - held[0],
+        allied_distance,
+        held[1]
+    );
+}
+
 #[tokio::main]
 async fn main() {
     let args = parse_args();
@@ -264,6 +345,15 @@ async fn main() {
             player_prefix: args.player_prefix.clone(),
         })
     });
+
+    if args.balance {
+        let mut scenario = if args.compass { compass_scenario() } else { default_scenario() };
+        if let Some(t) = args.turns {
+            scenario.turn_horizon = t;
+        }
+        print_balance(scenario, args.seed);
+        return;
+    }
 
     if args.teams {
         if memory.is_some() {
