@@ -7,7 +7,7 @@ use crate::memory::{outcome_summary, outcome_text, MemorySession};
 use crate::record::{obs_hash, stable_hash, Decision, GameRecord, Participant, RejectedAction};
 use crate::record::RECORD_VERSION;
 use crate::{Agent, ModelError};
-use cna_engine::{Action, ActionError, Event, GameState, Phase, Role, Side, UnitId};
+use cna_engine::{Action, ActionError, Event, GameState, Observation, Phase, Role, Side, UnitId};
 use std::sync::Arc;
 
 /// Max plan submissions per side per turn (a plan is a batch of actions).
@@ -19,6 +19,51 @@ pub struct GameStats {
     pub turns: u32,
     pub illegal_allied: u32,
     pub illegal_axis: u32,
+    /// Moves whose destination was legal but whose step list was not: the engine
+    /// supplied the offered path. High means the model is choosing well and
+    /// plotting badly, which is a different problem from choosing badly.
+    pub menu_snaps: u32,
+    /// Moves the engine plotted itself, because the destination was not one of the
+    /// six offered but was reachable this week.
+    pub paths_computed: u32,
+}
+
+/// Honour the destination, not the step list.
+///
+/// A model that says "unit 6 goes to hex X" has made a decision; the list of
+/// intermediate hexes is arithmetic it cannot do without a map, and it is the
+/// top refusal at every scale. So: use the offered path when the destination is
+/// on the menu, otherwise ask the engine to plot one. A destination that cannot
+/// be reached is still refused, because that is a real answer about the rules.
+fn resolve_move(
+    state: &GameState,
+    obs: &Observation,
+    action: &Action,
+    menu_snaps: &mut u32,
+    paths_computed: &mut u32,
+) -> Action {
+    let Action::Move { unit, path } = action else {
+        return action.clone();
+    };
+    let Some(destination) = path.last().copied() else {
+        return action.clone();
+    };
+    if let Some(entry) = obs.moves.iter().find(|entry| entry.unit == *unit) {
+        if let Some(option) = entry.options.iter().find(|option| option.path.last() == Some(&destination)) {
+            if &option.path != path {
+                *menu_snaps += 1;
+                return Action::Move { unit: *unit, path: option.path.clone() };
+            }
+            return action.clone();
+        }
+    }
+    match state.path_to(*unit, destination) {
+        Some(route) if &route != path => {
+            *paths_computed += 1;
+            Action::Move { unit: *unit, path: route }
+        }
+        _ => action.clone(),
+    }
 }
 
 /// Everything a finished game leaves behind: the scoreboard, the transcript, the
@@ -229,6 +274,8 @@ pub async fn run_streaming_with_memory(
     let mut memory_turn = state.turn;
     let mut illegal_allied = 0u32;
     let mut illegal_axis = 0u32;
+    let mut menu_snaps = 0u32;
+    let mut paths_computed = 0u32;
     let mut seq = 0u64;
 
     while !state.is_over() {
@@ -299,6 +346,11 @@ pub async fn run_streaming_with_memory(
             let mut acted = false;
 
             for action in &plan {
+                // The model chooses the destination; the engine knows the route.
+                // A path through terrain the model could not read is the top refusal
+                // at every scale, and it says nothing about the model's intent -
+                // which hex it wants is the decision, the step list is arithmetic.
+                let action = &resolve_move(&state, &obs, action, &mut menu_snaps, &mut paths_computed);
                 let log_before = state.log.events.len();
                 match state.apply(side, action) {
                     Ok(events) => {
@@ -361,6 +413,8 @@ pub async fn run_streaming_with_memory(
             turns: state.turn,
             illegal_allied,
             illegal_axis,
+            menu_snaps,
+            paths_computed,
         },
         decisions: sink.decisions,
         events: sink.events,
@@ -489,6 +543,10 @@ pub async fn run_streaming_team(
     let mut sink = Sink::new(on_events, on_decision);
     let mut illegal_allied = 0u32;
     let mut illegal_axis = 0u32;
+    // The team game runs five agents per side, so this counter is only here to keep
+    // the shared struct honest; snapping is done by the single-agent loop.
+    let menu_snaps = 0u32;
+    let paths_computed = 0u32;
     let mut seq = 0u64;
 
     while !state.is_over() {
@@ -612,6 +670,8 @@ pub async fn run_streaming_team(
             turns: state.turn,
             illegal_allied,
             illegal_axis,
+            menu_snaps,
+            paths_computed,
         },
         decisions: sink.decisions,
         events: sink.events,

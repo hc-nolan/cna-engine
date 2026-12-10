@@ -47,6 +47,10 @@ struct GameResult {
     turns: u32,
     illegal_allied: u32,
     illegal_axis: u32,
+    /// Moves the engine re-routed to the offered path: the destination was legal,
+    /// the step list was not.
+    menu_snaps: u32,
+    paths_computed: u32,
     record: cna_models::GameRecord,
 }
 
@@ -100,6 +104,8 @@ async fn run_game(
         turns: stats.turns,
         illegal_allied: stats.illegal_allied,
         illegal_axis: stats.illegal_axis,
+        menu_snaps: stats.menu_snaps,
+        paths_computed: stats.paths_computed,
         record,
     }
 }
@@ -125,6 +131,8 @@ async fn run_team_game(
         turns: stats.turns,
         illegal_allied: stats.illegal_allied,
         illegal_axis: stats.illegal_axis,
+        menu_snaps: stats.menu_snaps,
+        paths_computed: stats.paths_computed,
         record,
     }
 }
@@ -337,8 +345,8 @@ async fn main() {
             .map(|w| w.to_string())
             .unwrap_or_else(|| "draw".to_string());
         println!(
-            "[{s:04}] {an:>12} vs {bn:<12} -> {winner:8} (turns {}, illegal {}/{} -> elo {:.0}/{:.0})",
-            r.turns, r.illegal_allied, r.illegal_axis, elo[ai], elo[bi]
+            "[{s:04}] {an:>12} vs {bn:<12} -> {winner:8} (turns {}, illegal {}/{}, snapped {}/{} -> elo {:.0}/{:.0})",
+            r.turns, r.illegal_allied, r.illegal_axis, r.menu_snaps, r.paths_computed, elo[ai], elo[bi]
         );
     }
 

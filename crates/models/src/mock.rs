@@ -154,7 +154,7 @@ fn nearest_target(obs: &Observation, cur: Hex, enemy: &[&cna_engine::Unit]) -> H
     }
     obs.objectives
         .iter()
-        .copied()
+        .map(|objective| objective.hex)
         .min_by_key(|&h| cur.distance(h))
         .unwrap_or(cur)
 }

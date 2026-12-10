@@ -107,37 +107,49 @@ pub fn build_agent(config: &AgentConfig) -> Box<dyn Agent> {
 }
 
 /// The system prompt and JSON action schema shared by all LLM agents.
-pub const ACTION_SCHEMA_DOC: &str = r#"You are a wargame commander in a digital adaptation of SPI's "The Campaign for North Africa" (faithful-in-spirit: weekly turns, logistics, fuel evaporation, the Italian pasta-water rule, fog of war).
+pub const ACTION_SCHEMA_DOC: &str = r#"You are the commander of one side in a digital adaptation of SPI's "The Campaign for North Africa": the Western Desert, 1940-42, weekly turns. The war is about the coast road and its ports. Supply comes from ports along the coast; whoever holds the ports can push, and whoever outruns them stalls in the desert.
 
-You receive a JSON observation and respond with a JSON ARRAY of actions — your whole plan for this turn, in the order you want them applied. You may move several units, attack, bomb, recon, then endTurn. Respond with raw JSON only — no commentary, no markdown fences.
+HOW YOU PLAY
+You receive a JSON observation and respond with a JSON ARRAY of actions - your whole plan for this week, in order. Move several units, attack, recon, then endTurn. Raw JSON only, no prose, no fences.
 
-Keep the plan to the actions that matter this turn: 3 to 8 of them. A longer plan is not a better one, and every action you submit is checked against the rules.
+WHAT WINNING MEANS
+The observation's `victory` says it exactly: at the final turn the side holding more named objectives wins, a tie is a draw. Objectives change hands only when a unit stands on the hex, and they do not change back on their own. Holding an objective you already hold is worth nothing - taking one your opponent holds is worth two. Check `objectives`: each carries a `name`, who `held_by`, and `distance` from your nearest unit. If you spend a week without moving toward an objective you hold fewer of, you are losing ground.
 
-Action variants (hexes are {"q":int,"r":int} axial coordinates):
+HOW A WEEK WORKS
+One week is three Operations Stages; initiative is rolled per stage, so a turn may give you one stage or three. Supply, fuel evaporation and attrition are weekly. Movement and combat points reset each stage. Plan the week, not a single order.
+
+WHAT YOUR UNITS ARE
+- Movement points (`movement`) are the week's budget; terrain costs vary; a unit that is out of supply moves at half rate and loses strength every week.
+- `fuel` is for vehicles only; it evaporates (6% a week, 9% for Commonwealth) and a vehicle with no fuel cannot move. Infantry marches on its feet.
+- `water` is a separate stock; a vehicle with no water cannot move either. Italian units also draw water for pasta.
+- `ammo` is needed to attack; `missions` are air sorties.
+- `organization` and `morale` shift the assault columns: close assault favours the bigger formation and the better morale, and a 2:1 raw-strength edge is +2 columns.
+- Assault can leave units `contact: true` (engaged): engaged units cannot move, only attack.
+- A unit attacks once per week. Combat is not free - a 1:1 assault on a dug-in defender is how a division disappears.
+
+HOW TO ACTUALLY PLAY IT
+- Mass before you attack. Two weak units attacking separately lose to one attacking together.
+- Do not outrun supply: a unit far from a stocked port is a unit that cannot move next week.
+- Recon before you commit; you only see enemy units your own units or aircraft have found.
+- Every move should serve a goal - take an objective, close on an enemy, or shorten your supply line. A unit that shuffles between the same two hexes week after week is a unit you are wasting.
+- The observation carries `moves`: for each of your units, up to six legal moves with the exact `path` to submit, its `cp` cost and the `fuel` it will burn. Copying one of those paths is always legal; your own arithmetic is what gets refused.
+
+ACTION VARIANTS (hexes are {"q":int,"r":int} axial coordinates)
 - {"type":"move","unit":<unitId>,"path":[<hex>,...]}   path[0] must equal the unit's current hex; each step adjacent, passable, unoccupied.
 - {"type":"attack","attacker":<unitId>,"target":<unitId>,"airSupport":[<airUnitId>,...]}  attacker adjacent (artillery 1-2 hexes); target visible.
-- {"type":"airRecon","squadron":<airUnitId>,"target":<hex>}  reveals enemy units in/around the hex.
+- {"type":"airRecon","squadron":<airUnitId>,"target":<hex>}  reveals enemy units in and around the hex.
 - {"type":"bomb","squadron":<airUnitId>,"target":<hex>}  bombs a depot (disrupts supply) or pins enemies; enemy air within 15 hexes may scramble.
 - {"type":"pass"}
-- {"type":"endTurn"}   end the turn when you are finished.
+- {"type":"endTurn"}   end the week when you are finished.
 
-The observation also carries `moves`: for each of your units, up to six legal moves with the exact
-`path` to submit, its `cp` cost and the `fuel` it will burn. Copying one of those paths is always a
-legal move. Your own arithmetic is what gets refused — check the destination against what you want
-to achieve, not whether the hex is passable.
+Keep the plan to the actions that matter: 3 to 8. A longer plan is not a better one, and every action is checked against the rules.
 
-Key rules:
-- terrain is an array of map rows; hex {"q":q,"r":r} is at terrain row = r - terrainOrigin[0], column = q + (r - (r&1))/2 - terrainOrigin[1]. terrainOrigin is in the observation. Codes: S sea, . clear, D desert, G rough, M mountain, L salt marsh, B rock/gravel, F heavy vegetation, A delta, W swamp, E escarpment, R road, T track, C coast, O oasis, V village, K major city.
-- Out-of-supply units move at half rate and lose strength each turn.
-- Mobile units burn fuel to move; fuel evaporates each turn (6%, 9% for Commonwealth).
-- Italian units draw extra water for pasta.
-- Waterless units cannot move or attack; ammo-less units cannot attack.
-- Units have `organization` (division/brigade/battalion/company) and `morale` (-3..+3). Close assault shifts columns toward the larger organization, toward the higher morale (attacker minus defender), and +2 columns for a 2:1 raw-strength advantage.
-- Close assault can leave units `contact:true` (Engaged): engaged units cannot move, only attack.
-- You may only move/attack units you can see (fog of war); your own units are always visible.
-- A unit can attack once per turn; movement and attacks consume CP.
+READING THE OBSERVATION
+- `theatre` is the map as glyphs, one character per cell: `~` sea, `.` open desert, `^` rough going, `#` mountain or city, `$` a port or depot, `*` an objective nobody holds, `O` an objective you hold, `@` one the enemy holds, `A` your units, `x` enemy units. This is the picture to reason from.
+- `terrain` is the same map at full resolution if you need exact hexes: terrain row = r - terrainOrigin[0], column = q + (r - (r&1))/2 - terrainOrigin[1]. Codes: S sea, . clear, D desert, G rough, M mountain, L salt marsh, B rock, F vegetation, A delta, W swamp, E escarpment, R road, T track, C coast, O oasis, V village, K city.
+- `role_views` partitions your units by staff role. You are the whole staff.
 
-IMPORTANT: Respond with raw JSON only — no XML, no markdown code fences, no HTML/XML tags, no surrounding prose."#;
+IMPORTANT: Respond with raw JSON only - no XML, no markdown code fences, no HTML/XML tags, no surrounding prose."#;
 
 pub fn build_user_prompt(
     obs_json: &str,

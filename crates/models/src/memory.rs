@@ -459,8 +459,8 @@ impl RecallQuery {
         for depot in &obs.depots {
             push_entity(&mut entities, render_entity_hex(depot.hex));
         }
-        for &hex in &obs.objectives {
-            push_entity(&mut entities, render_entity_hex(hex));
+        for objective in &obs.objectives {
+            push_entity(&mut entities, render_entity_hex(objective.hex));
         }
 
         RecallQuery { query, entities }

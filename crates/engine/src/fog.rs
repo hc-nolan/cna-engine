@@ -52,6 +52,32 @@ pub struct DepotView {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ObjectiveView {
+    pub hex: Hex,
+    pub name: String,
+    /// Who stands on it now. `null` means nobody, which is an invitation.
+    pub held_by: Option<Side>,
+    /// How far the viewer's nearest unit is, so "Tobruk is 40 hexes away" is a
+    /// number the model does not have to derive from two coordinate pairs.
+    pub distance: u32,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct VictoryView {
+    /// Plain-language condition, e.g. "at the last turn, the side holding more
+    /// objectives wins; a tie is a draw".
+    pub condition: String,
+    pub objectives_held: Vec<SideCount>,
+    pub last_turn: u32,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct SideCount {
+    pub side: Side,
+    pub count: u32,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Observation {
     pub scenario: String,
     pub turn: u32,
@@ -69,7 +95,17 @@ pub struct Observation {
     /// (within detection range or in a reconnoitered hex).
     pub units: Vec<Unit>,
     pub depots: Vec<DepotView>,
-    pub objectives: Vec<Hex>,
+    /// The hexes that decide the game, named and with a current holder. A bare
+    /// list of coordinates tells a model nothing about why it should care: nine
+    /// anonymous hexes in a 20,000-hex desert read as scenery.
+    pub objectives: Vec<ObjectiveView>,
+    /// Which hexes each side holds, and how the game is won. The rulebook's
+    /// victory condition is not something a model can infer from a terrain grid.
+    pub victory: VictoryView,
+    /// A coarse picture of the theatre: terrain, both sides' units, objectives and
+    /// depots in one glyph per cell, so the model can see where the war is instead
+    /// of decoding 118 rows of letters with an offset formula.
+    pub theatre: Vec<String>,
     /// Last few events for situational context.
     pub recent_events: Vec<Event>,
     /// The five-role staff partition: which units each role is responsible for.
@@ -264,11 +300,242 @@ impl GameState {
             terrain_origin: [tr, tc],
             units,
             depots,
-            objectives: self.map.objectives.clone(),
+            objectives: self.objective_views(side),
+            victory: self.victory_view(side),
+            theatre: self.theatre_map(side),
             recent_events,
             role_views,
             moves,
         }
+    }
+
+    fn objective_views(&self, side: Side) -> Vec<ObjectiveView> {
+        let mine: Vec<Hex> = self
+            .units
+            .values()
+            .filter(|u| u.side == side && !u.eliminated())
+            .filter_map(|u| u.hex)
+            .collect();
+        self.map
+            .objectives
+            .iter()
+            .map(|&hex| {
+                let held_by = self
+                    .units
+                    .values()
+                    .find(|u| !u.eliminated() && u.hex == Some(hex))
+                    .map(|u| u.side);
+                let distance = mine
+                    .iter()
+                    .map(|&from| from.distance(hex))
+                    .min()
+                    .unwrap_or(i32::MAX) as u32;
+                let name = self
+                    .map
+                    .get(hex)
+                    .and_then(|cell| cell.name.clone())
+                    .unwrap_or_else(|| format!("objective {},{}", hex.q, hex.r));
+                ObjectiveView { hex, name, held_by, distance }
+            })
+            .collect()
+    }
+
+    fn victory_view(&self, side: Side) -> VictoryView {
+        let mut counts = Vec::new();
+        for s in [Side::Allied, Side::Axis] {
+            counts.push(SideCount {
+                side: s,
+                count: self.objectives_controlled(s).max(0) as u32,
+            });
+        }
+        let lead = counts
+            .iter()
+            .find(|c| c.side == side)
+            .map(|c| c.count)
+            .unwrap_or(0);
+        let behind = counts
+            .iter()
+            .find(|c| c.side != side)
+            .map(|c| c.count)
+            .unwrap_or(0);
+        VictoryView {
+            condition: format!(
+                "The game ends after turn {}. Whoever holds more named objectives then wins; a tie is a draw.                  Objectives change hands only when a unit stands on the hex. You hold {lead}, your opponent holds {behind}.",
+                self.turn_horizon
+            ),
+            objectives_held: counts,
+            last_turn: self.turn_horizon,
+        }
+    }
+
+    /// The shortest affordable path from a unit to a named destination, or None
+    /// when the rules say it cannot get there this week.
+    ///
+    /// This is the counterpart to the move menu: the model chooses *where*, and
+    /// when its destination is legal but its step list is not - a path through
+    /// terrain it cannot read is the top refusal at every scale - the engine can
+    /// still honour the intent. A destination that is unreachable is a real
+    /// refusal; a route it plotted badly is not.
+    pub fn path_to(&self, unit: UnitId, destination: Hex) -> Option<Vec<Hex>> {
+        let u = self.units.get(&unit)?;
+        if u.eliminated() || u.contact {
+            return None;
+        }
+        let start = u.hex?;
+        if start == destination {
+            return Some(vec![start]);
+        }
+        let mobile = u.kind.is_mobile();
+        if u.movement == 0 || (mobile && u.water == 0) {
+            return None;
+        }
+        let budget = u.movement as u32;
+        let mut best: std::collections::HashMap<Hex, (u32, Vec<Hex>)> = std::collections::HashMap::new();
+        let mut queue = std::collections::VecDeque::from([(start, 0u32, vec![start])]);
+        best.insert(start, (0, vec![start]));
+        while let Some((hex, cp, path)) = queue.pop_front() {
+            if hex == destination {
+                return Some(path);
+            }
+            for next in hex.neighbors() {
+                let Some(cell) = self.map.get(next) else { continue };
+                if !cell.terrain.passable() || (next != destination && self.occupied_by_any(next)) {
+                    continue;
+                }
+                let total = cp + cell.terrain.move_cost(mobile) as u32;
+                if total > budget {
+                    continue;
+                }
+                let better = best.get(&next).map(|(seen, _)| total < *seen).unwrap_or(true);
+                if better {
+                    let mut step = path.clone();
+                    step.push(next);
+                    best.insert(next, (total, step.clone()));
+                    queue.push_back((next, total, step));
+                }
+            }
+        }
+        None
+    }
+
+    /// One glyph per theatre cell: `~` sea, `.` open desert, `^` rough going, `#`
+    /// mountain or city, `$` a port or depot, `*` an objective nobody holds, `O` one
+    /// you hold, `@` one the enemy holds, `A` your units, `x` enemy units.
+    ///
+    /// Projected through pixel space, not offset rows (sampling an odd-r grid shears
+    /// the coastline into diagonal bands), and cropped to the war: the full theatre
+    /// is 70% empty sea, and a picture of empty sea is not a briefing.
+    fn theatre_map(&self, side: Side) -> Vec<String> {
+        let px = |hex: Hex| (1.5 * hex.r as f32, -(hex.q as f32 + hex.r as f32 / 2.0) * 0.866);
+        let mut terrain: Vec<(f32, f32, char)> = Vec::new();
+        for row in 0..self.map.rows {
+            for col in 0..self.map.cols {
+                let hex = Hex::from_offset(row, col);
+                let Some(cell) = self.map.get(hex) else { continue };
+                let glyph = match cell.terrain {
+                    Terrain::Sea => '~',
+                    Terrain::Clear | Terrain::Desert | Terrain::SaltMarsh | Terrain::Oasis => '.',
+                    Terrain::Rough | Terrain::HeavyVegetation | Terrain::Swamp | Terrain::Delta => '^',
+                    Terrain::Mountain | Terrain::RockGravel | Terrain::Escarpment => '#',
+                    _ => '.',
+                };
+                let (x, y) = px(hex);
+                terrain.push((x, y, glyph));
+            }
+        }
+        if terrain.is_empty() {
+            return Vec::new();
+        }
+
+        // Where the war is: units, objectives and ports, with a margin so a unit on
+        // the edge is not on the edge of the picture.
+        let mut focus: Vec<(f32, f32)> = Vec::new();
+        for u in self.units.values() {
+            if u.eliminated() {
+                continue;
+            }
+            if let Some(hex) = u.hex {
+                if u.side == side || self.is_visible_to(side, hex) {
+                    focus.push(px(hex));
+                }
+            }
+        }
+        for &hex in &self.map.objectives {
+            focus.push(px(hex));
+        }
+        for &hex in &self.map.depots {
+            focus.push(px(hex));
+        }
+        let (mut min_x, mut max_x) = (f32::INFINITY, f32::NEG_INFINITY);
+        let (mut min_y, mut max_y) = (f32::INFINITY, f32::NEG_INFINITY);
+        for (x, y) in &focus {
+            min_x = min_x.min(*x); max_x = max_x.max(*x);
+            min_y = min_y.min(*y); max_y = max_y.max(*y);
+        }
+        if !focus.is_empty() && max_x > min_x && max_y > min_y {
+            let pad_x = (max_x - min_x) * 0.12;
+            let pad_y = (max_y - min_y) * 0.12;
+            min_x -= pad_x; max_x += pad_x;
+            min_y -= pad_y; max_y += pad_y;
+        } else {
+            min_x = terrain.iter().map(|p| p.0).fold(f32::INFINITY, f32::min);
+            max_x = terrain.iter().map(|p| p.0).fold(f32::NEG_INFINITY, f32::max);
+            min_y = terrain.iter().map(|p| p.1).fold(f32::INFINITY, f32::min);
+            max_y = terrain.iter().map(|p| p.1).fold(f32::NEG_INFINITY, f32::max);
+        }
+
+        // 34 cells across at two characters each is a picture that fits a terminal
+        // and a prompt without wrapping.
+        let cols = 68usize;
+        let rows = 26usize;
+        let sx = ((max_x - min_x) / (cols as f32 / 2.0)).max(0.01);
+        let sy = ((max_y - min_y) / rows as f32).max(0.01);
+        let mut grid = vec![vec![' '; cols + 1]; rows + 1];
+        let mut put = |grid: &mut Vec<Vec<char>>, x: f32, y: f32, glyph: char| {
+            if x < min_x || y < min_y {
+                return;
+            }
+            let cx = (((x - min_x) / sx) * 2.0).round() as isize;
+            let cy = ((y - min_y) / sy).round() as isize;
+            if cx >= 0 && cy >= 0 && (cy as usize) < grid.len() && (cx as usize) < grid[0].len() {
+                grid[cy as usize][cx as usize] = glyph;
+            }
+        };
+        for &(x, y, glyph) in &terrain {
+            put(&mut grid, x, y, glyph);
+        }
+        for &depot in &self.map.depots {
+            let (x, y) = px(depot);
+            put(&mut grid, x, y, '$');
+        }
+        for u in self.units.values() {
+            if u.eliminated() {
+                continue;
+            }
+            let Some(hex) = u.hex else { continue };
+            if u.side != side && !self.is_visible_to(side, hex) {
+                continue;
+            }
+            let (x, y) = px(hex);
+            put(&mut grid, x, y, if u.side == side { 'A' } else { 'x' });
+        }
+        for &hex in &self.map.objectives {
+            let holder = self
+                .units
+                .values()
+                .find(|u| !u.eliminated() && u.hex == Some(hex))
+                .map(|u| u.side);
+            let glyph = match holder {
+                Some(s) if s == side => 'O',
+                Some(_) => '@',
+                None => '*',
+            };
+            let (x, y) = px(hex);
+            put(&mut grid, x, y, glyph);
+        }
+        grid.into_iter()
+            .map(|line| line.into_iter().collect::<String>().trim_end().to_string())
+            .collect()
     }
 
     /// Up to six affordable destinations, each with the path that reaches it.
