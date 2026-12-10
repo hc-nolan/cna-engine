@@ -713,6 +713,10 @@ fn entities_of(event: &Event) -> Vec<String> {
 
 fn render_action(action: &Action) -> String {
     match action {
+        Action::SetPlan { unit, goal, note } => match note {
+            Some(note) => format!("a plan for unit {unit} to reach {} ({note})", render_hex(*goal)),
+            None => format!("a plan for unit {unit} to reach {}", render_hex(*goal)),
+        },
         Action::Move { unit, path } => match path.last() {
             Some(hex) => format!("a move by unit {unit} to {}", render_hex(*hex)),
             None => format!("a move by unit {unit} with no path"),

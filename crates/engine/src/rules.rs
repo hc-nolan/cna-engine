@@ -56,6 +56,9 @@ impl GameState {
             } => self.resolve_attack(attacker, target, &air_support),
             Action::AirRecon { squadron, target } => self.resolve_air_recon(squadron, target),
             Action::Bomb { squadron, target } => self.resolve_bomb(squadron, target),
+            Action::SetPlan { unit, goal, note } => {
+                self.plans.insert(unit, crate::state::Plan { goal, note, turn: self.turn });
+            }
             Action::Pass => {}
             Action::EndTurn => self.end_side_turn(),
         }
@@ -75,8 +78,29 @@ impl GameState {
                 self.validate_air_recon(side, *squadron, *target)
             }
             Action::Bomb { squadron, target } => self.validate_bomb(side, *squadron, *target),
+            Action::SetPlan { unit, goal, .. } => self.validate_plan(side, *unit, *goal),
             Action::Pass | Action::EndTurn => Ok(()),
         }
+    }
+
+    /// A plan is a statement, not a move: it costs nothing and cannot fail the game,
+    /// but it must be about a unit you own and a hex on the map, or the observation
+    /// will echo a plan that can never be satisfied.
+    fn validate_plan(&self, side: Side, unit_id: UnitId, goal: Hex) -> Result<(), ActionError> {
+        let unit = self
+            .units
+            .get(&unit_id)
+            .ok_or_else(|| ActionError::new(ActionErrorKind::UnknownUnit, "unknown unit"))?;
+        if unit.eliminated() {
+            return Err(ActionError::new(ActionErrorKind::EliminatedUnit, "unit is eliminated"));
+        }
+        if unit.side != side {
+            return Err(ActionError::new(ActionErrorKind::NotYourUnit, "not your unit"));
+        }
+        if self.map.get(goal).is_none() {
+            return Err(ActionError::new(ActionErrorKind::UnknownHex, "goal is off the map"));
+        }
+        Ok(())
     }
 
     // ---- movement ----
@@ -132,6 +156,15 @@ impl GameState {
             return Err(ActionError::new(
                 ActionErrorKind::OutOfWater,
                 "a vehicle with no water cannot move",
+            ));
+        }
+        // Boxed in is not a broken path. A unit that was never offered a move has no
+        // destination to be wrong about, and telling it so stops it trying the same
+        // order with a different hex next week.
+        if self.move_options(unit_id).is_empty() {
+            return Err(ActionError::new(
+                ActionErrorKind::Blocked,
+                "unit has no legal move this week: boxed in by units or terrain",
             ));
         }
         if path[0] != start {

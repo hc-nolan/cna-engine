@@ -117,6 +117,24 @@ pub struct Observation {
     /// terrain it could not read. Legality is the engine's knowledge, so the
     /// engine offers the menu and leaves the *choice* to the model.
     pub moves: Vec<UnitOptions>,
+    /// The standing intent each of your units is executing. Absent means the unit is
+    /// re-deciding from scratch this week, which is how a unit spends eleven weeks in
+    /// one neighbourhood: nothing it decided last week survives the turn.
+    pub plans: Vec<PlanView>,
+}
+
+/// One unit's standing intent, as its owner wrote it.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct PlanView {
+    pub unit: UnitId,
+    pub goal: Hex,
+    /// The name of the hex if it has one ("Tobruk", "Sidi Barrani").
+    pub goal_name: Option<String>,
+    pub note: Option<String>,
+    /// Hexes still to go; 0 means the unit is standing on its goal.
+    pub distance: i32,
+    /// The week the plan was written.
+    pub set_turn: u32,
 }
 
 /// One legal move: the path to submit and what it will cost.
@@ -319,7 +337,28 @@ impl GameState {
             recent_events,
             role_views,
             moves,
+            plans: self.plan_views(side),
         }
+    }
+
+    fn plan_views(&self, side: Side) -> Vec<PlanView> {
+        self.plans
+            .iter()
+            .filter_map(|(&unit_id, plan)| {
+                let unit = self.units.get(&unit_id)?;
+                if unit.side != side || unit.eliminated() {
+                    return None;
+                }
+                Some(PlanView {
+                    unit: unit_id,
+                    goal: plan.goal,
+                    goal_name: self.map.get(plan.goal).and_then(|cell| cell.name.clone()),
+                    note: plan.note.clone(),
+                    distance: unit.hex.map(|hex| hex.distance(plan.goal)).unwrap_or(-1),
+                    set_turn: plan.turn,
+                })
+            })
+            .collect()
     }
 
     fn objective_views(&self, side: Side) -> Vec<ObjectiveView> {
@@ -618,10 +657,16 @@ impl GameState {
                 queue.push_back((next, total, next_path));
             }
         }
-        // What the unit is trying to reach: the nearest objective its side does not
-        // hold. Movement is scored by progress toward it, so the menu is a set of
-        // choices with a purpose rather than an alphabetical list of hexes.
-        let target = self
+        // What the unit is trying to reach: the goal it was given, if it has one,
+        // and otherwise the nearest objective its side does not hold. Movement is
+        // scored by progress toward it, so the menu is a set of choices with a
+        // purpose rather than an alphabetical list of hexes - and a unit that was
+        // told to take Tobruk is offered Tobruk-ward hexes every week until it
+        // arrives or is told otherwise.
+        let planned = self.plans.get(&unit.id).map(|plan| plan.goal);
+        let target = planned
+            .map(|goal| (goal, start.distance(goal)))
+            .or_else(|| self
             .map
             .objectives
             .iter()
@@ -633,7 +678,7 @@ impl GameState {
                     .unwrap_or(true)
             })
             .map(|&hex| (hex, start.distance(hex)))
-            .min_by_key(|&(_, distance)| distance);
+            .min_by_key(|&(_, distance)| distance));
         let mut options: Vec<MoveOption> = best
             .into_iter()
             .filter(|(hex, (cp, _))| {

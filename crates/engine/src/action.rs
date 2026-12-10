@@ -22,6 +22,17 @@ pub enum Action {
     AirRecon { squadron: UnitId, target: Hex },
     /// Bomb an enemy depot (disrupts supply) or pin enemy units in a hex.
     Bomb { squadron: UnitId, target: Hex },
+    /// A standing intent: "this unit is going here, for this reason". Changes
+    /// nothing in the game except the plan itself, which is echoed in every later
+    /// observation until it is replaced. A unit re-decided from scratch every week
+    /// is a unit that walks back and forth.
+    #[serde(rename = "plan")]
+    SetPlan {
+        unit: UnitId,
+        goal: Hex,
+        #[serde(default)]
+        note: Option<String>,
+    },
     Pass,
     EndTurn,
 }
@@ -52,6 +63,8 @@ pub enum ActionErrorKind {
     CannotRetreat,
     EmptyPath,
     Engaged,
+    /// No legal move exists: boxed in by units, terrain, or the movement budget.
+    Blocked,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

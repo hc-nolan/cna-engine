@@ -9,7 +9,7 @@ use crate::side::Side;
 use crate::unit::{SupplyStatus, Unit, UnitId, UnitType};
 use crate::victory::{Outcome, VictoryReason};
 use serde::{Deserialize, Serialize};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub enum Phase {
@@ -50,6 +50,21 @@ pub struct GameState {
     pub(crate) depot_stock: HashMap<Hex, u32>,
     pub(crate) trucks: HashMap<Side, u32>,
     pub(crate) reinforcements: Vec<(u32, UnitSpec)>,
+    /// The standing intent each unit is executing, as the side that owns it wrote
+    /// it. Ordered by unit id so the observation is byte-identical across runs.
+    pub(crate) plans: BTreeMap<UnitId, Plan>,
+}
+
+/// A unit's standing intent. It is the model's own sentence about what it is doing,
+/// not the engine's guess: the engine only remembers it, echoes it, and points the
+/// move menu at it.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Plan {
+    pub goal: Hex,
+    #[serde(default)]
+    pub note: Option<String>,
+    /// The week it was written, so a stale plan is visible as stale.
+    pub turn: u32,
 }
 
 /// Truck delivery range in hexes (a reduced-scenario abstraction of truck CP).
@@ -113,6 +128,7 @@ impl GameState {
             depot_stock: HashMap::new(),
             trucks: HashMap::from(TRUCK_POOL),
             reinforcements: scenario.reinforcements,
+            plans: BTreeMap::new(),
         };
 
         state.log.push(Event::GameStart {

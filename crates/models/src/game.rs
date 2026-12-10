@@ -584,6 +584,7 @@ fn controlled_units(action: &Action) -> Vec<UnitId> {
             v
         }
         Action::AirRecon { squadron, .. } | Action::Bomb { squadron, .. } => vec![*squadron],
+        Action::SetPlan { unit, .. } => vec![*unit],
         Action::Pass | Action::EndTurn => vec![],
     }
 }

@@ -132,10 +132,17 @@ HOW TO ACTUALLY PLAY IT
 - Do not outrun supply: a unit far from a stocked port is a unit that cannot move next week.
 - Recon before you commit; you only see enemy units your own units or aircraft have found.
 - Every move should serve a goal - take an objective, close on an enemy, or shorten your supply line. A unit that shuffles between the same two hexes week after week is a unit you are wasting.
+
+YOUR PLANS
+Each of your units can carry a standing intent: `{"type":"plan","unit":N,"goal":<hex>,"note":"1st Armoured: Tobruk, then hold"}`. It costs nothing, it is never refused, and it is echoed back in `plans` every week - with the hex's name, how many hexes the unit still has to go, and the week you wrote it - until you replace it or the unit is destroyed.
+This exists because a week is short and a campaign is long. Without a plan, each week starts from nothing and a unit re-decides its direction from scratch; that is how a unit spends eleven weeks walking between the same three hexes. With a plan, the week's job is "get three hexes closer", and `moves` is aimed at the plan: `toward` becomes your plan's hex and `gain` counts hexes closed on it.
+Write plans at the start of a game and change them when the situation does - an objective taken, a supply line cut, a unit mauled. A plan you never revise is as bad as no plan.
+- A unit that does not appear in `moves` cannot move this week (engaged, dry, or boxed in). Do not order it to move; nothing about the destination will make it legal.
 - The observation carries `moves`: for each of your units, up to twelve destinations it can reach this week, each with `to` (the hex it ends on), `cp` and `fuel` cost, and `toward`/`gain` (the objective it closes on, and by how many hexes). Send `{"type":"move","unit":N,"to":<hex>}` and the engine plots the route; if the hex is taken by the time your order is applied, the unit stops as close to it as it can get this week. A hex that is not on the menu is usually sea, mountain or out of reach - that is what gets refused.
 
 ACTION VARIANTS (hexes are {"q":int,"r":int} axial coordinates)
 - {"type":"move","unit":<unitId>,"to":<hex>}   the destination decides; the engine finds the route.
+- {"type":"plan","unit":<unitId>,"goal":<hex>,"note":"<one line>"}   write down what this unit is doing. Free, never refused for game reasons, and echoed in `plans` every week until you replace it.
 - {"type":"attack","attacker":<unitId>,"target":<unitId>,"airSupport":[<airUnitId>,...]}  attacker adjacent (artillery 1-2 hexes); target visible.
 - {"type":"airRecon","squadron":<airUnitId>,"target":<hex>}  reveals enemy units in and around the hex.
 - {"type":"bomb","squadron":<airUnitId>,"target":<hex>}  bombs a depot (disrupts supply) or pins enemies; enemy air within 15 hexes may scramble.
@@ -341,6 +348,19 @@ fn normalize_action(value: &serde_json::Value) -> serde_json::Value {
             out.insert("squadron".to_string(), v.clone());
         }
     }
+    // A plan names its goal as `goal`, `to` or `target`, and a model that writes
+    // "Tobruk" instead of a hex means the objective called Tobruk.
+    if matches!(kind.as_deref(), Some("plan") | Some("setPlan")) {
+        let goal = map
+            .get("goal")
+            .or_else(|| map.get("to"))
+            .or_else(|| map.get("target"))
+            .or_else(|| map.get("destination"))
+            .cloned();
+        if let Some(goal) = goal {
+            out.insert("goal".to_string(), hex_value(&goal));
+        }
+    }
     // A recon or a bombing run names a hex, so the same "q,r" tolerance applies.
     if matches!(kind.as_deref(), Some("airRecon") | Some("bomb")) {
         if let Some(target) = map.get("target").cloned() {
@@ -361,6 +381,8 @@ fn canonical_kind(kind: &str) -> Option<String> {
         "attack" | "assault" | "engage" => "attack",
         "airrecon" | "recon" | "reconnaissance" | "airreconn" => "airRecon",
         "bomb" | "bombing" | "airbomb" | "bombard" => "bomb",
+        // The serde tag is "plan"; the variant is SetPlan.
+        "plan" | "setplan" | "intent" | "setobjective" => "plan",
         "pass" | "hold" | "skip" => "pass",
         "endturn" | "end" | "done" | "finishturn" => "endTurn",
         _ => return None,

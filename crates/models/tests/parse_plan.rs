@@ -82,3 +82,23 @@ fn an_empty_plan_is_an_error_not_an_empty_turn() {
     assert!(parse_plan("[]").is_err());
     assert!(parse_plan("I cannot help with that.").is_err());
 }
+
+#[test]
+fn a_plan_is_a_standing_intent_with_a_hex_goal() {
+    let plan = parse_plan(
+        r#"[{"type":"plan","unit":3,"goal":"33,89","note":"1st Armoured: Sidi Barrani, then hold"}]"#,
+    )
+    .expect("plan");
+    match &plan[0] {
+        Action::SetPlan { unit, goal, note } => {
+            assert_eq!(*unit, 3);
+            assert_eq!(goal.q, 33);
+            assert_eq!(goal.r, 89);
+            assert_eq!(note.as_deref(), Some("1st Armoured: Sidi Barrani, then hold"));
+        }
+        other => panic!("expected a plan, got {other:?}"),
+    }
+    // `to` is accepted for the goal, as it is for a move.
+    let plan = parse_plan(r#"[{"type":"plan","unit":3,"to":[33,89]}]"#).expect("plan via to");
+    assert!(matches!(&plan[0], Action::SetPlan { goal, .. } if goal.q == 33 && goal.r == 89));
+}
