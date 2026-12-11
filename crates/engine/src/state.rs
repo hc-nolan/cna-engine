@@ -181,7 +181,14 @@ impl GameState {
         for side in [Side::Allied, Side::Axis] {
             self.active = side;
             self.run_supply();
-            self.weekly_attrition();
+            // Attrition is the price of a week without supply, and the opening week
+            // has no previous week. Charging it on turn 1 punished a scenario's own
+            // deployment: an Italian motorized division parked off the road lost both
+            // its water points before either player moved, and a vehicle with no
+            // water cannot move (§52.4), so it was refused every order it was given.
+            if self.turn > 1 {
+                self.weekly_attrition();
+            }
         }
         self.active = self.first_this_turn;
         self.reset_stage();

@@ -75,3 +75,29 @@ fn no_scenario_destroys_a_unit_before_turn_one() {
         }
     }
 }
+
+/// A unit with nowhere to go is refused every week its standing plan still names
+/// a destination, and the refusal reads as the model's mistake. Two ways a
+/// scenario produces one: a printed hex that the transcription resolves into a
+/// one-hex pocket walled in by sea and swamp (Alexandria's cell is one), or a
+/// mobile unit that starts out of supply, loses its water before the first turn,
+/// and cannot move (§52.4) to reach any supply.
+#[test]
+fn no_unit_starts_the_game_without_a_legal_move() {
+    for id in Scenario::ids() {
+        let scenario = Scenario::by_id(id).unwrap();
+        let state = GameState::new(scenario, 7);
+        for unit in state.units.values().filter(|u| !u.eliminated()) {
+            let hex = unit.hex.unwrap();
+            let (row, col) = hex.to_offset();
+            assert!(
+                !state.move_options(unit.id).is_empty(),
+                "{id}: {} at {row},{col} has no legal move on turn one (cp {}, water {}, contact {})",
+                unit.name,
+                unit.movement,
+                unit.water,
+                unit.contact
+            );
+        }
+    }
+}

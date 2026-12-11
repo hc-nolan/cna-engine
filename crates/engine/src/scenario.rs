@@ -323,10 +323,17 @@ pub fn compass_scenario() -> Scenario {
         }
     }
 
+    // A printed hex can land in a transcription pocket — Alexandria's cell (E3613)
+    // resolves to a one-hex island of land walled in by sea and swamp — so a unit
+    // placed there can never move and is refused every week its plan names a
+    // destination.
+    settle(&theatre, &mut units);
+
     // Reinforcements arriving during the Italian Campaign (GT1–20), routed to
-    // their side's entry port. Arrival turns from the OA "Arrives" column.
-    let (alex_r, alex_c) = theatre.at('E', 36, 13);
-    let (ben_r, ben_c) = theatre.at('A', 48, 27);
+    // their side's entry port. Arrival turns from the OA "Arrives" column, and
+    // the port is where `nearest_free` put the formations that deploy on it.
+    let (alex_r, alex_c) = theatre.nearest_free(theatre.at('E', 36, 13).0, theatre.at('E', 36, 13).1, &[]);
+    let (ben_r, ben_c) = theatre.nearest_free(theatre.at('A', 48, 27).0, theatre.at('A', 48, 27).1, &[]);
     let reinforcements = vec![
         // Commonwealth (enter via Alexandria).
         (1, UnitSpec::new("Polish (Carpathian) Brigade", allied, cw, UnitType::Infantry, 4, bde, 1, alex_r, alex_c)),
@@ -444,29 +451,32 @@ impl Theatre {
         self.map.add_objective(row, col, name);
     }
 
-    /// The printed hex when a unit can stand there, else the nearest one it can.
+    /// The printed hex when a unit can stand there and still leave it, else the
+    /// nearest one it can.
     ///
     /// Deployments print "within one hex of ...", "any hex in Cairo" and whole
     /// clusters at one settlement, and the engine puts one unit in a hex. A
     /// cluster therefore spills onto the free ground nearest its printed hex —
     /// deterministically, because a scenario that came out different run to run
     /// would orphan every record built on it.
+    ///
+    /// Wanting an exit is not decoration: the transcription resolves ambiguous
+    /// cells beside the sea to Sea, which leaves one-hex land pockets along the
+    /// coast — Alexandria's printed cell is one — and a unit parked in a pocket
+    /// has no legal move, so it is refused every week its plan names one.
     fn nearest_free(&self, row: i16, col: i16, taken: &[Hex]) -> (i16, i16) {
-        let usable = |h: Hex| {
-            !taken.contains(&h)
-                && self
-                    .map
-                    .get(h)
-                    .map(|mh| mh.terrain.passable())
-                    .unwrap_or(false)
-        };
         let anchor = Hex::from_offset(row, col);
-        if usable(anchor) {
+        let own_in_ring = |h: Hex, with_exit: bool| {
+            let here = self.can_stand(h, taken);
+            here && (!with_exit || self.has_exit(h, taken))
+        };
+        if own_in_ring(anchor, true) {
             return (row, col);
         }
         let mut seen = vec![anchor];
         let mut frontier = vec![anchor];
-        for _ in 0..3 {
+        let mut fallback: Option<Hex> = None;
+        for ring in 0..4 {
             let mut next = Vec::new();
             for h in &frontier {
                 for n in h.neighbors() {
@@ -476,14 +486,48 @@ impl Theatre {
                     }
                 }
             }
-            let mut free: Vec<Hex> = next.iter().copied().filter(|h| usable(*h)).collect();
+            let mut free: Vec<Hex> = next
+                .iter()
+                .copied()
+                .filter(|&h| own_in_ring(h, true))
+                .collect();
             free.sort_by_key(|h| h.to_offset());
             if let Some(first) = free.first() {
                 return first.to_offset();
             }
+            // Every ring is searched for an exit before one without is accepted,
+            // and only as a last resort.
+            if ring == 3 && fallback.is_none() {
+                let mut plain: Vec<Hex> = seen.iter().copied().filter(|&h| self.can_stand(h, taken)).collect();
+                plain.sort_by_key(|h| h.to_offset());
+                fallback = plain.first().copied();
+            }
             frontier = next;
         }
-        (row, col)
+        fallback
+            .map(|h| h.to_offset())
+            .unwrap_or((row, col))
+    }
+
+    /// Can a unit stand on this hex at all?
+    fn can_stand(&self, hex: Hex, taken: &[Hex]) -> bool {
+        !taken.contains(&hex)
+            && self
+                .map
+                .get(hex)
+                .map(|mh| mh.terrain.passable())
+                .unwrap_or(false)
+    }
+
+    /// Is there anywhere to go from this hex?
+    fn has_exit(&self, hex: Hex, taken: &[Hex]) -> bool {
+        hex.neighbors().iter().any(|&n| self.can_stand(n, taken))
+    }
+
+    /// A hex a unit can both stand on and leave. Used to settle rosters that are
+    /// placed at printed hexes directly rather than through [`deploy`].
+    fn standable(&self, hex: Hex, others: &[Hex]) -> bool {
+        self.can_stand(hex, others) && self.has_exit(hex, others)
     }
 }
 
@@ -504,7 +548,7 @@ struct Deployed {
 
 fn deploy(theatre: &Theatre, table: &[Deployed]) -> Vec<UnitSpec> {
     let mut taken: Vec<Hex> = Vec::new();
-    table
+    let mut units: Vec<UnitSpec> = table
         .iter()
         .map(|d| {
             let (row, col) = theatre.at(d.sheet, d.cc, d.rr);
@@ -522,7 +566,48 @@ fn deploy(theatre: &Theatre, table: &[Deployed]) -> Vec<UnitSpec> {
                 col,
             )
         })
-        .collect()
+        .collect();
+    settle(theatre, &mut units);
+    units
+}
+
+/// Nothing may start the game without a legal move.
+///
+/// A cluster spills onto the ground nearest its printed hex, and along this coast
+/// that ground is often a one-hex pocket between the sea and a swamp. Units are
+/// placed one after another, so the last to arrive can take the only way out of
+/// an earlier one's hex. Any unit left with nowhere to go is moved to the nearest
+/// hex that has a free exit, and the pass repeats because each move is a new
+/// neighbour for someone else.
+fn settle(theatre: &Theatre, units: &mut [UnitSpec]) {
+    for _ in 0..units.len() {
+        let taken: Vec<Hex> = units
+            .iter()
+            .map(|u| Hex::from_offset(u.row, u.col))
+            .collect();
+        let mut moved = false;
+        for i in 0..units.len() {
+            let here = Hex::from_offset(units[i].row, units[i].col);
+            let others: Vec<Hex> = taken
+                .iter()
+                .enumerate()
+                .filter(|(j, h)| *j != i && **h != here)
+                .map(|(_, h)| *h)
+                .collect();
+            if theatre.standable(here, &others) {
+                continue;
+            }
+            let (row, col) = theatre.nearest_free(units[i].row, units[i].col, &others);
+            if (row, col) != (units[i].row, units[i].col) {
+                units[i].row = row;
+                units[i].col = col;
+                moved = true;
+            }
+        }
+        if !moved {
+            break;
+        }
+    }
 }
 
 /// Scenario Group Two, The Desert Fox (§61): Rommel's arrival, the race for
@@ -606,12 +691,12 @@ pub fn desert_fox_scenario() -> Scenario {
             // §61.31 Commonwealth land forces, at the hexes printed.
             Deployed { name: "3rd Armoured Bde", side: al, nationality: br, kind: arm, strength: 5, organization: bde, morale: 1, sheet: 'A', cc: 20, rr: 22 },
             Deployed { name: "2nd Support Group", side: al, nationality: br, kind: mot, strength: 4, organization: bde, morale: 0, sheet: 'A', cc: 20, rr: 21 },
-            Deployed { name: "3rd Indian Motor Bde", side: al, nationality: cw, kind: mot, strength: 4, organization: bde, morale: 0, sheet: 'C', cc: 45, rr: 07 },
-            Deployed { name: "1st Free French Motor Coy", side: al, nationality: cw, kind: mot, strength: 1, organization: coy, morale: 0, sheet: 'B', cc: 40, rr: 04 },
+            Deployed { name: "3rd Indian Motor Bde", side: al, nationality: cw, kind: mot, strength: 4, organization: bde, morale: 0, sheet: 'C', cc: 45, rr: 7 },
+            Deployed { name: "1st Free French Motor Coy", side: al, nationality: cw, kind: mot, strength: 1, organization: coy, morale: 0, sheet: 'B', cc: 40, rr: 4 },
             // The triangle Tocra (B5501) — Er Regima (A4830) — Benghazi.
             Deployed { name: "24th Australian Bde", side: al, nationality: cw, kind: inf, strength: 5, organization: bde, morale: 1, sheet: 'A', cc: 48, rr: 30 },
-            Deployed { name: "20th Australian Bde", side: al, nationality: cw, kind: inf, strength: 5, organization: bde, morale: 1, sheet: 'B', cc: 55, rr: 01 },
-            Deployed { name: "Tobruk Fortress (26th Aus Bde)", side: al, nationality: cw, kind: inf, strength: 5, organization: bde, morale: 1, sheet: 'C', cc: 48, rr: 07 },
+            Deployed { name: "20th Australian Bde", side: al, nationality: cw, kind: inf, strength: 5, organization: bde, morale: 1, sheet: 'B', cc: 55, rr: 1 },
+            Deployed { name: "Tobruk Fortress (26th Aus Bde)", side: al, nationality: cw, kind: inf, strength: 5, organization: bde, morale: 1, sheet: 'C', cc: 48, rr: 7 },
             Deployed { name: "Layforce", side: al, nationality: br, kind: inf, strength: 1, organization: coy, morale: 1, sheet: 'E', cc: 36, rr: 13 },
             Deployed { name: "Mersa Matruh Garrison", side: al, nationality: br, kind: inf, strength: 3, organization: bde, morale: 0, sheet: 'D', cc: 37, rr: 14 },
             Deployed { name: "Polish Bde (Cairo)", side: al, nationality: cw, kind: inf, strength: 4, organization: bde, morale: 0, sheet: 'E', cc: 17, rr: 30 },
@@ -624,13 +709,13 @@ pub fn desert_fox_scenario() -> Scenario {
             Deployed { name: "200th Engineer Bn", side: ax, nationality: ger, kind: inf, strength: 2, organization: bn, morale: 0, sheet: 'A', cc: 18, rr: 16 },
             Deployed { name: "Ariete Division", side: ax, nationality: ita, kind: arm, strength: 6, organization: div, morale: 0, sheet: 'A', cc: 18, rr: 16 },
             Deployed { name: "Pavia Division", side: ax, nationality: ita, kind: inf, strength: 5, organization: div, morale: -1, sheet: 'A', cc: 20, rr: 10 },
-            Deployed { name: "Bologna Division", side: ax, nationality: ita, kind: inf, strength: 5, organization: div, morale: -1, sheet: 'A', cc: 23, rr: 10 },
-            Deployed { name: "Brescia Division", side: ax, nationality: ita, kind: inf, strength: 5, organization: div, morale: -1, sheet: 'A', cc: 25, rr: 10 },
-            Deployed { name: "Savona Division", side: ax, nationality: ita, kind: inf, strength: 5, organization: div, morale: -1, sheet: 'A', cc: 27, rr: 03 },
+            Deployed { name: "Bologna Division", side: ax, nationality: ita, kind: inf, strength: 5, organization: div, morale: -1, sheet: 'A', cc: 22, rr: 8 },
+            Deployed { name: "Brescia Division", side: ax, nationality: ita, kind: inf, strength: 5, organization: div, morale: -1, sheet: 'A', cc: 24, rr: 6 },
+            Deployed { name: "Savona Division", side: ax, nationality: ita, kind: inf, strength: 5, organization: div, morale: -1, sheet: 'A', cc: 27, rr: 3 },
             // The Tripoli box, the nearest on-map hex to it.
-            Deployed { name: "Trento Division", side: ax, nationality: ita, kind: mot, strength: 6, organization: div, morale: -1, sheet: 'A', cc: 21, rr: 09 },
-            Deployed { name: "Sabratha Division (reduced)", side: ax, nationality: ita, kind: inf, strength: 2, organization: div, morale: -2, sheet: 'A', cc: 22, rr: 09 },
-            Deployed { name: "XXI Corps Arty", side: ax, nationality: ita, kind: art, strength: 4, organization: bde, morale: -1, sheet: 'A', cc: 23, rr: 09 },
+            Deployed { name: "Trento Division", side: ax, nationality: ita, kind: mot, strength: 6, organization: div, morale: -1, sheet: 'A', cc: 21, rr: 9 },
+            Deployed { name: "Sabratha Division (reduced)", side: ax, nationality: ita, kind: inf, strength: 2, organization: div, morale: -2, sheet: 'A', cc: 22, rr: 9 },
+            Deployed { name: "XXI Corps Arty", side: ax, nationality: ita, kind: art, strength: 4, organization: bde, morale: -1, sheet: 'A', cc: 23, rr: 9 },
         ],
     );
 
@@ -730,9 +815,9 @@ pub fn crusader_scenario() -> Scenario {
         &theatre,
         &[
             // §62.31 Commonwealth forces, each within one hex of its hex.
-            Deployed { name: "32nd Army Tank Bde", side: al, nationality: br, kind: arm, strength: 5, organization: bde, morale: 1, sheet: 'C', cc: 48, rr: 07 },
-            Deployed { name: "Polish Carpathian Bde", side: al, nationality: cw, kind: inf, strength: 4, organization: bde, morale: 1, sheet: 'C', cc: 48, rr: 07 },
-            Deployed { name: "70th Infantry Division", side: al, nationality: br, kind: inf, strength: 7, organization: div, morale: 1, sheet: 'C', cc: 48, rr: 07 },
+            Deployed { name: "32nd Army Tank Bde", side: al, nationality: br, kind: arm, strength: 5, organization: bde, morale: 1, sheet: 'C', cc: 48, rr: 7 },
+            Deployed { name: "Polish Carpathian Bde", side: al, nationality: cw, kind: inf, strength: 4, organization: bde, morale: 1, sheet: 'C', cc: 48, rr: 7 },
+            Deployed { name: "70th Infantry Division", side: al, nationality: br, kind: inf, strength: 7, organization: div, morale: 1, sheet: 'C', cc: 48, rr: 7 },
             Deployed { name: "7th Armoured Bde", side: al, nationality: br, kind: arm, strength: 5, organization: bde, morale: 1, sheet: 'C', cc: 41, rr: 11 },
             Deployed { name: "Kings Dragoon Gds", side: al, nationality: br, kind: mot, strength: 3, organization: bde, morale: 1, sheet: 'C', cc: 41, rr: 31 },
             Deployed { name: "4th South African Armd Car Bn", side: al, nationality: cw, kind: mot, strength: 2, organization: bn, morale: 0, sheet: 'C', cc: 38, rr: 14 },
@@ -756,21 +841,21 @@ pub fn crusader_scenario() -> Scenario {
             // §62.41 Axis forces.
             Deployed { name: "33rd Aufklarungs Bn", side: ax, nationality: ger, kind: mot, strength: 2, organization: bn, morale: 1, sheet: 'C', cc: 40, rr: 14 },
             Deployed { name: "3rd Aufklarungs Bn", side: ax, nationality: ger, kind: mot, strength: 2, organization: bn, morale: 1, sheet: 'C', cc: 40, rr: 15 },
-            Deployed { name: "Ariete Division", side: ax, nationality: ita, kind: arm, strength: 6, organization: div, morale: 0, sheet: 'C', cc: 41, rr: 08 },
+            Deployed { name: "Ariete Division", side: ax, nationality: ita, kind: arm, strength: 6, organization: div, morale: 0, sheet: 'C', cc: 41, rr: 8 },
             Deployed { name: "21st Panzer Division", side: ax, nationality: ger, kind: arm, strength: 8, organization: div, morale: 2, sheet: 'C', cc: 42, rr: 16 },
-            Deployed { name: "Corps Arty (12 Pav, 27 Bre)", side: ax, nationality: ita, kind: art, strength: 3, organization: bde, morale: -1, sheet: 'C', cc: 43, rr: 06 },
-            Deployed { name: "RECAM", side: ax, nationality: ita, kind: mot, strength: 2, organization: bn, morale: 0, sheet: 'C', cc: 44, rr: 06 },
-            Deployed { name: "Pavia Division", side: ax, nationality: ita, kind: inf, strength: 5, organization: div, morale: -1, sheet: 'C', cc: 44, rr: 07 },
-            Deployed { name: "155th Rifle Regt (90 Le)", side: ax, nationality: ger, kind: inf, strength: 4, organization: bde, morale: 1, sheet: 'C', cc: 44, rr: 08 },
+            Deployed { name: "Corps Arty (12 Pav, 27 Bre)", side: ax, nationality: ita, kind: art, strength: 3, organization: bde, morale: -1, sheet: 'C', cc: 43, rr: 6 },
+            Deployed { name: "RECAM", side: ax, nationality: ita, kind: mot, strength: 2, organization: bn, morale: 0, sheet: 'C', cc: 44, rr: 6 },
+            Deployed { name: "Pavia Division", side: ax, nationality: ita, kind: inf, strength: 5, organization: div, morale: -1, sheet: 'C', cc: 44, rr: 7 },
+            Deployed { name: "155th Rifle Regt (90 Le)", side: ax, nationality: ger, kind: inf, strength: 4, organization: bde, morale: 1, sheet: 'C', cc: 44, rr: 8 },
             Deployed { name: "361st Afrika Regt (90 Le)", side: ax, nationality: ger, kind: inf, strength: 4, organization: bde, morale: 1, sheet: 'C', cc: 44, rr: 11 },
-            Deployed { name: "XXI Corps Arty", side: ax, nationality: ita, kind: art, strength: 4, organization: bde, morale: -1, sheet: 'C', cc: 45, rr: 07 },
-            Deployed { name: "Trento Division", side: ax, nationality: ita, kind: mot, strength: 6, organization: div, morale: -1, sheet: 'C', cc: 46, rr: 06 },
-            Deployed { name: "Bologna Division", side: ax, nationality: ita, kind: inf, strength: 5, organization: div, morale: -1, sheet: 'C', cc: 46, rr: 08 },
+            Deployed { name: "XXI Corps Arty", side: ax, nationality: ita, kind: art, strength: 4, organization: bde, morale: -1, sheet: 'C', cc: 45, rr: 7 },
+            Deployed { name: "Trento Division", side: ax, nationality: ita, kind: mot, strength: 6, organization: div, morale: -1, sheet: 'C', cc: 46, rr: 6 },
+            Deployed { name: "Bologna Division", side: ax, nationality: ita, kind: inf, strength: 5, organization: div, morale: -1, sheet: 'C', cc: 46, rr: 8 },
                         Deployed { name: "15th Panzer Division", side: ax, nationality: ger, kind: arm, strength: 8, organization: div, morale: 2, sheet: 'C', cc: 46, rr: 13 },
-            Deployed { name: "Brescia Division", side: ax, nationality: ita, kind: inf, strength: 5, organization: div, morale: -1, sheet: 'C', cc: 48, rr: 04 },
+            Deployed { name: "Brescia Division", side: ax, nationality: ita, kind: inf, strength: 5, organization: div, morale: -1, sheet: 'C', cc: 48, rr: 4 },
             // "Divided approximately equally amongst B4432, C4303 and C4102" —
             // one division, one counter, so it stands at the middle of the three.
-            Deployed { name: "Trieste Division", side: ax, nationality: ita, kind: mot, strength: 6, organization: div, morale: -1, sheet: 'C', cc: 43, rr: 03 },
+            Deployed { name: "Trieste Division", side: ax, nationality: ita, kind: mot, strength: 6, organization: div, morale: -1, sheet: 'C', cc: 43, rr: 3 },
             // The triangle C3916 — Sidi Omar (C3618) — C3922.
             Deployed { name: "Savona Division", side: ax, nationality: ita, kind: inf, strength: 5, organization: div, morale: -1, sheet: 'C', cc: 36, rr: 18 },
             Deployed { name: "Bardia Garrison", side: ax, nationality: ita, kind: inf, strength: 4, organization: bde, morale: -1, sheet: 'C', cc: 43, rr: 21 },
@@ -842,24 +927,24 @@ pub fn el_alamein_scenario() -> Scenario {
         &theatre,
         &[
             // §63.31 Commonwealth land forces.
-            Deployed { name: "9th Australian Division", side: al, nationality: cw, kind: inf, strength: 7, organization: div, morale: 1, sheet: 'E', cc: 31, rr: 01 },
-            Deployed { name: "24th Australian Bde", side: al, nationality: cw, kind: inf, strength: 5, organization: bde, morale: 1, sheet: 'E', cc: 30, rr: 01 },
+            Deployed { name: "9th Australian Division", side: al, nationality: cw, kind: inf, strength: 7, organization: div, morale: 1, sheet: 'E', cc: 31, rr: 1 },
+            Deployed { name: "24th Australian Bde", side: al, nationality: cw, kind: inf, strength: 5, organization: bde, morale: 1, sheet: 'E', cc: 30, rr: 1 },
             Deployed { name: "51st Highland Division", side: al, nationality: br, kind: inf, strength: 7, organization: div, morale: 1, sheet: 'D', cc: 30, rr: 33 },
-            Deployed { name: "2nd New Zealand Division", side: al, nationality: cw, kind: inf, strength: 7, organization: div, morale: 2, sheet: 'E', cc: 29, rr: 01 },
-            Deployed { name: "1st South African Division", side: al, nationality: cw, kind: inf, strength: 7, organization: div, morale: 1, sheet: 'E', cc: 28, rr: 01 },
-            Deployed { name: "5th Indian Bde", side: al, nationality: cw, kind: inf, strength: 5, organization: bde, morale: 1, sheet: 'E', cc: 27, rr: 01 },
-            Deployed { name: "161st Indian Motor Bde", side: al, nationality: cw, kind: mot, strength: 5, organization: bde, morale: 1, sheet: 'E', cc: 26, rr: 01 },
-            Deployed { name: "50th Northumberland Division", side: al, nationality: br, kind: inf, strength: 7, organization: div, morale: 1, sheet: 'D', cc: 25, rr: 01 },
-            Deployed { name: "7th Armoured Division", side: al, nationality: br, kind: arm, strength: 8, organization: div, morale: 2, sheet: 'E', cc: 23, rr: 02 },
-            Deployed { name: "1st Armoured Division", side: al, nationality: br, kind: arm, strength: 8, organization: div, morale: 2, sheet: 'E', cc: 30, rr: 05 },
-            Deployed { name: "10th Armoured Division", side: al, nationality: br, kind: arm, strength: 8, organization: div, morale: 1, sheet: 'E', cc: 28, rr: 05 },
-            Deployed { name: "8th Armoured Division", side: al, nationality: br, kind: arm, strength: 8, organization: div, morale: 1, sheet: 'E', cc: 30, rr: 07 },
-            Deployed { name: "1st Army Tank Bde", side: al, nationality: br, kind: arm, strength: 5, organization: bde, morale: 1, sheet: 'E', cc: 29, rr: 04 },
-            Deployed { name: "44th Home Counties Division", side: al, nationality: br, kind: inf, strength: 7, organization: div, morale: 0, sheet: 'E', cc: 24, rr: 01 },
-            Deployed { name: "1st Free French Bde", side: al, nationality: cw, kind: inf, strength: 4, organization: bde, morale: 1, sheet: 'E', cc: 24, rr: 03 },
-            Deployed { name: "2nd Free French Bde", side: al, nationality: cw, kind: inf, strength: 4, organization: bde, morale: 1, sheet: 'E', cc: 24, rr: 03 },
-            Deployed { name: "21st Indian Bde", side: al, nationality: cw, kind: inf, strength: 5, organization: bde, morale: 1, sheet: 'E', cc: 22, rr: 01 },
-            Deployed { name: "Alamein AA Group", side: al, nationality: br, kind: art, strength: 3, organization: bde, morale: 0, sheet: 'E', cc: 30, rr: 02 },
+            Deployed { name: "2nd New Zealand Division", side: al, nationality: cw, kind: inf, strength: 7, organization: div, morale: 2, sheet: 'E', cc: 29, rr: 1 },
+            Deployed { name: "1st South African Division", side: al, nationality: cw, kind: inf, strength: 7, organization: div, morale: 1, sheet: 'E', cc: 28, rr: 1 },
+            Deployed { name: "5th Indian Bde", side: al, nationality: cw, kind: inf, strength: 5, organization: bde, morale: 1, sheet: 'E', cc: 27, rr: 1 },
+            Deployed { name: "161st Indian Motor Bde", side: al, nationality: cw, kind: mot, strength: 5, organization: bde, morale: 1, sheet: 'E', cc: 26, rr: 1 },
+            Deployed { name: "50th Northumberland Division", side: al, nationality: br, kind: inf, strength: 7, organization: div, morale: 1, sheet: 'D', cc: 25, rr: 1 },
+            Deployed { name: "7th Armoured Division", side: al, nationality: br, kind: arm, strength: 8, organization: div, morale: 2, sheet: 'E', cc: 23, rr: 2 },
+            Deployed { name: "1st Armoured Division", side: al, nationality: br, kind: arm, strength: 8, organization: div, morale: 2, sheet: 'E', cc: 30, rr: 5 },
+            Deployed { name: "10th Armoured Division", side: al, nationality: br, kind: arm, strength: 8, organization: div, morale: 1, sheet: 'E', cc: 28, rr: 5 },
+            Deployed { name: "8th Armoured Division", side: al, nationality: br, kind: arm, strength: 8, organization: div, morale: 1, sheet: 'E', cc: 30, rr: 7 },
+            Deployed { name: "1st Army Tank Bde", side: al, nationality: br, kind: arm, strength: 5, organization: bde, morale: 1, sheet: 'E', cc: 29, rr: 4 },
+            Deployed { name: "44th Home Counties Division", side: al, nationality: br, kind: inf, strength: 7, organization: div, morale: 0, sheet: 'E', cc: 24, rr: 1 },
+            Deployed { name: "1st Free French Bde", side: al, nationality: cw, kind: inf, strength: 4, organization: bde, morale: 1, sheet: 'E', cc: 24, rr: 3 },
+            Deployed { name: "2nd Free French Bde", side: al, nationality: cw, kind: inf, strength: 4, organization: bde, morale: 1, sheet: 'E', cc: 24, rr: 3 },
+            Deployed { name: "21st Indian Bde", side: al, nationality: cw, kind: inf, strength: 5, organization: bde, morale: 1, sheet: 'E', cc: 22, rr: 1 },
+            Deployed { name: "Alamein AA Group", side: al, nationality: br, kind: art, strength: 3, organization: bde, morale: 0, sheet: 'E', cc: 30, rr: 2 },
             // §63.41 Axis land forces.
             Deployed { name: "90th Light Division", side: ax, nationality: ger, kind: mot, strength: 7, organization: div, morale: 1, sheet: 'D', cc: 33, rr: 28 },
             Deployed { name: "15th Panzer Division", side: ax, nationality: ger, kind: arm, strength: 8, organization: div, morale: 2, sheet: 'D', cc: 31, rr: 32 },
