@@ -67,12 +67,16 @@ fn no_scenario_destroys_a_unit_before_turn_one() {
     for id in Scenario::ids() {
         let scenario = Scenario::by_id(id).unwrap();
         let state = GameState::new(scenario, 7);
-        for unit in state.units.values().filter(|u| u.eliminated()) {
-            panic!(
-                "{id}: {} died in the opening supply phase, before either player moved",
-                unit.name
-            );
-        }
+        let dead: Vec<&str> = state
+            .units
+            .values()
+            .filter(|u| u.eliminated())
+            .map(|u| u.name.as_str())
+            .collect();
+        assert!(
+            dead.is_empty(),
+            "{id}: {dead:?} died in the opening supply phase, before either player moved"
+        );
     }
 }
 

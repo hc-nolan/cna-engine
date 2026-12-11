@@ -80,10 +80,25 @@ this engine, and where they still are not the print:
   Oasis companies at Maaten Groter (A1318) and Magadah (A0817). The engine has no raid
   mechanic, and it supplies a unit only by tracing to a depot, so as ordinary counters
   they would wither inside a week.
-- **Supply is the print's dumps, placed as depots.** §61.36, §62.35 and §63.35 name
-  where each side's dumps go, and those placements are what keep the deployments fed:
-  the engine traces supply four hexes off-road, or one depot to another along the road
-  network, and this theatre fights in the open desert between the roads.
+- **Supply is the print's dumps, placed as depots**, and the printed lorry counts are
+  each scenario's weekly truck allowance: §61.35/§61.43 (Desert Fox), §62.34/§62.44
+  (Crusader) and §63.34/§63.44 (El Alamein). Reach is a haul budget in truck CP, not a
+  radius — the rulebook gives no radius, but its victory clauses do put a number on a
+  supply route ("≤ 60 truck CP" for the Commonwealth, "≤ 90" for the Axis), and terrain
+  costs are the ones movement already uses. Ground near a depot (16 CP) is fed without
+  spending a lorry; past that, each unit drawing supply costs a truck point.
 - **Victory is objective control at the horizon.** The engine scores who holds more of
   the named objectives; it does not implement §61.8's four-step ladder, §62.8's point
   differential, or §63.9's TOE-point tiebreak.
+
+## Known gaps in the transcription, 2026-12
+
+`full_map_cells` resolves an ambiguous `?` cell to Sea when *any* neighbour is Sea,
+which walled off the Nile Delta and left one-hex land islands at Alexandria and
+Tobruk. A garrison in one of those cannot sortie, and a vehicle that runs dry there
+cannot move at all, so it is refused every order it is given. A coastal `?` is now
+Sea only when most of what is known about it is Sea, which fixed the refusals but not
+the coast: the Delta around Alexandria is still a strip of islands, and two units
+(the 2nd NZ Division and the Polish Brigade, both supplied through Alexandria) are
+out of reach of their depot. The fix is to re-read sheets D–E of the terrain
+transcription against the page images, not to tune supply again.

@@ -49,6 +49,8 @@ pub struct GameState {
     pub(crate) axis_convoy: u32,
     pub(crate) depot_stock: HashMap<Hex, u32>,
     pub(crate) trucks: HashMap<Side, u32>,
+    /// The week's truck allowance per side, from the scenario's printed lorries.
+    pub(crate) truck_pool: [(Side, u32); 2],
     pub(crate) reinforcements: Vec<(u32, UnitSpec)>,
     /// The standing intent each unit is executing, as the side that owns it wrote
     /// it. Ordered by unit id so the observation is byte-identical across runs.
@@ -67,13 +69,45 @@ pub struct Plan {
     pub turn: u32,
 }
 
-/// Truck delivery range in hexes (a reduced-scenario abstraction of truck CP).
-const TRUCK_RANGE: i32 = 12;
-/// Per-side truck points, replenished weekly (§54).
+/// Supply reach, in truck CP.
+///
+/// The rulebook puts no radius on a depot — delivery is physical (§49.15-18,
+/// 50.15-17, 51.12-17): cargo has to be hauled to the consumer's hex by truck,
+/// rail or aircraft. The only numbers it puts on a supply route are in the
+/// victory clauses, which require a side to trace "≤ 60 truck CP" (Commonwealth)
+/// or "≤ 90" (Axis) to be considered supplied to the Delta or to Alexandria.
+/// Those are the haul budgets here, and terrain costs are the ones movement
+/// already uses, so a hex of desert costs a truck the same 4 CP it costs a tank.
+///
+/// It replaces a flat 4-hex off-road / 12-hex truck range, which starved every
+/// deployment fought away from the coast road — which, in this theatre, is all of
+/// them — and a unit that runs dry cannot move to reach supply, so the board
+/// froze one hex at a time.
+const SUPPLY_ROUTE_CP: [(Side, u32); 2] = [(Side::Allied, 60), (Side::Axis, 90)];
+
+/// How far a unit is fed without a lorry being spent on it: the depot's own
+/// delivery, or the unit's attached first-line transport. 16 CP is four hexes of
+/// desert for a motorized column, which is the radius the engine used before it
+/// had a haul budget at all. Beyond that the cargo has to be carried, so it
+/// costs a truck point — and a side with no lorries left is as far as its depots
+/// reach, no further.
+const FOOT_HAUL_CP: u32 = 16;
+/// Per-side truck points a week, when the scenario does not print its own totals
+/// (§54). Scenarios transcribed from the rulebook carry the printed lorry counts.
 const TRUCK_POOL: [(Side, u32); 2] = [(Side::Allied, 6), (Side::Axis, 4)];
 
 impl GameState {
     pub fn new(scenario: Scenario, seed: u64) -> Self {
+        // A scenario transcribed from the print carries that print's lorry count;
+        // the reduced scenarios fall back to the engine's own allowance.
+        let pool: [(Side, u32); 2] = if scenario.trucks.iter().any(|(_, n)| *n > 0) {
+            [
+                (Side::Allied, scenario.trucks.iter().filter(|(s, _)| *s == Side::Allied).map(|(_, n)| *n).sum()),
+                (Side::Axis, scenario.trucks.iter().filter(|(s, _)| *s == Side::Axis).map(|(_, n)| *n).sum()),
+            ]
+        } else {
+            TRUCK_POOL
+        };
         let mut units = HashMap::new();
         let mut next_id: UnitId = 1;
         for spec in &scenario.units {
@@ -126,7 +160,8 @@ impl GameState {
             depot_damage: HashMap::new(),
             axis_convoy: 0,
             depot_stock: HashMap::new(),
-            trucks: HashMap::from(TRUCK_POOL),
+            trucks: HashMap::from(pool),
+            truck_pool: pool,
             reinforcements: scenario.reinforcements,
             plans: BTreeMap::new(),
         };
@@ -171,7 +206,7 @@ impl GameState {
             tons,
         });
         self.replenish_depots();
-        for (s, n) in TRUCK_POOL {
+        for (s, n) in self.truck_pool {
             self.trucks.insert(s, n);
         }
         self.log.push(Event::TurnStart {
@@ -319,25 +354,67 @@ impl GameState {
         }
     }
 
-    /// A unit can trace supply to a depot if it is on the depot, both are on the
-    /// road/coast network, or the depot is within the off-road radius.
-    fn traces_to(&self, unit_hex: Hex, depot: Hex) -> bool {
-        if unit_hex == depot {
-            return true;
-        }
+    /// The railhead rule: a unit on the road/coast network draws from any depot on
+    /// it, however far, because the cargo travels by rail and lorry along the
+    /// network rather than across the desert.
+    fn on_the_network_with(&self, unit_hex: Hex, depot: Hex) -> bool {
         let uh = self.map.get(unit_hex).map(|m| m.terrain);
         let dh = self.map.get(depot).map(|m| m.terrain);
-        if let (Some(uh), Some(dh)) = (uh, dh) {
-            if uh.is_road_network() && dh.is_road_network() {
-                return true;
+        match (uh, dh) {
+            (Some(uh), Some(dh)) => uh.is_road_network() && dh.is_road_network(),
+            _ => false,
+        }
+    }
+
+    /// What a truck spends reaching each hex from one depot, in CP, capped at the
+    /// side's haul budget. Multi-source Dijkstra over passable ground; the map is
+    /// a few thousand hexes, so this is cheaper than it looks and it is computed
+    /// once per supply phase, not per unit.
+    fn truck_reach(&self, depot: Hex, budget: u32) -> HashMap<Hex, u32> {
+        use std::cmp::Reverse;
+        use std::collections::BinaryHeap;
+        let mut best: HashMap<Hex, u32> = HashMap::from([(depot, 0)]);
+        let mut heap: BinaryHeap<Reverse<(u32, i16, i16)>> = BinaryHeap::new();
+        let (r0, c0) = depot.to_offset();
+        heap.push(Reverse((0, r0, c0)));
+        while let Some(Reverse((cp, row, col))) = heap.pop() {
+            let hex = Hex::from_offset(row, col);
+            if cp > *best.get(&hex).unwrap_or(&u32::MAX) {
+                continue;
+            }
+            for next in hex.neighbors() {
+                let Some(cell) = self.map.get(next) else {
+                    continue;
+                };
+                if !cell.terrain.passable() {
+                    continue;
+                }
+                let total = cp + u32::from(cell.terrain.move_cost(true));
+                if total > budget {
+                    continue;
+                }
+                if total < *best.get(&next).unwrap_or(&u32::MAX) {
+                    best.insert(next, total);
+                    let (nr, nc) = next.to_offset();
+                    heap.push(Reverse((total, nr, nc)));
+                }
             }
         }
-        unit_hex.distance(depot) <= 4
+        best
     }
 
     fn run_supply(&mut self) {
         let side = self.active;
         let depots = self.map.depots_of(side);
+        let budget = SUPPLY_ROUTE_CP
+            .iter()
+            .find(|(s, _)| *s == side)
+            .map(|(_, cp)| *cp)
+            .unwrap_or(60);
+        let reach: Vec<HashMap<Hex, u32>> = depots
+            .iter()
+            .map(|&d| self.truck_reach(d, budget))
+            .collect();
 
         // Sort units nearest-to-depot first so that, when a depot's stock runs
         // out, the farthest units starve first (physical delivery). Ties break on
@@ -373,12 +450,16 @@ impl GameState {
             // Draw from the nearest depot that traces to this unit (or that a
             // truck can reach) and has stock. Truck delivery consumes a truck point.
             let mut in_supply = false;
-            for &d in &depots {
-                let traced = self.traces_to(hex, d);
+            for (i, &d) in depots.iter().enumerate() {
+                let traced = hex == d || self.on_the_network_with(hex, d);
+                let haul = reach[i].get(&hex).copied().filter(|cp| *cp <= budget);
+                // Nearby ground is the depot's own delivery; past that, cargo rides.
+                let on_foot = haul.map(|cp| cp <= FOOT_HAUL_CP).unwrap_or(false);
                 let by_truck = !traced
-                    && self.trucks.get(&side).copied().unwrap_or(0) > 0
-                    && hex.distance(d) <= TRUCK_RANGE;
-                if !traced && !by_truck {
+                    && haul.is_some()
+                    && !on_foot
+                    && self.trucks.get(&side).copied().unwrap_or(0) > 0;
+                if !traced && !on_foot && !by_truck {
                     continue;
                 }
                 if let Some(stock) = self.depot_stock.get_mut(&d) {

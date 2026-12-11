@@ -128,6 +128,13 @@ leaf carries which deployment) rather than from its OCR, which cannot be encoded
 | `crusader` | §62 Operation Crusader | GT57 OS3–GT65 OS1 | 8 | 1941-11 |
 | `el-alamein` | §63 El Alamein (The Last Chance) | GT102–GT111 | 10 | 1942-10 |
 
+The three transcribed groups also carry the rulebook's own lorry counts, which are the
+scenario's weekly truck allowance. Supply reach is a haul budget in truck CP rather than a
+radius — the rulebook gives no radius, but its victory clauses do put a number on a supply
+route (≤ 60 truck CP for the Commonwealth, ≤ 90 for the Axis) — so a deployment fought away
+from the coast road is fed by lorry instead of starving in place, which is what a flat
+four-hex radius did.
+
 Each is encoded at the engine's granularity: one counter per formation a player orders, with a
 formation's assigned sub-units (AT/AA/artillery regiments, tank battalions on loan) folded into the
 parent, headquarters counters left out, and strength following `compass_scenario`'s bands — division

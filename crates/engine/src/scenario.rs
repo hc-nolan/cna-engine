@@ -57,6 +57,11 @@ pub struct Scenario {
     pub units: Vec<UnitSpec>,
     /// (arrival turn, unit spec). Arrival turn is 1-based, evaluated at turn start.
     pub reinforcements: Vec<(u32, UnitSpec)>,
+    /// The lorries a side has for delivery in a week, as the rulebook prints them
+    /// (§61.35/§61.43, §62.34/§62.44, §63.34/§63.44). Empty means the engine's own
+    /// allowance, which is what the reduced scenarios use.
+    #[serde(default)]
+    pub trucks: Vec<(Side, u32)>,
 }
 
 /// The Phase-1 scenario: a coastal-desert slice of the Via Balbia theatre,
@@ -148,6 +153,7 @@ pub fn default_scenario() -> Scenario {
         map,
         units,
         reinforcements,
+        trucks: Vec::new(),
     }
 }
 
@@ -196,7 +202,12 @@ fn full_map_cells() -> (Vec<(Hex, Terrain)>, i16, i16) {
                 if nbrs.is_empty() {
                     // Isolated `?` outside the footprint — not a playable hex.
                     None
-                } else if nbrs.iter().any(|t| *t == Terrain::Sea) {
+                } else if nbrs.iter().filter(|t| **t == Terrain::Sea).count() * 2 > nbrs.len() {
+                    // A coastal `?` is Sea only when most of what is known about
+                    // it is Sea. Deciding on a single sea neighbour walled off the
+                    // Nile Delta and left one-hex islands at Alexandria, Tobruk and
+                    // Bardia: a garrison on one of those can never sortie, and every
+                    // order it is given is refused.
                     Some((*h, Terrain::Sea))
                 } else {
                     // Ties are common (an ambiguous cell between two kinds of
@@ -249,7 +260,9 @@ pub fn compass_scenario() -> Scenario {
     theatre.port('C', 43, 21, axis, "Bardia", 100);
     theatre.port('C', 40, 21, axis, "Sollum", 100);
     theatre.port('D', 37, 14, allied, "Mersa Matruh", 100);
-    theatre.port('E', 36, 13, allied, "Alexandria", 30);
+    theatre.port('E', 36, 13, allied, "Alexandria", 3000);
+    // §60: "Unlimited supplies in Cairo/Alexandria as per the rules".
+    theatre.port('E', 17, 30, allied, "Cairo", 3000);
 
     // Victory objectives.
     for (sheet, cc, rr, name) in [
@@ -357,6 +370,8 @@ pub fn compass_scenario() -> Scenario {
         map: theatre.map,
         units,
         reinforcements,
+        // §60's lorry tables have not been read; the engine's own allowance stands.
+        trucks: Vec::new(),
     }
 }
 
@@ -626,7 +641,7 @@ pub fn desert_fox_scenario() -> Scenario {
     theatre.port('C', 43, 21, Side::Allied, "Bardia", 100);
     theatre.port('C', 40, 21, Side::Allied, "Sollum", 100);
     theatre.port('D', 37, 14, Side::Allied, "Mersa Matruh", 100);
-    theatre.port('E', 36, 13, Side::Allied, "Alexandria", 30);
+    theatre.port('E', 36, 13, Side::Allied, "Alexandria", 3000);
     // §61.44: the Axis dumps "may be placed at any hex between El Agheila and
     // Nofilia", and their base is the Tripoli holding box, which is off the map
     // — so the base becomes the nearest on-map port, Ras el Ali.
@@ -733,6 +748,11 @@ pub fn desert_fox_scenario() -> Scenario {
         UnitSpec::new("7th Armoured Division", al, br, arm, 8, div, 2, alex_r, alex_c),
     )];
 
+    // §61.35 and §61.43: the lorries each side has for delivery, light + medium +
+    // heavy. The Commonwealth total is both tables; the Axis is the Italian first
+    // and second/third line (the German first-line lorries come with their units).
+    let trucks = vec![(Side::Allied, 45 + 100 + 25 + 25 + 175 + 35), (Side::Axis, 45 + 220 + 50 + 95 + 280 + 50)];
+
     Scenario {
         id: "desert-fox".to_string(),
         name: "The Desert Fox (§61)".to_string(),
@@ -742,6 +762,7 @@ pub fn desert_fox_scenario() -> Scenario {
         map: theatre.map,
         units,
         reinforcements,
+        trucks,
     }
 }
 
@@ -756,7 +777,7 @@ pub fn crusader_scenario() -> Scenario {
     theatre.port('C', 43, 21, Side::Axis, "Bardia", 100);
     theatre.port('C', 40, 21, Side::Axis, "Sollum", 100);
     theatre.port('D', 37, 14, Side::Allied, "Mersa Matruh", 100);
-    theatre.port('E', 36, 13, Side::Allied, "Alexandria", 30);
+    theatre.port('E', 36, 13, Side::Allied, "Alexandria", 3000);
     // §62.35 Commonwealth dumps, at the printed places; §62.45 Axis dumps.
     theatre.port('C', 41, 31, Side::Allied, "Sidi Barrani dump", 500);
     theatre.port('C', 10, 14, Side::Allied, "Giarabub dump", 200);
@@ -862,6 +883,12 @@ pub fn crusader_scenario() -> Scenario {
         ],
     );
 
+    // §62.34 and §62.44: the printed lorry counts, light + medium + heavy.
+    let trucks = vec![
+        (Side::Allied, 150 + 400 + 150),
+        (Side::Axis, (45 + 120 + 20) + (20 + 35 + 10) + (20 + 25 + 10) + (15 + 20 + 10) + (30 + 60)),
+    ];
+
     Scenario {
         id: "crusader".to_string(),
         name: "Operation Crusader (§62)".to_string(),
@@ -871,6 +898,7 @@ pub fn crusader_scenario() -> Scenario {
         map: theatre.map,
         units,
         reinforcements: Vec::new(),
+        trucks,
     }
 }
 
@@ -890,7 +918,7 @@ pub fn el_alamein_scenario() -> Scenario {
     theatre.port('C', 43, 21, Side::Axis, "Bardia", 100);
     theatre.port('C', 40, 21, Side::Axis, "Sollum", 100);
     theatre.port('D', 37, 14, Side::Axis, "Mersa Matruh", 100);
-    theatre.port('E', 36, 13, Side::Allied, "Alexandria", 30);
+    theatre.port('E', 36, 13, Side::Allied, "Alexandria", 3000);
     // §63.35: "One dump each must be placed at el Alamein, E2805, and E2403";
     // §63.45 gives the Axis dumps by name and leaves the rest to the player, so
     // the free ones sit behind the Axis line, not on it.
@@ -934,7 +962,7 @@ pub fn el_alamein_scenario() -> Scenario {
             Deployed { name: "1st South African Division", side: al, nationality: cw, kind: inf, strength: 7, organization: div, morale: 1, sheet: 'E', cc: 28, rr: 1 },
             Deployed { name: "5th Indian Bde", side: al, nationality: cw, kind: inf, strength: 5, organization: bde, morale: 1, sheet: 'E', cc: 27, rr: 1 },
             Deployed { name: "161st Indian Motor Bde", side: al, nationality: cw, kind: mot, strength: 5, organization: bde, morale: 1, sheet: 'E', cc: 26, rr: 1 },
-            Deployed { name: "50th Northumberland Division", side: al, nationality: br, kind: inf, strength: 7, organization: div, morale: 1, sheet: 'D', cc: 25, rr: 1 },
+            Deployed { name: "50th Northumberland Division", side: al, nationality: br, kind: inf, strength: 7, organization: div, morale: 1, sheet: 'E', cc: 25, rr: 1 },
             Deployed { name: "7th Armoured Division", side: al, nationality: br, kind: arm, strength: 8, organization: div, morale: 2, sheet: 'E', cc: 23, rr: 2 },
             Deployed { name: "1st Armoured Division", side: al, nationality: br, kind: arm, strength: 8, organization: div, morale: 2, sheet: 'E', cc: 30, rr: 5 },
             Deployed { name: "10th Armoured Division", side: al, nationality: br, kind: arm, strength: 8, organization: div, morale: 1, sheet: 'E', cc: 28, rr: 5 },
@@ -959,6 +987,10 @@ pub fn el_alamein_scenario() -> Scenario {
             Deployed { name: "101st Trieste Division", side: ax, nationality: ita, kind: mot, strength: 6, organization: div, morale: -1, sheet: 'D', cc: 33, rr: 26 },
             Deployed { name: "16th Pistoia Division", side: ax, nationality: ita, kind: inf, strength: 5, organization: div, morale: -1, sheet: 'D', cc: 33, rr: 25 },
             Deployed { name: "133rd Littorio Division", side: ax, nationality: ita, kind: arm, strength: 6, organization: div, morale: -1, sheet: 'D', cc: 32, rr: 32 },
+            // Printed at E3133, which is behind the Allied line and 37 hexes from
+            // the nearest Axis depot: kept where the print puts it, so this is the
+            // one Axis counter the supply model cannot feed. A supply element
+            // (which the engine has no counter for) is what fed it in the game.
             Deployed { name: "12th Bersaglieri Regt", side: ax, nationality: ita, kind: mot, strength: 2, organization: bn, morale: 0, sheet: 'E', cc: 31, rr: 33 },
             Deployed { name: "102nd Trento Division", side: ax, nationality: ita, kind: inf, strength: 6, organization: div, morale: -1, sheet: 'D', cc: 29, rr: 33 },
             Deployed { name: "7th Bersaglieri Regt", side: ax, nationality: ita, kind: mot, strength: 2, organization: bn, morale: 0, sheet: 'D', cc: 29, rr: 32 },
@@ -973,6 +1005,9 @@ pub fn el_alamein_scenario() -> Scenario {
         ],
     );
 
+    // §63.34 and §63.44: the printed lorry counts, light + medium + heavy.
+    let trucks = vec![(Side::Allied, 200 + 725 + 225), (Side::Axis, 115 + 350 + 75 + 50 + 100)];
+
     Scenario {
         id: "el-alamein".to_string(),
         name: "El Alamein (§63, The Last Chance)".to_string(),
@@ -982,6 +1017,7 @@ pub fn el_alamein_scenario() -> Scenario {
         map: theatre.map,
         units,
         reinforcements: Vec::new(),
+        trucks,
     }
 }
 
