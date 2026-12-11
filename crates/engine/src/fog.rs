@@ -1,7 +1,7 @@
 //! Fog-of-war observations: what a side may see.
 
 use crate::events::Event;
-use crate::map::{Hex, Site, Terrain};
+use crate::map::{Hex, Terrain};
 use crate::side::Side;
 use crate::state::GameState;
 use crate::unit::{Unit, UnitId, UnitType};
@@ -231,20 +231,15 @@ impl GameState {
 
         let mut depots = Vec::new();
         for &h in &self.map.depots {
-            if let Some(m) = self.map.get(h) {
-                if let Some(Site::Depot {
-                    side: s,
-                    name,
+            if let Some((side, name, capacity)) =
+                self.map.get(h).and_then(|m| m.site.as_ref()).and_then(|s| s.depot())
+            {
+                depots.push(DepotView {
+                    hex: h,
+                    name: name.to_string(),
+                    side,
                     capacity,
-                }) = &m.site
-                {
-                    depots.push(DepotView {
-                        hex: h,
-                        name: name.clone(),
-                        side: *s,
-                        capacity: *capacity,
-                    });
-                }
+                });
             }
         }
 

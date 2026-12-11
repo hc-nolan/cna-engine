@@ -2,7 +2,7 @@
 //! updates Elo, and persists each game's record (decisions + event log) for later
 //! spectating, replay and analysis.
 
-use cna_engine::{compass_scenario, default_scenario, GameState, Side};
+use cna_engine::{compass_scenario, default_scenario, GameState, Hex, Side};
 use cna_models::{
     build_agent, run_streaming_team, run_streaming_with_memory, run_session_id, Agent, AgentConfig,
     MemoryAgent, MemoryClient, MemorySession, Participant, RecallMode,
@@ -299,31 +299,30 @@ fn pick_scenario(id: Option<&str>, compass: bool) -> cna_engine::Scenario {
 /// not already decide it. This prints the setup: who holds the objectives, who has
 /// the strength, and how far the attacker has to walk - so a scenario's bias is a
 /// number in the log rather than an inference from the scoreboard.
-fn print_balance(scenario: cna_engine::Scenario, seed: u64) {
+fn print_balance(scenario: cna_engine::Scenario) {
     let name = scenario.name.clone();
     let id = scenario.id.clone();
     let horizon = scenario.turn_horizon;
     let (year, month) = (scenario.start_year, scenario.start_month);
-    let state = GameState::new(scenario, seed);
 
-    // Ground truth, not an observation: fog of war would hide the other side and
-    // make the Axis look like two units.
+    // Read the deployment, not the state a week later. The question this gate
+    // asks is what the setup hands each side, and the opening supply phase is
+    // not part of the setup: a unit parked off the road loses a strength point
+    // before anyone moves, which is a fact about supply reach, not about odds.
     let mut count = [0usize; 2];
     let mut strength = [0u32; 2];
-    for unit in state.units.values().filter(|u| !u.eliminated()) {
-        let i = usize::from(unit.side == Side::Axis);
+    let mut deployed: Vec<(Hex, Side)> = Vec::new();
+    for spec in &scenario.units {
+        let i = usize::from(spec.side == Side::Axis);
         count[i] += 1;
-        strength[i] += u32::from(unit.strength);
+        strength[i] += u32::from(spec.strength);
+        deployed.push((Hex::from_offset(spec.row, spec.col), spec.side));
     }
-    let objectives = state.map.objectives.clone();
+
+    let objectives = scenario.map.objectives.clone();
     let mut held = [0usize; 2];
     for &hex in &objectives {
-        match state
-            .units
-            .values()
-            .find(|u| !u.eliminated() && u.hex == Some(hex))
-            .map(|u| u.side)
-        {
+        match deployed.iter().find(|(h, _)| *h == hex).map(|(_, s)| *s) {
             Some(Side::Allied) => held[0] += 1,
             Some(Side::Axis) => held[1] += 1,
             None => {}
@@ -331,18 +330,12 @@ fn print_balance(scenario: cna_engine::Scenario, seed: u64) {
     }
     let allied_distance = objectives
         .iter()
-        .filter(|&&hex| {
-            !state
-                .units
-                .values()
-                .any(|u| !u.eliminated() && u.hex == Some(hex) && u.side == Side::Allied)
-        })
+        .filter(|&&hex| !deployed.iter().any(|(h, s)| *h == hex && *s == Side::Allied))
         .filter_map(|&hex| {
-            state
-                .units
-                .values()
-                .filter(|u| !u.eliminated() && u.side == Side::Allied)
-                .filter_map(|u| u.hex.map(|h| h.distance(hex)))
+            deployed
+                .iter()
+                .filter(|(_, s)| *s == Side::Allied)
+                .map(|(h, _)| h.distance(hex))
                 .min()
         })
         .min()
@@ -395,7 +388,7 @@ async fn main() {
         if let Some(t) = args.turns {
             scenario.turn_horizon = t;
         }
-        print_balance(scenario, args.seed);
+        print_balance(scenario);
         return;
     }
 

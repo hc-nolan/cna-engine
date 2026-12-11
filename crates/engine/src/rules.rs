@@ -3,7 +3,7 @@
 
 use crate::action::{Action, ActionError, ActionErrorKind};
 use crate::events::Event;
-use crate::map::{Hex, Site};
+use crate::map::Hex;
 use crate::rng::Rng;
 use crate::side::Side;
 use crate::state::GameState;
@@ -701,7 +701,8 @@ impl GameState {
             .map
             .get(target)
             .and_then(|m| m.site.as_ref())
-            .map(|s| matches!(s, Site::Depot { side: ds, .. } if *ds != side))
+            .and_then(|s| s.depot())
+            .map(|(ds, _, _)| ds != side)
             .unwrap_or(false);
 
         let mut supply_hit = 0;

@@ -25,7 +25,9 @@ export interface Hex {
 
 export type Site =
   | { kind: 'depot'; side: Side; name: string; capacity: number }
-  | { kind: 'objective'; name: string };
+  | { kind: 'objective'; name: string }
+  // A port that is also a victory objective: Tobruk, Bardia, Sollum, Alexandria.
+  | { kind: 'depotObjective'; side: Side; name: string; capacity: number };
 
 export interface MapHex {
   hex: Hex;

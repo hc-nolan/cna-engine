@@ -215,11 +215,35 @@ impl Terrain {
 }
 
 /// A named feature on a hex. Depots are supply sources; objectives are victory points.
+///
+/// A hex can be both — Tobruk, Bardia, Sollum and Alexandria are all ports *and*
+/// victory objectives — so the two are kept side by side rather than one erasing
+/// the other. Losing a port's depot silently starves the army standing on it.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Site {
     Depot { side: Side, name: String, capacity: u32 },
     Objective { name: String },
+    DepotObjective { side: Side, name: String, capacity: u32 },
+}
+
+impl Site {
+    /// The depot aspect, if this hex has one.
+    pub fn depot(&self) -> Option<(Side, &str, u32)> {
+        match self {
+            Site::Depot {
+                side,
+                name,
+                capacity,
+            }
+            | Site::DepotObjective {
+                side,
+                name,
+                capacity,
+            } => Some((*side, name.as_str(), *capacity)),
+            Site::Objective { .. } => None,
+        }
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -352,11 +376,22 @@ impl Map {
     pub fn add_depot(&mut self, row: i16, col: i16, side: Side, name: &str, capacity: u32) -> Hex {
         let hex = Hex::from_offset(row, col);
         if let Some(h) = self.get_mut(hex) {
-            h.site = Some(Site::Depot {
-                side,
-                name: name.to_string(),
-                capacity,
-            });
+            let site = match h.site.take() {
+                // The port a victory objective stands on keeps both.
+                Some(Site::Objective { .. }) | Some(Site::DepotObjective { .. }) => {
+                    Site::DepotObjective {
+                        side,
+                        name: name.to_string(),
+                        capacity,
+                    }
+                }
+                _ => Site::Depot {
+                    side,
+                    name: name.to_string(),
+                    capacity,
+                },
+            };
+            h.site = Some(site);
             h.name = Some(name.to_string());
         }
         self.depots.push(hex);
@@ -366,9 +401,26 @@ impl Map {
     pub fn add_objective(&mut self, row: i16, col: i16, name: &str) -> Hex {
         let hex = Hex::from_offset(row, col);
         if let Some(h) = self.get_mut(hex) {
-            h.site = Some(Site::Objective {
-                name: name.to_string(),
-            });
+            let site = match h.site.take() {
+                Some(Site::Depot {
+                    side,
+                    capacity,
+                    ..
+                })
+                | Some(Site::DepotObjective {
+                    side,
+                    capacity,
+                    ..
+                }) => Site::DepotObjective {
+                    side,
+                    name: name.to_string(),
+                    capacity,
+                },
+                _ => Site::Objective {
+                    name: name.to_string(),
+                },
+            };
+            h.site = Some(site);
             h.name = Some(name.to_string());
         }
         self.objectives.push(hex);
@@ -380,10 +432,11 @@ impl Map {
             .iter()
             .copied()
             .filter(|&h| {
-                matches!(
-                    self.get(h).and_then(|m| m.site.as_ref()),
-                    Some(Site::Depot { side: s, .. }) if *s == side
-                )
+                self.get(h)
+                    .and_then(|m| m.site.as_ref())
+                    .and_then(|s| s.depot())
+                    .map(|(s, _, _)| s == side)
+                    .unwrap_or(false)
             })
             .collect()
     }

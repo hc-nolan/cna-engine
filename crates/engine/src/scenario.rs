@@ -234,24 +234,7 @@ pub fn full_map() -> Map {
 /// printed `ccrr` coordinates (docs/data/compass-setup.md, map-features.md).
 /// Unit strengths/morale are placeholders pending full OB wiring.
 pub fn compass_scenario() -> Scenario {
-    let (cells, min_row, min_col) = full_map_cells();
-    let mut map = Map::from_axial_hexes(cells);
-
-    // Printed ccrr -> normalized offset (row, col).
-    let ccrr = |sheet: char, cc: i16, rr: i16| -> (i16, i16) {
-        let t = match sheet {
-            'A' => 0,
-            'B' => 33,
-            'C' => 66,
-            'D' => 99,
-            'E' => 132,
-            _ => 0,
-        };
-        let q = cc;
-        let r = rr + t - (cc + 1) / 2;
-        let (row, col) = Hex::new(q, r).to_offset();
-        (row - min_row, col - min_col)
-    };
+    let mut theatre = Theatre::new();
 
     let allied = Side::Allied;
     let axis = Side::Axis;
@@ -260,32 +243,27 @@ pub fn compass_scenario() -> Scenario {
     let ita = Nationality::Italian;
 
     // Ports (depots); capacity = weekly supply points, 1 point ≈ 1 ton.
-    let mut place = |sheet: char, cc: i16, rr: i16, side: Side, name: &str, cap: u32| {
-        let (r, c) = ccrr(sheet, cc, rr);
-        map.add_depot(r, c, side, name, cap);
-    };
-    place('A', 48, 27, axis, "Benghazi", 500);
-    place('B', 59, 25, axis, "Derna", 100);
-    place('C', 48, 07, axis, "Tobruk", 300);
-    place('C', 43, 21, axis, "Bardia", 100);
-    place('C', 40, 21, axis, "Sollum", 100);
-    place('D', 37, 14, allied, "Mersa Matruh", 100);
-    place('E', 36, 13, allied, "Alexandria", 30);
+    theatre.port('A', 48, 27, axis, "Benghazi", 500);
+    theatre.port('B', 59, 25, axis, "Derna", 100);
+    theatre.port('C', 48, 7, axis, "Tobruk", 300);
+    theatre.port('C', 43, 21, axis, "Bardia", 100);
+    theatre.port('C', 40, 21, axis, "Sollum", 100);
+    theatre.port('D', 37, 14, allied, "Mersa Matruh", 100);
+    theatre.port('E', 36, 13, allied, "Alexandria", 30);
 
     // Victory objectives.
     for (sheet, cc, rr, name) in [
-        ('C', 48, 07, "Tobruk"),
+        ('C', 48, 7, "Tobruk"),
         ('C', 43, 21, "Bardia"),
         ('C', 39, 22, "Halfaya Pass"),
         ('C', 41, 31, "Sidi Barrani"),
         ('C', 36, 18, "Sidi Omar"),
         ('C', 30, 19, "Fort Maddalena"),
-        ('C', 01, 27, "Siwa"),
+        ('C', 1, 27, "Siwa"),
         ('A', 20, 21, "Mersa Brega"),
         ('A', 18, 16, "El Agheila"),
     ] {
-        let (r, c) = ccrr(sheet, cc, rr);
-        map.add_objective(r, c, name);
+        theatre.objective(sheet, cc, rr, name);
     }
 
     // Starting formations (docs/data/compass-setup.md).
@@ -328,17 +306,17 @@ pub fn compass_scenario() -> Scenario {
         ("1st CCNN Division", 'C', 42, 18),
         ("63rd Cirene Division", 'C', 41, 20),
         ("62nd Marmarica Division", 'C', 39, 18),
-        ("64th Catanzaro Division", 'C', 47, 07),
-        ("4th CCNN Division", 'C', 45, 07),
+        ("64th Catanzaro Division", 'C', 47, 7),
+        ("4th CCNN Division", 'C', 45, 7),
         ("Benghazi Garrison", 'A', 48, 27),
-        ("Tobruk Garrison", 'C', 48, 07),
+        ("Tobruk Garrison", 'C', 48, 7),
         ("Bardia Garrison", 'C', 43, 21),
         ("Derna Garrison", 'B', 59, 25),
         ("Mersa Matruh Garrison", 'D', 37, 14),
     ];
     let mut units: Vec<UnitSpec> = units;
     for (name, sheet, cc, rr) in coords {
-        let (r, c) = ccrr(sheet, cc, rr);
+        let (r, c) = theatre.at(sheet, cc, rr);
         if let Some(spec) = units.iter_mut().find(|u| u.name == name) {
             spec.row = r;
             spec.col = c;
@@ -347,8 +325,8 @@ pub fn compass_scenario() -> Scenario {
 
     // Reinforcements arriving during the Italian Campaign (GT1–20), routed to
     // their side's entry port. Arrival turns from the OA "Arrives" column.
-    let (alex_r, alex_c) = ccrr('E', 36, 13);
-    let (ben_r, ben_c) = ccrr('A', 48, 27);
+    let (alex_r, alex_c) = theatre.at('E', 36, 13);
+    let (ben_r, ben_c) = theatre.at('A', 48, 27);
     let reinforcements = vec![
         // Commonwealth (enter via Alexandria).
         (1, UnitSpec::new("Polish (Carpathian) Brigade", allied, cw, UnitType::Infantry, 4, bde, 1, alex_r, alex_c)),
@@ -369,7 +347,7 @@ pub fn compass_scenario() -> Scenario {
         turn_horizon: 20,
         start_year: 1940,
         start_month: 9,
-        map,
+        map: theatre.map,
         units,
         reinforcements,
     }
@@ -400,6 +378,528 @@ impl Scenario {
     }
 }
 
+// --- The later scenario groups (§61, §62, §63) ---------------------------
+//
+// These groups live only in the rulebook's deployment tables (docs/data/
+// setup-pages.md maps them to scan leaves 79-86). Everything below was read off
+// the page images, not the OCR, and transcribes at the engine's own granularity:
+//
+//   * one counter per *formation* the player orders — a division or a brigade.
+//     A formation's assigned sub-units (AT/AA/artillery regiments, tank
+//     battalions on loan from another formation) are folded into the parent,
+//     because the engine's counters are formations and a battery does not get
+//     an order of its own.
+//   * pure headquarters counters are not modelled at all: the engine has no HQ
+//     unit, and a division's HQ slice is already inside its division.
+//   * strength follows `compass_scenario`'s convention — division 7-8, brigade
+//     4-5, independent battalion/regiment 2-3, company 1 — with the top of each
+//     band for armoured formations and the bottom for Italian infantry, whose
+//     counters were the weaker half of the Axis order of battle. Where the print
+//     says a formation has been reduced (Sabratha), its printed reduction wins.
+//   * morale is the same placeholder range (-2..+2) `compass_scenario` uses.
+
+/// The full transcription, plus the origin every printed `sheet cc rr` is
+/// measured from. All scenarios stand on the same map and convert a printed hex
+/// the same way; they differ only in who holds what and where they stand.
+struct Theatre {
+    map: Map,
+    min_row: i16,
+    min_col: i16,
+}
+
+impl Theatre {
+    fn new() -> Self {
+        let (cells, min_row, min_col) = full_map_cells();
+        Theatre {
+            map: Map::from_axial_hexes(cells),
+            min_row,
+            min_col,
+        }
+    }
+
+    /// Printed `sheet cc rr` -> normalized offset (row, col).
+    fn at(&self, sheet: char, cc: i16, rr: i16) -> (i16, i16) {
+        let t = match sheet {
+            'A' => 0,
+            'B' => 33,
+            'C' => 66,
+            'D' => 99,
+            'E' => 132,
+            _ => 0,
+        };
+        let q = cc;
+        let r = rr + t - (cc + 1) / 2;
+        let (row, col) = Hex::new(q, r).to_offset();
+        (row - self.min_row, col - self.min_col)
+    }
+
+    /// A port: the place is fixed, who holds it is the scenario's business.
+    fn port(&mut self, sheet: char, cc: i16, rr: i16, side: Side, name: &str, capacity: u32) {
+        let (row, col) = self.at(sheet, cc, rr);
+        self.map.add_depot(row, col, side, name, capacity);
+    }
+
+    fn objective(&mut self, sheet: char, cc: i16, rr: i16, name: &str) {
+        let (row, col) = self.at(sheet, cc, rr);
+        self.map.add_objective(row, col, name);
+    }
+
+    /// The printed hex when a unit can stand there, else the nearest one it can.
+    ///
+    /// Deployments print "within one hex of ...", "any hex in Cairo" and whole
+    /// clusters at one settlement, and the engine puts one unit in a hex. A
+    /// cluster therefore spills onto the free ground nearest its printed hex —
+    /// deterministically, because a scenario that came out different run to run
+    /// would orphan every record built on it.
+    fn nearest_free(&self, row: i16, col: i16, taken: &[Hex]) -> (i16, i16) {
+        let usable = |h: Hex| {
+            !taken.contains(&h)
+                && self
+                    .map
+                    .get(h)
+                    .map(|mh| mh.terrain.passable())
+                    .unwrap_or(false)
+        };
+        let anchor = Hex::from_offset(row, col);
+        if usable(anchor) {
+            return (row, col);
+        }
+        let mut seen = vec![anchor];
+        let mut frontier = vec![anchor];
+        for _ in 0..3 {
+            let mut next = Vec::new();
+            for h in &frontier {
+                for n in h.neighbors() {
+                    if !seen.contains(&n) {
+                        seen.push(n);
+                        next.push(n);
+                    }
+                }
+            }
+            let mut free: Vec<Hex> = next.iter().copied().filter(|h| usable(*h)).collect();
+            free.sort_by_key(|h| h.to_offset());
+            if let Some(first) = free.first() {
+                return first.to_offset();
+            }
+            frontier = next;
+        }
+        (row, col)
+    }
+}
+
+/// One line of a printed deployment: the formation, the hex it is printed on,
+/// and what the engine needs to give it an order.
+struct Deployed {
+    name: &'static str,
+    side: Side,
+    nationality: Nationality,
+    kind: UnitType,
+    strength: u8,
+    organization: Organization,
+    morale: i8,
+    sheet: char,
+    cc: i16,
+    rr: i16,
+}
+
+fn deploy(theatre: &Theatre, table: &[Deployed]) -> Vec<UnitSpec> {
+    let mut taken: Vec<Hex> = Vec::new();
+    table
+        .iter()
+        .map(|d| {
+            let (row, col) = theatre.at(d.sheet, d.cc, d.rr);
+            let (row, col) = theatre.nearest_free(row, col, &taken);
+            taken.push(Hex::from_offset(row, col));
+            UnitSpec::new(
+                d.name,
+                d.side,
+                d.nationality,
+                d.kind,
+                d.strength,
+                d.organization,
+                d.morale,
+                row,
+                col,
+            )
+        })
+        .collect()
+}
+
+/// Scenario Group Two, The Desert Fox (§61): Rommel's arrival, the race for
+/// Tobruk, Brevity and Battleaxe. GT26 OS3 to GT38 OS3 — March to June 1941.
+///
+/// Two placements are stand-ins the rulebook does not need and this engine does:
+/// the Tripoli holding box is off the map, so the divisions printed as being in
+/// Tripoli stand at the western edge of the map (Marble Arch / Ras el Ali), and
+/// the refitting 7th Armoured Division, which §61.38 releases to the player only
+/// once its tanks are repaired, arrives as a reinforcement on GT3 instead.
+pub fn desert_fox_scenario() -> Scenario {
+    let mut theatre = Theatre::new();
+    theatre.port('A', 48, 27, Side::Allied, "Benghazi", 500);
+    theatre.port('B', 59, 25, Side::Allied, "Derna", 100);
+    theatre.port('C', 48, 7, Side::Allied, "Tobruk", 300);
+    theatre.port('C', 43, 21, Side::Allied, "Bardia", 100);
+    theatre.port('C', 40, 21, Side::Allied, "Sollum", 100);
+    theatre.port('D', 37, 14, Side::Allied, "Mersa Matruh", 100);
+    theatre.port('E', 36, 13, Side::Allied, "Alexandria", 30);
+    // §61.44: the Axis dumps "may be placed at any hex between El Agheila and
+    // Nofilia", and their base is the Tripoli holding box, which is off the map
+    // — so the base becomes the nearest on-map port, Ras el Ali.
+    theatre.port('A', 20, 10, Side::Axis, "Ras el Ali (Tripoli base)", 100);
+    for (sheet, cc, rr) in [('A', 18, 16), ('A', 23, 10), ('A', 27, 3)] {
+        theatre.port(sheet, cc, rr, Side::Axis, "Axis dump", 100);
+    }
+    // §61.36: the Commonwealth player's nine dumps "may be placed at any of the
+    // following locations ... All Dumps must be placed." The print leaves the
+    // choice of which nine to the player; every candidate place is a dump here.
+    for (sheet, cc, rr, name) in [
+        ('B', 40, 4, "Msus"),
+        ('B', 54, 7, "Tecnis"),
+        ('B', 55, 26, "Martuba"),
+        ('B', 49, 21, "Mechili"),
+        ('B', 52, 29, "Timimi"),
+        ('A', 37, 29, "El Magrun"),
+        ('B', 55, 4, "Barce"),
+        ('A', 20, 21, "Mersa Brega"),
+        ('A', 26, 29, "Agadabia"),
+        ('B', 55, 1, "Tocra"),
+        ('A', 39, 33, "Sceledima"),
+        // §61.36: "Cairo and Alexandria each contain two regular supply units".
+        ('E', 17, 30, "Cairo"),
+        ('E', 37, 14, "Alexandria"),
+    ] {
+        theatre.port(sheet, cc, rr, Side::Allied, name, 100);
+    }
+
+    // §61.8: whoever holds Tobruk wins the Race for Tobruk; Bardia is what turns
+    // a win into a decisive one, and Benghazi-Tobruk-Bardia plus two places in
+    // Egypt is the strategic victory. The objective list is that sentence.
+    theatre.objective('C', 48, 7, "Tobruk");
+    theatre.objective('C', 43, 21, "Bardia");
+    theatre.objective('A', 48, 27, "Benghazi");
+    theatre.objective('C', 40, 21, "Sollum");
+    theatre.objective('C', 41, 31, "Sidi Barrani");
+
+    let (al, ax) = (Side::Allied, Side::Axis);
+    let (br, cw, ger, ita) = (
+        Nationality::British,
+        Nationality::Commonwealth,
+        Nationality::German,
+        Nationality::Italian,
+    );
+    let (div, bde, bn, coy) = (
+        Organization::Division,
+        Organization::Brigade,
+        Organization::Battalion,
+        Organization::Company,
+    );
+    let (arm, mot, inf, art) = (
+        UnitType::Armor,
+        UnitType::Motorized,
+        UnitType::Infantry,
+        UnitType::Artillery,
+    );
+
+    let units = deploy(
+        &theatre,
+        &[
+            // §61.31 Commonwealth land forces, at the hexes printed.
+            Deployed { name: "3rd Armoured Bde", side: al, nationality: br, kind: arm, strength: 5, organization: bde, morale: 1, sheet: 'A', cc: 20, rr: 22 },
+            Deployed { name: "2nd Support Group", side: al, nationality: br, kind: mot, strength: 4, organization: bde, morale: 0, sheet: 'A', cc: 20, rr: 21 },
+            Deployed { name: "3rd Indian Motor Bde", side: al, nationality: cw, kind: mot, strength: 4, organization: bde, morale: 0, sheet: 'C', cc: 45, rr: 07 },
+            Deployed { name: "1st Free French Motor Coy", side: al, nationality: cw, kind: mot, strength: 1, organization: coy, morale: 0, sheet: 'B', cc: 40, rr: 04 },
+            // The triangle Tocra (B5501) — Er Regima (A4830) — Benghazi.
+            Deployed { name: "24th Australian Bde", side: al, nationality: cw, kind: inf, strength: 5, organization: bde, morale: 1, sheet: 'A', cc: 48, rr: 30 },
+            Deployed { name: "20th Australian Bde", side: al, nationality: cw, kind: inf, strength: 5, organization: bde, morale: 1, sheet: 'B', cc: 55, rr: 01 },
+            Deployed { name: "Tobruk Fortress (26th Aus Bde)", side: al, nationality: cw, kind: inf, strength: 5, organization: bde, morale: 1, sheet: 'C', cc: 48, rr: 07 },
+            Deployed { name: "Layforce", side: al, nationality: br, kind: inf, strength: 1, organization: coy, morale: 1, sheet: 'E', cc: 36, rr: 13 },
+            Deployed { name: "Mersa Matruh Garrison", side: al, nationality: br, kind: inf, strength: 3, organization: bde, morale: 0, sheet: 'D', cc: 37, rr: 14 },
+            Deployed { name: "Polish Bde (Cairo)", side: al, nationality: cw, kind: inf, strength: 4, organization: bde, morale: 0, sheet: 'E', cc: 17, rr: 30 },
+            // §61.41 Axis land forces. The German formations are the ones the
+            // Axis reinforcement schedule (§4.43b) has arrived by GT26 OS3:
+            // 5th Light Division's regiments, its recce and engineers, and the
+            // 300 Oasis companies. They are placed within one hex of El Agheila.
+            Deployed { name: "5th Light Division", side: ax, nationality: ger, kind: mot, strength: 7, organization: div, morale: 1, sheet: 'A', cc: 18, rr: 16 },
+            Deployed { name: "3rd Aufklarungs Bn", side: ax, nationality: ger, kind: mot, strength: 2, organization: bn, morale: 1, sheet: 'A', cc: 18, rr: 16 },
+            Deployed { name: "200th Engineer Bn", side: ax, nationality: ger, kind: inf, strength: 2, organization: bn, morale: 0, sheet: 'A', cc: 18, rr: 16 },
+            Deployed { name: "Ariete Division", side: ax, nationality: ita, kind: arm, strength: 6, organization: div, morale: 0, sheet: 'A', cc: 18, rr: 16 },
+            Deployed { name: "Pavia Division", side: ax, nationality: ita, kind: inf, strength: 5, organization: div, morale: -1, sheet: 'A', cc: 20, rr: 10 },
+            Deployed { name: "Bologna Division", side: ax, nationality: ita, kind: inf, strength: 5, organization: div, morale: -1, sheet: 'A', cc: 23, rr: 10 },
+            Deployed { name: "Brescia Division", side: ax, nationality: ita, kind: inf, strength: 5, organization: div, morale: -1, sheet: 'A', cc: 25, rr: 10 },
+            Deployed { name: "Savona Division", side: ax, nationality: ita, kind: inf, strength: 5, organization: div, morale: -1, sheet: 'A', cc: 27, rr: 03 },
+            // The Tripoli box, the nearest on-map hex to it.
+            Deployed { name: "Trento Division", side: ax, nationality: ita, kind: mot, strength: 6, organization: div, morale: -1, sheet: 'A', cc: 21, rr: 09 },
+            Deployed { name: "Sabratha Division (reduced)", side: ax, nationality: ita, kind: inf, strength: 2, organization: div, morale: -2, sheet: 'A', cc: 22, rr: 09 },
+            Deployed { name: "XXI Corps Arty", side: ax, nationality: ita, kind: art, strength: 4, organization: bde, morale: -1, sheet: 'A', cc: 23, rr: 09 },
+        ],
+    );
+
+    // Not encoded: the LRDG's single unit at Jalo (B0513) and the two companies
+    // of the German 300th Oasis Bn at Maaten Groter (A1318) and Magadah (A0817).
+    // They are deep-desert raiders, and this engine has no raid mechanic and
+    // supplies a unit only by tracing to a depot — dropped in as ordinary
+    // counters they would wither inside a week and read as a design flaw.
+
+    // §61.38: the 7th Armoured Division is refitting in Alexandria and its tanks
+    // may not be released until 75% repaired, so it joins after the opening.
+    let (alex_r, alex_c) = theatre.at('E', 36, 13);
+    let reinforcements = vec![(
+        3,
+        UnitSpec::new("7th Armoured Division", al, br, arm, 8, div, 2, alex_r, alex_c),
+    )];
+
+    Scenario {
+        id: "desert-fox".to_string(),
+        name: "The Desert Fox (§61)".to_string(),
+        turn_horizon: 13,
+        start_year: 1941,
+        start_month: 3,
+        map: theatre.map,
+        units,
+        reinforcements,
+    }
+}
+
+/// Scenario Group Three, Operation Crusader (§62): the winter offensive that
+/// relieved Tobruk. GT57 OS3 to GT65 OS1 — 8 turns, November 1941 to January
+/// 1942. Every Commonwealth deployment is printed "within 1 hex of" its hex.
+pub fn crusader_scenario() -> Scenario {
+    let mut theatre = Theatre::new();
+    theatre.port('A', 48, 27, Side::Axis, "Benghazi", 500);
+    theatre.port('B', 59, 25, Side::Axis, "Derna", 100);
+    theatre.port('C', 48, 7, Side::Allied, "Tobruk", 300);
+    theatre.port('C', 43, 21, Side::Axis, "Bardia", 100);
+    theatre.port('C', 40, 21, Side::Axis, "Sollum", 100);
+    theatre.port('D', 37, 14, Side::Allied, "Mersa Matruh", 100);
+    theatre.port('E', 36, 13, Side::Allied, "Alexandria", 30);
+    // §62.35 Commonwealth dumps, at the printed places; §62.45 Axis dumps.
+    theatre.port('C', 41, 31, Side::Allied, "Sidi Barrani dump", 500);
+    theatre.port('C', 10, 14, Side::Allied, "Giarabub dump", 200);
+    theatre.port('C', 30, 29, Side::Allied, "Bir Khansa dump", 200);
+    // §62.35: "In addition, the Allied Player receives dumps at Oxford Circus
+    // (C3532), Bir al Sheferzen (C3419), Sidi Suleiman (C3721) and any two
+    // locations on game map section D and any one location on game map section
+    // C. Only four of these six dumps are active." Every one is a depot here.
+    theatre.port('C', 35, 32, Side::Allied, "Oxford Circus dump", 100);
+    theatre.port('C', 34, 19, Side::Allied, "Bir al Sheferzen dump", 100);
+    theatre.port('C', 37, 21, Side::Allied, "Sidi Suleiman dump", 100);
+    theatre.port('D', 34, 18, Side::Allied, "Sidi Haneish dump", 100);
+    theatre.port('D', 35, 20, Side::Allied, "Maaten Baggush dump", 100);
+    theatre.port('C', 44, 9, Side::Allied, "Sidi Rezegh dump", 100);
+    theatre.port('A', 27, 3, Side::Axis, "Nofilia dump", 100);
+    theatre.port('A', 18, 16, Side::Axis, "El Agheila dump", 100);
+    theatre.port('B', 49, 21, Side::Axis, "Mechili dump", 100);
+
+    // §62.8 scores control of named places rather than naming a single winner,
+    // so the objective list is that table — including both Halfaya Pass hexes.
+    for (sheet, cc, rr, name) in [
+        ('C', 48, 7, "Tobruk"),
+        ('C', 43, 21, "Bardia"),
+        ('C', 40, 21, "Sollum"),
+        ('C', 39, 22, "Halfaya Pass (west)"),
+        ('C', 38, 21, "Halfaya Pass (east)"),
+        ('C', 30, 19, "Fort Maddelena"),
+        ('C', 41, 31, "Sidi Barrani"),
+        ('C', 10, 14, "Giarabub"),
+        ('C', 1, 27, "Siwa"),
+        ('C', 40, 20, "Fort Capuzzo"),
+    ] {
+        theatre.objective(sheet, cc, rr, name);
+    }
+
+    let (al, ax) = (Side::Allied, Side::Axis);
+    let (br, cw, ger, ita) = (
+        Nationality::British,
+        Nationality::Commonwealth,
+        Nationality::German,
+        Nationality::Italian,
+    );
+    let (div, bde, bn) = (
+        Organization::Division,
+        Organization::Brigade,
+        Organization::Battalion,
+    );
+    let (arm, mot, inf, art) = (
+        UnitType::Armor,
+        UnitType::Motorized,
+        UnitType::Infantry,
+        UnitType::Artillery,
+    );
+
+    let units = deploy(
+        &theatre,
+        &[
+            // §62.31 Commonwealth forces, each within one hex of its hex.
+            Deployed { name: "32nd Army Tank Bde", side: al, nationality: br, kind: arm, strength: 5, organization: bde, morale: 1, sheet: 'C', cc: 48, rr: 07 },
+            Deployed { name: "Polish Carpathian Bde", side: al, nationality: cw, kind: inf, strength: 4, organization: bde, morale: 1, sheet: 'C', cc: 48, rr: 07 },
+            Deployed { name: "70th Infantry Division", side: al, nationality: br, kind: inf, strength: 7, organization: div, morale: 1, sheet: 'C', cc: 48, rr: 07 },
+            Deployed { name: "7th Armoured Bde", side: al, nationality: br, kind: arm, strength: 5, organization: bde, morale: 1, sheet: 'C', cc: 41, rr: 11 },
+            Deployed { name: "Kings Dragoon Gds", side: al, nationality: br, kind: mot, strength: 3, organization: bde, morale: 1, sheet: 'C', cc: 41, rr: 31 },
+            Deployed { name: "4th South African Armd Car Bn", side: al, nationality: cw, kind: mot, strength: 2, organization: bn, morale: 0, sheet: 'C', cc: 38, rr: 14 },
+            Deployed { name: "4th Armoured Bde", side: al, nationality: br, kind: arm, strength: 5, organization: bde, morale: 1, sheet: 'C', cc: 38, rr: 14 },
+            Deployed { name: "11th Indian Bde", side: al, nationality: cw, kind: inf, strength: 5, organization: bde, morale: 0, sheet: 'C', cc: 38, rr: 23 },
+            Deployed { name: "Central India Horse", side: al, nationality: cw, kind: mot, strength: 2, organization: bn, morale: 0, sheet: 'C', cc: 37, rr: 21 },
+                        Deployed { name: "7th Support Group", side: al, nationality: br, kind: mot, strength: 4, organization: bde, morale: 1, sheet: 'C', cc: 36, rr: 14 },
+                        Deployed { name: "2nd South African Division", side: al, nationality: cw, kind: inf, strength: 7, organization: div, morale: 1, sheet: 'C', cc: 35, rr: 32 },
+            Deployed { name: "1st Army Tank Bde", side: al, nationality: br, kind: arm, strength: 5, organization: bde, morale: 1, sheet: 'C', cc: 35, rr: 21 },
+            Deployed { name: "Corps Medium Arty", side: al, nationality: br, kind: art, strength: 4, organization: bde, morale: 1, sheet: 'C', cc: 35, rr: 30 },
+            Deployed { name: "7th Indian Bde", side: al, nationality: cw, kind: inf, strength: 5, organization: bde, morale: 0, sheet: 'C', cc: 34, rr: 19 },
+            Deployed { name: "5th Indian Bde", side: al, nationality: cw, kind: inf, strength: 5, organization: bde, morale: 0, sheet: 'C', cc: 34, rr: 26 },
+            Deployed { name: "11th Hussars", side: al, nationality: br, kind: mot, strength: 2, organization: bn, morale: 1, sheet: 'C', cc: 34, rr: 10 },
+            Deployed { name: "2nd New Zealand Division", side: al, nationality: cw, kind: inf, strength: 7, organization: div, morale: 2, sheet: 'C', cc: 33, rr: 18 },
+            Deployed { name: "22nd Armoured Bde", side: al, nationality: br, kind: arm, strength: 5, organization: bde, morale: 1, sheet: 'C', cc: 32, rr: 12 },
+            Deployed { name: "1st South African Bde", side: al, nationality: cw, kind: inf, strength: 5, organization: bde, morale: 1, sheet: 'C', cc: 31, rr: 11 },
+            Deployed { name: "22nd Guards Bde", side: al, nationality: br, kind: inf, strength: 5, organization: bde, morale: 1, sheet: 'C', cc: 30, rr: 15 },
+            Deployed { name: "5th South African Bde", side: al, nationality: cw, kind: inf, strength: 5, organization: bde, morale: 1, sheet: 'C', cc: 27, rr: 12 },
+            Deployed { name: "29th Indian Bde", side: al, nationality: cw, kind: inf, strength: 5, organization: bde, morale: 0, sheet: 'C', cc: 10, rr: 14 },
+            Deployed { name: "2nd South African Bde", side: al, nationality: cw, kind: inf, strength: 5, organization: bde, morale: 1, sheet: 'D', cc: 37, rr: 14 },
+            // §62.41 Axis forces.
+            Deployed { name: "33rd Aufklarungs Bn", side: ax, nationality: ger, kind: mot, strength: 2, organization: bn, morale: 1, sheet: 'C', cc: 40, rr: 14 },
+            Deployed { name: "3rd Aufklarungs Bn", side: ax, nationality: ger, kind: mot, strength: 2, organization: bn, morale: 1, sheet: 'C', cc: 40, rr: 15 },
+            Deployed { name: "Ariete Division", side: ax, nationality: ita, kind: arm, strength: 6, organization: div, morale: 0, sheet: 'C', cc: 41, rr: 08 },
+            Deployed { name: "21st Panzer Division", side: ax, nationality: ger, kind: arm, strength: 8, organization: div, morale: 2, sheet: 'C', cc: 42, rr: 16 },
+            Deployed { name: "Corps Arty (12 Pav, 27 Bre)", side: ax, nationality: ita, kind: art, strength: 3, organization: bde, morale: -1, sheet: 'C', cc: 43, rr: 06 },
+            Deployed { name: "RECAM", side: ax, nationality: ita, kind: mot, strength: 2, organization: bn, morale: 0, sheet: 'C', cc: 44, rr: 06 },
+            Deployed { name: "Pavia Division", side: ax, nationality: ita, kind: inf, strength: 5, organization: div, morale: -1, sheet: 'C', cc: 44, rr: 07 },
+            Deployed { name: "155th Rifle Regt (90 Le)", side: ax, nationality: ger, kind: inf, strength: 4, organization: bde, morale: 1, sheet: 'C', cc: 44, rr: 08 },
+            Deployed { name: "361st Afrika Regt (90 Le)", side: ax, nationality: ger, kind: inf, strength: 4, organization: bde, morale: 1, sheet: 'C', cc: 44, rr: 11 },
+            Deployed { name: "XXI Corps Arty", side: ax, nationality: ita, kind: art, strength: 4, organization: bde, morale: -1, sheet: 'C', cc: 45, rr: 07 },
+            Deployed { name: "Trento Division", side: ax, nationality: ita, kind: mot, strength: 6, organization: div, morale: -1, sheet: 'C', cc: 46, rr: 06 },
+            Deployed { name: "Bologna Division", side: ax, nationality: ita, kind: inf, strength: 5, organization: div, morale: -1, sheet: 'C', cc: 46, rr: 08 },
+                        Deployed { name: "15th Panzer Division", side: ax, nationality: ger, kind: arm, strength: 8, organization: div, morale: 2, sheet: 'C', cc: 46, rr: 13 },
+            Deployed { name: "Brescia Division", side: ax, nationality: ita, kind: inf, strength: 5, organization: div, morale: -1, sheet: 'C', cc: 48, rr: 04 },
+            // "Divided approximately equally amongst B4432, C4303 and C4102" —
+            // one division, one counter, so it stands at the middle of the three.
+            Deployed { name: "Trieste Division", side: ax, nationality: ita, kind: mot, strength: 6, organization: div, morale: -1, sheet: 'C', cc: 43, rr: 03 },
+            // The triangle C3916 — Sidi Omar (C3618) — C3922.
+            Deployed { name: "Savona Division", side: ax, nationality: ita, kind: inf, strength: 5, organization: div, morale: -1, sheet: 'C', cc: 36, rr: 18 },
+            Deployed { name: "Bardia Garrison", side: ax, nationality: ita, kind: inf, strength: 4, organization: bde, morale: -1, sheet: 'C', cc: 43, rr: 21 },
+        ],
+    );
+
+    Scenario {
+        id: "crusader".to_string(),
+        name: "Operation Crusader (§62)".to_string(),
+        turn_horizon: 8,
+        start_year: 1941,
+        start_month: 11,
+        map: theatre.map,
+        units,
+        reinforcements: Vec::new(),
+    }
+}
+
+/// Scenario Group Four, El Alamein (§63), played as "The Last Chance": the
+/// Axis has one week to break the Alamein line and reach Alexandria, extended to
+/// the group's printed 10-turn span (GT102 to GT111, October to November 1942).
+///
+/// §63.9's condition is a single sentence — the Axis wins a strategic victory by
+/// occupying at least one hex of Alexandria — so Alexandria's two printed hexes
+/// are the objectives. The engine scores objective control, not the printed
+/// TOE-point tiebreak that decides a tactical victory.
+pub fn el_alamein_scenario() -> Scenario {
+    let mut theatre = Theatre::new();
+    theatre.port('A', 48, 27, Side::Axis, "Benghazi", 500);
+    theatre.port('B', 59, 25, Side::Axis, "Derna", 100);
+    theatre.port('C', 48, 7, Side::Axis, "Tobruk", 300);
+    theatre.port('C', 43, 21, Side::Axis, "Bardia", 100);
+    theatre.port('C', 40, 21, Side::Axis, "Sollum", 100);
+    theatre.port('D', 37, 14, Side::Axis, "Mersa Matruh", 100);
+    theatre.port('E', 36, 13, Side::Allied, "Alexandria", 30);
+    // §63.35: "One dump each must be placed at el Alamein, E2805, and E2403";
+    // §63.45 gives the Axis dumps by name and leaves the rest to the player, so
+    // the free ones sit behind the Axis line, not on it.
+    theatre.port('E', 30, 2, Side::Allied, "Alamein dump", 100);
+    theatre.port('E', 28, 5, Side::Allied, "E2805 dump", 100);
+    theatre.port('E', 24, 3, Side::Allied, "E2403 dump", 100);
+    theatre.port('D', 33, 28, Side::Axis, "Ghazal dump", 100);
+    theatre.port('D', 28, 30, Side::Axis, "Map D dump", 100);
+    theatre.port('D', 24, 30, Side::Axis, "Map D dump", 100);
+
+    theatre.objective('E', 36, 13, "Alexandria");
+    theatre.objective('E', 37, 14, "Alexandria");
+
+    let (al, ax) = (Side::Allied, Side::Axis);
+    let (br, cw, ger, ita) = (
+        Nationality::British,
+        Nationality::Commonwealth,
+        Nationality::German,
+        Nationality::Italian,
+    );
+    let (div, bde, bn) = (
+        Organization::Division,
+        Organization::Brigade,
+        Organization::Battalion,
+    );
+    let (arm, mot, inf, art) = (
+        UnitType::Armor,
+        UnitType::Motorized,
+        UnitType::Infantry,
+        UnitType::Artillery,
+    );
+
+    let units = deploy(
+        &theatre,
+        &[
+            // §63.31 Commonwealth land forces.
+            Deployed { name: "9th Australian Division", side: al, nationality: cw, kind: inf, strength: 7, organization: div, morale: 1, sheet: 'E', cc: 31, rr: 01 },
+            Deployed { name: "24th Australian Bde", side: al, nationality: cw, kind: inf, strength: 5, organization: bde, morale: 1, sheet: 'E', cc: 30, rr: 01 },
+            Deployed { name: "51st Highland Division", side: al, nationality: br, kind: inf, strength: 7, organization: div, morale: 1, sheet: 'D', cc: 30, rr: 33 },
+            Deployed { name: "2nd New Zealand Division", side: al, nationality: cw, kind: inf, strength: 7, organization: div, morale: 2, sheet: 'E', cc: 29, rr: 01 },
+            Deployed { name: "1st South African Division", side: al, nationality: cw, kind: inf, strength: 7, organization: div, morale: 1, sheet: 'E', cc: 28, rr: 01 },
+            Deployed { name: "5th Indian Bde", side: al, nationality: cw, kind: inf, strength: 5, organization: bde, morale: 1, sheet: 'E', cc: 27, rr: 01 },
+            Deployed { name: "161st Indian Motor Bde", side: al, nationality: cw, kind: mot, strength: 5, organization: bde, morale: 1, sheet: 'E', cc: 26, rr: 01 },
+            Deployed { name: "50th Northumberland Division", side: al, nationality: br, kind: inf, strength: 7, organization: div, morale: 1, sheet: 'D', cc: 25, rr: 01 },
+            Deployed { name: "7th Armoured Division", side: al, nationality: br, kind: arm, strength: 8, organization: div, morale: 2, sheet: 'E', cc: 23, rr: 02 },
+            Deployed { name: "1st Armoured Division", side: al, nationality: br, kind: arm, strength: 8, organization: div, morale: 2, sheet: 'E', cc: 30, rr: 05 },
+            Deployed { name: "10th Armoured Division", side: al, nationality: br, kind: arm, strength: 8, organization: div, morale: 1, sheet: 'E', cc: 28, rr: 05 },
+            Deployed { name: "8th Armoured Division", side: al, nationality: br, kind: arm, strength: 8, organization: div, morale: 1, sheet: 'E', cc: 30, rr: 07 },
+            Deployed { name: "1st Army Tank Bde", side: al, nationality: br, kind: arm, strength: 5, organization: bde, morale: 1, sheet: 'E', cc: 29, rr: 04 },
+            Deployed { name: "44th Home Counties Division", side: al, nationality: br, kind: inf, strength: 7, organization: div, morale: 0, sheet: 'E', cc: 24, rr: 01 },
+            Deployed { name: "1st Free French Bde", side: al, nationality: cw, kind: inf, strength: 4, organization: bde, morale: 1, sheet: 'E', cc: 24, rr: 03 },
+            Deployed { name: "2nd Free French Bde", side: al, nationality: cw, kind: inf, strength: 4, organization: bde, morale: 1, sheet: 'E', cc: 24, rr: 03 },
+            Deployed { name: "21st Indian Bde", side: al, nationality: cw, kind: inf, strength: 5, organization: bde, morale: 1, sheet: 'E', cc: 22, rr: 01 },
+            Deployed { name: "Alamein AA Group", side: al, nationality: br, kind: art, strength: 3, organization: bde, morale: 0, sheet: 'E', cc: 30, rr: 02 },
+            // §63.41 Axis land forces.
+            Deployed { name: "90th Light Division", side: ax, nationality: ger, kind: mot, strength: 7, organization: div, morale: 1, sheet: 'D', cc: 33, rr: 28 },
+            Deployed { name: "15th Panzer Division", side: ax, nationality: ger, kind: arm, strength: 8, organization: div, morale: 2, sheet: 'D', cc: 31, rr: 32 },
+            Deployed { name: "164th Light Division", side: ax, nationality: ger, kind: inf, strength: 7, organization: div, morale: 1, sheet: 'D', cc: 30, rr: 32 },
+            Deployed { name: "3rd Aufklarungs Bn", side: ax, nationality: ger, kind: mot, strength: 2, organization: bn, morale: 1, sheet: 'D', cc: 29, rr: 31 },
+            Deployed { name: "21st Panzer Division", side: ax, nationality: ger, kind: arm, strength: 8, organization: div, morale: 2, sheet: 'D', cc: 28, rr: 31 },
+            Deployed { name: "Ramcke Bde", side: ax, nationality: ger, kind: inf, strength: 4, organization: bde, morale: 1, sheet: 'D', cc: 27, rr: 33 },
+            Deployed { name: "104th Rifle Regt", side: ax, nationality: ger, kind: inf, strength: 4, organization: bde, morale: 1, sheet: 'D', cc: 26, rr: 30 },
+            Deployed { name: "33rd Aufklarungs Bn", side: ax, nationality: ger, kind: mot, strength: 2, organization: bn, morale: 1, sheet: 'D', cc: 25, rr: 32 },
+            Deployed { name: "580th Aufklarungs Bn", side: ax, nationality: ger, kind: mot, strength: 2, organization: bn, morale: 1, sheet: 'D', cc: 24, rr: 31 },
+            Deployed { name: "136th GGFF Division", side: ax, nationality: ita, kind: inf, strength: 5, organization: div, morale: -1, sheet: 'D', cc: 33, rr: 27 },
+            Deployed { name: "101st Trieste Division", side: ax, nationality: ita, kind: mot, strength: 6, organization: div, morale: -1, sheet: 'D', cc: 33, rr: 26 },
+            Deployed { name: "16th Pistoia Division", side: ax, nationality: ita, kind: inf, strength: 5, organization: div, morale: -1, sheet: 'D', cc: 33, rr: 25 },
+            Deployed { name: "133rd Littorio Division", side: ax, nationality: ita, kind: arm, strength: 6, organization: div, morale: -1, sheet: 'D', cc: 32, rr: 32 },
+            Deployed { name: "12th Bersaglieri Regt", side: ax, nationality: ita, kind: mot, strength: 2, organization: bn, morale: 0, sheet: 'E', cc: 31, rr: 33 },
+            Deployed { name: "102nd Trento Division", side: ax, nationality: ita, kind: inf, strength: 6, organization: div, morale: -1, sheet: 'D', cc: 29, rr: 33 },
+            Deployed { name: "7th Bersaglieri Regt", side: ax, nationality: ita, kind: mot, strength: 2, organization: bn, morale: 0, sheet: 'D', cc: 29, rr: 32 },
+            Deployed { name: "25th Bologna Division", side: ax, nationality: ita, kind: inf, strength: 5, organization: div, morale: -1, sheet: 'D', cc: 28, rr: 33 },
+            Deployed { name: "27th Brescia Division", side: ax, nationality: ita, kind: inf, strength: 5, organization: div, morale: -1, sheet: 'D', cc: 27, rr: 32 },
+            Deployed { name: "132nd Ariete Division", side: ax, nationality: ita, kind: arm, strength: 6, organization: div, morale: 0, sheet: 'D', cc: 26, rr: 32 },
+            Deployed { name: "185th Folgore Division", side: ax, nationality: ita, kind: inf, strength: 5, organization: div, morale: 0, sheet: 'D', cc: 25, rr: 33 },
+            Deployed { name: "17th Pavia Division", side: ax, nationality: ita, kind: inf, strength: 5, organization: div, morale: -1, sheet: 'D', cc: 24, rr: 32 },
+            // "Anywhere on Map D": the Italian corps artillery, which the print
+            // places freely rather than at a hex. It stands behind the line.
+            Deployed { name: "Italian Corps Arty", side: ax, nationality: ita, kind: art, strength: 4, organization: bde, morale: -1, sheet: 'D', cc: 23, rr: 31 },
+        ],
+    );
+
+    Scenario {
+        id: "el-alamein".to_string(),
+        name: "El Alamein (§63, The Last Chance)".to_string(),
+        turn_horizon: 10,
+        start_year: 1942,
+        start_month: 10,
+        map: theatre.map,
+        units,
+        reinforcements: Vec::new(),
+    }
+}
+
 impl Scenario {
     /// Look a scenario up by its stable id, for replaying a recorded game.
     ///
@@ -409,12 +909,15 @@ impl Scenario {
         match id {
             "compass" => Some(default_scenario()),
             "compass-full" => Some(compass_scenario()),
+            "desert-fox" => Some(desert_fox_scenario()),
+            "crusader" => Some(crusader_scenario()),
+            "el-alamein" => Some(el_alamein_scenario()),
             _ => None,
         }
     }
 
     /// The ids [`Scenario::by_id`] knows.
     pub fn ids() -> &'static [&'static str] {
-        &["compass", "compass-full"]
+        &["compass", "compass-full", "desert-fox", "crusader", "el-alamein"]
     }
 }

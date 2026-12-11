@@ -114,6 +114,49 @@ refusal count stopped being an interesting signal once the engine started offeri
 — refusals are now 3–6% of orders, and nearly all of them are one mistake (`InvalidTarget`, moving
 into an occupied hex).
 
+## The scenario set
+
+Five scenarios ship, and `--list-scenarios` names them. The last three are the rulebook's own
+scenario groups, transcribed from the page images of the scan (`docs/data/setup-pages.md` says which
+leaf carries which deployment) rather than from its OCR, which cannot be encoded from.
+
+| id | group | printed span | horizon | start |
+|---|---|---|---|---|
+| `compass` | reduced teaching slice of the Via Balbia | — | 12 | 1940-12 |
+| `compass-full` | §60 The Italians (Operation Compass) | GT1–GT20 | 20 | 1940-09 |
+| `desert-fox` | §61 The Desert Fox (Brevity, Battleaxe) | GT26 OS3–GT38 OS3 | 13 | 1941-03 |
+| `crusader` | §62 Operation Crusader | GT57 OS3–GT65 OS1 | 8 | 1941-11 |
+| `el-alamein` | §63 El Alamein (The Last Chance) | GT102–GT111 | 10 | 1942-10 |
+
+Each is encoded at the engine's granularity: one counter per formation a player orders, with a
+formation's assigned sub-units (AT/AA/artillery regiments, tank battalions on loan) folded into the
+parent, headquarters counters left out, and strength following `compass_scenario`'s bands — division
+7–8, brigade 4–5, independent regiment 2–3, the bottom of each band for Italian infantry. The
+victory objectives are the group's own victory condition: §61.8's Tobruk/Bardia/Benghazi plus two
+places in Egypt, §62.8's points table, §63.9's "at least one hex of Alexandria".
+
+`scripts/scenario-balance.sh` reads the deployment — not the state a week later, because supply reach
+is a property of the map and not of the odds — and refuses a series across a setup that hands either
+side the game:
+
+```
+scenario         allies     axis  ratio   task  held  verdict
+compass              42       41   1.02      3     0  fair
+compass-full         34       46   0.74      8     2  lopsided
+desert-fox           37       49   0.76      5     0  lopsided
+crusader            107       79   1.35      9     0  lopsided
+el-alamein          110      106   1.04      2     0  fair
+```
+
+The verdicts are the honest ones and half of them are hostile to the benchmark. Compass and Compass
+Full are *not* balanced and no amount of encoding changes that: in September 1940 the Western Desert
+Force attacked a larger, static Italian army, and in March 1941 the Axis had six Italian divisions
+against two Commonwealth divisions' worth of troops. A series across `desert-fox` or `compass-full`
+measures who handles the weaker side, not who plays better, and the gate says so before the games.
+`crusader` reads 1.35 because CNA prints the Commonwealth deployment as ~22 brigade-sized groups
+against the Axis's ~17 brigade-and-division groups; whether that gap is real or an artefact of
+placeholder strengths is a question for the OA sheets' TOE points, not for this table.
+
 ## A campaign, and what a model does with one
 
 `scripts/real-game.sh 111 7 campaign-` played the full 111-week campaign with memory on, and the

@@ -12,8 +12,7 @@ use axum::{
     Json, Router,
 };
 use cna_engine::{
-    compass_scenario, default_scenario, fog::DepotView, map::Site, Event, GameState, Hex, Map,
-    Side, Unit,
+    compass_scenario, default_scenario, fog::DepotView, Event, GameState, Hex, Map, Side, Unit,
 };
 use cna_models::{build_agent, run_streaming, Agent, AgentConfig, Participant};
 use parking_lot::Mutex;
@@ -92,20 +91,15 @@ struct AppState {
 fn depots_of(map: &Map) -> Vec<DepotView> {
     let mut out = Vec::new();
     for &h in &map.depots {
-        if let Some(m) = map.get(h) {
-            if let Some(Site::Depot {
+        if let Some((side, name, capacity)) =
+            map.get(h).and_then(|m| m.site.as_ref()).and_then(|s| s.depot())
+        {
+            out.push(DepotView {
+                hex: h,
+                name: name.to_string(),
                 side,
-                name,
                 capacity,
-            }) = &m.site
-            {
-                out.push(DepotView {
-                    hex: h,
-                    name: name.clone(),
-                    side: *side,
-                    capacity: *capacity,
-                });
-            }
+            });
         }
     }
     out

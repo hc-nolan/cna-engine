@@ -1,7 +1,6 @@
 //! Emit a scenario as JSON a browser can draw: the map, its sites, the opening
 //! roster. The demo UI reads this instead of linking the engine.
 
-use cna_engine::map::Site;
 use cna_engine::scenario::Scenario;
 use serde_json::json;
 
@@ -20,27 +19,21 @@ fn main() {
         .iter()
         .filter_map(|&hex| {
             let cell = scenario.map.get(hex)?;
-            match &cell.site {
-                Some(Site::Depot {
-                    side,
-                    name,
-                    capacity,
-                }) => Some(json!({ "hex": hex, "side": side, "name": name, "capacity": capacity })),
-                _ => None,
-            }
+            let (side, name, capacity) = cell.site.as_ref()?.depot()?;
+            Some(json!({ "hex": hex, "side": side, "name": name, "capacity": capacity }))
         })
         .collect();
 
+    // Read the objective list, not the site: a hex can be a port and an
+    // objective at once, and the site only carries one of the two.
     let objectives: Vec<_> = scenario
         .map
         .objectives
         .iter()
         .filter_map(|&hex| {
             let cell = scenario.map.get(hex)?;
-            match &cell.site {
-                Some(Site::Objective { name }) => Some(json!({ "hex": hex, "name": name })),
-                _ => None,
-            }
+            let name = cell.name.clone().unwrap_or_else(|| format!("objective {},{}", hex.q, hex.r));
+            Some(json!({ "hex": hex, "name": name }))
         })
         .collect();
 

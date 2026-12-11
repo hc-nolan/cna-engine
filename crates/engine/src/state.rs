@@ -2,7 +2,7 @@
 //! submit [`Action`]s via [`GameState::apply`].
 
 use crate::events::{Event, EventLog};
-use crate::map::{Hex, Map, Site};
+use crate::map::{Hex, Map};
 use crate::rng::Rng;
 use crate::scenario::{Scenario, UnitSpec};
 use crate::side::Side;
@@ -263,10 +263,8 @@ impl GameState {
         self.map
             .get(hex)
             .and_then(|m| m.site.as_ref())
-            .and_then(|s| match s {
-                Site::Depot { capacity, .. } => Some(*capacity),
-                _ => None,
-            })
+            .and_then(|s| s.depot())
+            .map(|(_, _, capacity)| capacity)
             .unwrap_or(0)
     }
 
@@ -298,10 +296,8 @@ impl GameState {
                 .map
                 .get(d)
                 .and_then(|m| m.site.as_ref())
-                .map(|s| match s {
-                    Site::Depot { side, .. } => *side,
-                    _ => Side::Axis,
-                })
+                .and_then(|s| s.depot())
+                .map(|(side, _, _)| side)
                 .unwrap_or(Side::Axis);
             let stock = if side == Side::Axis {
                 if axis_cap > 0 {
