@@ -176,7 +176,13 @@ async fn health() -> Json<Value> {
 }
 
 async fn analyze(Path(file): Path<String>, State(app): State<AppState>) -> Response {
-    let path = format!("games/{file}");
+    let Some(path) = replay_path(&file) else {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "bad replay id" })),
+        )
+            .into_response();
+    };
     let Ok(text) = std::fs::read_to_string(&path) else {
         return (
             StatusCode::NOT_FOUND,
@@ -338,6 +344,53 @@ async fn serve_game(mut socket: WebSocket, entry: Arc<GameEntry>) {
 
 // ---- replay ----
 
+/// A replay id is a name in `games/`, never a path. Anything with a separator, a
+/// parent hop or a leading dot is refused before the filesystem sees it, so a
+/// recording cannot be used to read a file the server never meant to publish.
+fn replay_path(file: &str) -> Option<PathBuf> {
+    let bad = file.is_empty()
+        || file.len() > 200
+        || file.starts_with('.')
+        || file.contains('/')
+        || file.contains('\\')
+        || file.contains("..");
+    if bad {
+        return None;
+    }
+    Some(PathBuf::from("games").join(file))
+}
+
+/// The record itself, for a client that narrates a replay.
+///
+/// The WebSocket stream carries engine events and unit state; the refusals, the
+/// orders behind them and what was accepted live in `decisions`, which only the
+/// file has. One fetch of the record beside the stream is enough to write a
+/// scoreboard, a commentary and the plans on the board — no second protocol.
+async fn replay_record(Path(file): Path<String>) -> Response {
+    let Some(path) = replay_path(&file) else {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "bad replay id" })),
+        )
+            .into_response();
+    };
+    let Ok(text) = std::fs::read_to_string(&path) else {
+        return (
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": "replay not found" })),
+        )
+            .into_response();
+    };
+    match serde_json::from_str::<Value>(&text) {
+        Ok(record) => Json(record).into_response(),
+        Err(_) => (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "invalid replay" })),
+        )
+            .into_response(),
+    }
+}
+
 async fn list_replays() -> Json<Value> {
     let mut out = Vec::new();
     if let Ok(entries) = std::fs::read_dir("games") {
@@ -359,7 +412,13 @@ async fn replay_ws(
 }
 
 async fn serve_replay(mut socket: WebSocket, file: String) {
-    let path: PathBuf = format!("games/{file}").into();
+    let Some(path) = replay_path(&file) else {
+        let msg = to_text(&WsMessage::Error {
+            message: format!("bad replay id: {file}"),
+        });
+        let _ = socket.send(msg).await;
+        return;
+    };
     let Ok(text) = std::fs::read_to_string(&path) else {
         let msg = to_text(&WsMessage::Error {
             message: format!("replay {file} not found"),
@@ -375,11 +434,23 @@ async fn serve_replay(mut socket: WebSocket, file: String) {
         return;
     };
 
-    // Reconstruct the scenario map for the spectator (deterministic).
-    let scenario = default_scenario();
+    // Reconstruct the scenario the record was played on: replaying a campaign
+    // over the 12-turn demo map draws the wrong theatre, the wrong objectives and
+    // the wrong names, and a scoreboard built on it would be arithmetic about a
+    // game that was never played.
+    let scenario = record["scenario_id"]
+        .as_str()
+        .and_then(cna_engine::Scenario::by_id)
+        .unwrap_or_else(default_scenario);
     let snap = WsMessage::Snapshot {
         scenario: scenario.name.clone(),
-        horizon: scenario.turn_horizon,
+        // The record's own horizon, when it has one: a scenario's default can be
+        // overridden at play time (`--turns 111`), and the replay's week counter
+        // is about the game that was played, not the scenario's average.
+        horizon: record["horizon"]
+            .as_u64()
+            .map(|h| h as u32)
+            .unwrap_or(scenario.turn_horizon),
         map: scenario.map.clone(),
         objectives: scenario.map.objectives.clone(),
         depots: depots_of(&scenario.map),
@@ -450,6 +521,7 @@ async fn main() {
         .route("/api/health", get(health))
         .route("/api/games", get(list_games).post(start_game))
         .route("/api/replays", get(list_replays))
+        .route("/api/replay/:file", get(replay_record))
         .route("/api/analyze/:file", get(analyze))
         .route("/ws/spectate/:id", get(spectate_ws))
         .route("/ws/replay/:file", get(replay_ws))
@@ -461,4 +533,39 @@ async fn main() {
     let listener = tokio::net::TcpListener::bind(&addr).await.unwrap();
     println!("CNA server listening on http://{addr}");
     axum::serve(listener, app).await.unwrap();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::replay_path;
+
+    #[test]
+    fn a_replay_id_is_a_file_name_in_games() {
+        assert_eq!(
+            replay_path("game_7.json").unwrap(),
+            std::path::PathBuf::from("games/game_7.json")
+        );
+        assert_eq!(
+            replay_path("live_12.json").unwrap(),
+            std::path::PathBuf::from("games/live_12.json")
+        );
+    }
+
+    #[test]
+    fn a_replay_id_cannot_leave_games() {
+        for id in [
+            "",
+            ".",
+            "..",
+            "../game_7.json",
+            "../../etc/passwd",
+            "/etc/passwd",
+            "games/../Cargo.toml",
+            "sub/game.json",
+            "sub\\game.json",
+            ".hidden.json",
+        ] {
+            assert!(replay_path(id).is_none(), "{id:?} must be refused");
+        }
+    }
 }
