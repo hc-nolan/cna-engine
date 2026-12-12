@@ -44,7 +44,8 @@ cd cna && cargo build --release -p cna-bench
 - **Headless benchmark** (`crates/bench`) — concurrent round-robin games, Elo ratings, and
   per-game event logs persisted to `games/`.
 - **Live-spectate server + UI** (`crates/server`, `web/`) — a war-room-themed React UI streaming
-  the game state and an event ticker over WebSocket; replays completed games.
+  the game state and an event ticker over WebSocket; replays completed games as a broadcast, with
+  a scoreboard, a per-week commentary and the orders on the board.
 
 The shared domain glossary lives in [`CONTEXT.md`](CONTEXT.md); architecture decisions are in
 [`docs/adr/`](docs/adr/).
@@ -63,6 +64,41 @@ cargo run -p cna-server
 
 The server serves `web/dist` and streams games over `ws://…/ws/spectate/{id}`. For UI hot-reload
 during development, run `cd web && npm run dev` instead (Vite proxies `/api` and `/ws` to `:8080`).
+
+## Watching a replay as a broadcast
+
+Pick a file under **Replays** and the spectator stops being a ticker. Three things appear, all of
+them arithmetic over the record:
+
+- **A scoreboard** — objectives held of those on the map, strength, units in supply, the week of
+  the horizon. A hex both sides stand on is reported *contested*: the engine awards a shared hex to
+  whichever unit its map iterator reaches first, and which side a coin toss picked is not
+  information.
+- **A commentary**, one paragraph per week — objectives changing hands, losses, the first two
+  attacks with odds and losses, convoy tonnage, refusals in English with counts (*"Axis: 4 orders
+  refused — all because it did not have the movement points"*), and how long a goal has stood
+  unchanged. A refusal is narrated by the `code` the record carries, not by the error string the
+  player was shown: `InvalidTarget` covers three different mistakes. Deterministic: the same record always narrates the same way, every sentence can be
+  checked against the log, and no model answers while the replay runs. Click a week in the
+  timetable to seek there.
+- **The orders, on the map** — each unit's last ordered destination as a dashed line to a diamond,
+  labelled with the place and `· wN` for how many weeks the goal has stood unchanged (labels appear
+  when there are few enough to read). A declared `SetPlan` is a filled diamond, because that is
+  state the engine keeps; an inferred one is hollow. A refused goal is cased red.
+
+The WebSocket stream carries engine events and unit state, not `decisions`, so the record itself is
+one fetch away:
+
+```
+GET /api/replay/:file      # the saved record: decisions, refusals, accepted orders, events
+```
+
+`web/src/story.ts` cuts that record into weeks (`buildStory`), and `web/src/commentary.ts` writes
+each week's paragraph (`createCommentator`). Both are pure functions over the record and the
+replay's opening board, tested with `cd web && npm test`.
+
+A live game keeps the ticker view: mid-game there is no `decisions` history to narrate, and a
+commentary written from half a game would be guesses dressed as arithmetic.
 
 ## Running real models against each other
 
@@ -210,7 +246,7 @@ crates/
   models/    Agent trait + providers + the shared game-driving loop
   analyzer/  post-game stats + LLM strategy narrative
   bench/     headless round-robin + Elo + event-log persistence
-  server/    Axum + WebSocket live stream, replay, analysis, static UI
-web/         React + Vite spectator UI
+  server/    Axum + WebSocket live stream, replay record, analysis, static UI
+web/         React + Vite spectator UI (broadcast: scoreboard, commentary, orders)
 docs/adr/    architecture decision records
 ```

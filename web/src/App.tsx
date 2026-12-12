@@ -4,6 +4,12 @@ import HexMap from './components/HexMap';
 import EventFeed from './components/EventFeed';
 import MatchReport from './components/MatchReport';
 import UnitDetail from './components/UnitDetail';
+import Scoreboard from './components/Scoreboard';
+import Commentary from './components/Commentary';
+import { buildStory } from './story';
+import type { RecordFile, Scene, Story } from './story';
+import { createCommentator } from './commentary';
+import type { GoalMarker } from './components/HexMap';
 
 interface GameInfo {
   id: number;
@@ -63,6 +69,10 @@ function applyEventsToUnits(units: Unit[], events: Event[]): Unit[] {
             supply: 'InSupply',
             missions: 0,
             missions_allowance: 0,
+            ammo: 0,
+            ammo_capacity: 0,
+            water: 0,
+            water_capacity: 0,
             hex: ev.hex,
             has_attacked: false,
           },
@@ -86,6 +96,12 @@ export default function App() {
   const [playing, setPlaying] = useState(true);
   const [speed, setSpeed] = useState(1);
   const [theater, setTheater] = useState(false);
+  /** The record of the replay being watched: refusals, orders and all. */
+  const [record, setRecord] = useState<RecordFile | null>(null);
+  /** The replay's opening board — map, objectives, depots, starting units. The
+   *  story is cut from this, not from the live units, or every event would
+   *  rebuild 111 weeks. */
+  const [board, setBoard] = useState<Scene | null>(null);
   const isReplayRef = useRef(false);
 
   const refresh = useCallback(async () => {
@@ -114,6 +130,10 @@ export default function App() {
         s
           ? {
               ...s,
+              // The replay stream sends no `state` messages, so the week comes
+              // off the event itself: without this the scoreboard says week 0 for
+              // the whole game.
+              turn: ev.turn ?? s.turn,
               events: [...s.events, ev],
               units: applyEventsToUnits(s.units, [ev]),
             }
@@ -131,6 +151,13 @@ export default function App() {
     ws.onmessage = (m) => {
       const msg = JSON.parse(m.data) as WsMessage;
       if (msg.type === 'snapshot') {
+        setBoard({
+          map: msg.map,
+          objectives: msg.objectives,
+          depots: msg.depots,
+          units: msg.units,
+          horizon: msg.horizon,
+        });
         setSpec({
           scenario: msg.scenario,
           horizon: msg.horizon,
@@ -177,7 +204,9 @@ export default function App() {
             : s,
         );
       } else if (msg.type === 'done') {
-        if (isReplayRef.current) setPlaying(false);
+        // A replay streams its whole buffer at once, so `done` arrives while the
+        // first event is still on screen: pausing here left every replay frozen on
+        // week 1. The playhead stops the loop when it runs out of events.
         setSpec((s) =>
           s
             ? {
@@ -203,6 +232,8 @@ export default function App() {
     setMode(`live #${id}`);
     isReplayRef.current = false;
     setAnalysis(null);
+    setRecord(null);
+    setBoard(null);
     connect(`ws://${location.host}/ws/spectate/${id}`);
     refresh();
   };
@@ -211,6 +242,8 @@ export default function App() {
     setMode(`live #${id}`);
     isReplayRef.current = false;
     setAnalysis(null);
+    setRecord(null);
+    setBoard(null);
     connect(`ws://${location.host}/ws/spectate/${id}`);
   };
 
@@ -221,12 +254,96 @@ export default function App() {
     setPlayhead(0);
     setPlaying(true);
     setSpec(null);
+    setRecord(null);
+    setBoard(null);
+    // The record holds what the stream does not: refusals, the orders behind
+    // them, and what was accepted. One fetch, then the broadcast is arithmetic.
+    fetch(`/api/replay/${encodeURIComponent(file)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((rec) => setRecord(rec))
+      .catch(() => setRecord(null));
     connect(`ws://${location.host}/ws/replay/${file}`);
     fetch(`/api/analyze/${file}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((a) => setAnalysis(a))
       .catch(() => setAnalysis(null));
   };
+
+  // The record cut into weeks, once per (record, board) — not per event.
+  const story = useMemo<Story | null>(
+    () => (record && board ? buildStory(record, board) : null),
+    [record, board],
+  );
+  const commentator = useMemo(() => (story ? createCommentator(story) : null), [story]);
+
+  // The week on screen: the last event played, not `spec.turn`, because the
+  // replay stream never sends a state message.
+  const week = useMemo(() => {
+    let turn = spec?.turn ?? 0;
+    for (let i = (spec?.events.length ?? 0) - 1; i >= 0; i -= 1) {
+      const t = spec!.events[i].turn;
+      if (typeof t === 'number') {
+        turn = t;
+        break;
+      }
+    }
+    return turn;
+  }, [spec?.events, spec?.turn]);
+
+  const weekState = story ? story.weeks[Math.min(story.weeks.length - 1, Math.max(0, week - 1))] : null;
+
+  // Objectives in map order, so the scoreboard's dots line up between the sides.
+  const objectiveNames = useMemo(() => {
+    if (!story) return [];
+    const names = [
+      ...new Set([
+        ...story.opening.Allied,
+        ...story.opening.Axis,
+        ...story.opening.contested,
+        ...story.opening.unheld,
+      ]),
+    ];
+    return names;
+  }, [story]);
+
+  // One marker per standing order, drawn from where the unit actually stands:
+  // the plan is the record's, the position is the frame's.
+  const goals = useMemo<GoalMarker[]>(() => {
+    if (!weekState) return [];
+    const markers: GoalMarker[] = [];
+    for (const goal of weekState.goals) {
+      const unit = spec?.units.find((u) => u.id === goal.unit);
+      if (!unit?.hex) continue;
+      markers.push({
+        unit: goal.unit,
+        from: unit.hex,
+        to: goal.at,
+        label: goal.label,
+        weeksUnchanged: goal.weeksUnchanged,
+        refused: goal.refused,
+        side: goal.side,
+        declared: goal.declared,
+      });
+    }
+    return markers;
+  }, [weekState, spec?.units]);
+
+  /** Jump the replay to the first event of a week, rebuilding the frame from the
+   *  opening board: the same arithmetic forwards, just further. */
+  const seekToTurn = useCallback(
+    (turn: number) => {
+      if (!isReplayRef.current || !board) return;
+      // The *end* of the week, not its first event: the last event played decides
+      // which week the header and the scoreboard claim to be showing.
+      const at = replayBuffer.findIndex((ev) => (ev.turn ?? 0) > turn);
+      const index = at < 0 ? replayBuffer.length : at;
+      let units = board.units;
+      for (let i = 0; i < index; i += 1) units = applyEventsToUnits(units, [replayBuffer[i]]);
+      setPlayhead(index);
+      setSpec((s) => (s ? { ...s, turn, events: replayBuffer.slice(0, index), units } : s));
+    },
+    [board, replayBuffer],
+  );
 
   const focusHex = useMemo(() => {
     if (!spec || spec.events.length === 0) return null;
@@ -282,6 +399,7 @@ export default function App() {
       </header>
 
       <aside className="sidebar">
+        <Commentary commentator={commentator} turn={week} onSeek={seekToTurn} />
         <div className="panel">
           <h2>Live games</h2>
           {games.length === 0 && <div className="empty" style={{ padding: 8 }}>None running</div>}
@@ -318,12 +436,11 @@ export default function App() {
             <span>Mode: <b>{mode || '—'}</b></span>
             {spec && (
               <>
-                <span key={`${spec.turn}-${spec.stage}-${spec.active}`} className="phase-indicator">
-                  Week <b>{spec.turn}/{spec.horizon}</b> · Stage <b>{spec.stage}/3</b> · <b>{spec.active}</b>
-                </span>
                 <span>Allied: <b>{spec.allied}</b></span>
                 <span>Axis: <b>{spec.axis}</b></span>
-                {spec.done && (
+                {/* The result is the one thing a replay must not spoil: the server
+                    sends `done` with the whole stream, so it waits for the end. */}
+                {spec.done && (!isReplayRef.current || playhead >= replayBuffer.length) && (
                   <>
                     <span style={{ color: 'var(--accent)' }}>
                       Result: <b>{spec.done.winner ?? 'draw'}</b>
@@ -361,6 +478,12 @@ export default function App() {
               </span>
             )}
           </div>
+          <Scoreboard
+            week={weekState}
+            horizon={story?.horizon ?? spec?.horizon ?? 0}
+            objectives={objectiveNames}
+            names={{ allied: spec?.allied ?? 'Allied', axis: spec?.axis ?? 'Axis' }}
+          />
           {spec?.map ? (
             <>
               <HexMap
@@ -371,6 +494,7 @@ export default function App() {
                 selectedId={selectedId}
                 onSelect={(u) => setSelectedId(u ? u.id : null)}
                 focusHex={focusHex}
+                goals={goals}
               />
               {(() => {
                 const sel = spec.units.find((u) => u.id === selectedId);

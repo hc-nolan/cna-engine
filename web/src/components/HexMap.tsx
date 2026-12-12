@@ -22,6 +22,20 @@ const TERRAIN_COLOR: Record<string, string> = {
   MajorCity: '#b0a080',
 };
 
+/** What a unit was last ordered to do: a destination, drawn as an intent. */
+export interface GoalMarker {
+  unit: number;
+  from: Hex;
+  to: Hex;
+  label: string;
+  /** Weeks this order has stood unchanged; 1 is "given this week". */
+  weeksUnchanged: number;
+  refused: boolean;
+  side: 'Allied' | 'Axis';
+  /** A plan the player declared, not a destination inferred from an order. */
+  declared: boolean;
+}
+
 interface Props {
   map: GameMap;
   units: Unit[];
@@ -30,9 +44,10 @@ interface Props {
   selectedId: number | null;
   onSelect: (unit: Unit | null) => void;
   focusHex: { q: number; r: number } | null;
+  goals?: GoalMarker[];
 }
 
-export default function HexMap({ map, units, depots, objectives, selectedId, onSelect, focusHex }: Props) {
+export default function HexMap({ map, units, depots, objectives, selectedId, onSelect, focusHex, goals = [] }: Props) {
   const size = 20;
   const pad = 26;
   const full = mapBounds(map.hexes.map((h) => h.hex), size);
@@ -57,23 +72,43 @@ export default function HexMap({ map, units, depots, objectives, selectedId, onS
     return { main, mini };
   }, [map, size, full.minX, full.minY, minimapScale]);
 
-  const [zoom, setZoom] = useState(1);
+  // Open on the action, not on the theatre: the full map is ~20k hexes, so a
+  // fit-to-window view makes every counter and every order sub-pixel. The reset
+  // button still offers the whole map.
+  const [zoom, setZoom] = useState(10);
   const [center, setCenter] = useState({ x: full.minX + full.width / 2, y: full.minY + full.height / 2 });
   const [follow, setFollow] = useState(true);
   const svgRef = useRef<SVGSVGElement>(null);
   const dragRef = useRef<{ sx: number; sy: number; cx: number; cy: number } | null>(null);
 
+  // What the camera follows: the middle of the units on the board. A single unit
+  // event can be a rear-area supply check, and following that leaves the front
+  // off screen; the front is where both sides are.
+  const actionFocus = useMemo(() => {
+    const live = units.filter((u) => u.hex);
+    if (live.length === 0) return focusHex ? hexToPixel(focusHex.q, focusHex.r, size) : null;
+    let x = 0;
+    let y = 0;
+    for (const unit of live) {
+      const at = hexToPixel(unit.hex!.q, unit.hex!.r, size);
+      x += at.x;
+      y += at.y;
+    }
+    return { x: x / live.length, y: y / live.length };
+  }, [units, focusHex, size]);
+
   useEffect(() => {
-    if (!follow || !focusHex) return;
-    const { x, y } = hexToPixel(focusHex.q, focusHex.r, size);
-    setCenter({ x, y });
-  }, [focusHex, follow]);
+    if (!follow || !actionFocus) return;
+    setCenter(actionFocus);
+  }, [actionFocus, follow]);
 
   const winW = totalW / zoom;
   const winH = totalH / zoom;
   const viewBox = `${center.x - winW / 2} ${center.y - winH / 2} ${winW} ${winH}`;
 
-  const applyZoom = (factor: number) => setZoom((z) => Math.min(8, Math.max(1, z * factor)));
+  // The cap is above the opening zoom, or `+` from the default view would zoom
+  // *out* and the viewing distance could never be recovered.
+  const applyZoom = (factor: number) => setZoom((z) => Math.min(16, Math.max(1, z * factor)));
 
   const onWheel = (e: React.WheelEvent) => {
     e.preventDefault();
@@ -189,6 +224,59 @@ export default function HexMap({ map, units, depots, objectives, selectedId, onS
               </g>
             );
           })}
+        {/* Orders, as intent rather than as the log: a dashed line to the hex the
+            unit was last sent to, a diamond there, and the place's name. Drawn
+            last so it sits over counters it starts from. */}
+        {goals.map((goal, index) => {
+          // A dozen orders crossing the map with a label each is a wall of text.
+          // Names appear when they can be read; the tooltip has the rest.
+          const showLabel = goals.length <= 8;
+          const from = hexToPixel(goal.from.q, goal.from.r, size);
+          const to = hexToPixel(goal.to.q, goal.to.r, size);
+          const color = goal.side === 'Allied' ? 'var(--allied)' : 'var(--axis)';
+          const ink = goal.refused ? 'var(--error)' : color;
+          // Two goals on one hex would print their labels on top of each other.
+          const stack = goals
+            .slice(0, index)
+            .filter((other) => other.to.q === goal.to.q && other.to.r === goal.to.r).length;
+          const labelY = to.y - 18 - stack * 11;
+          const text = `${goal.label}${goal.weeksUnchanged > 1 ? ` · w${goal.weeksUnchanged}` : ''}`;
+          return (
+            <g key={`goal-${goal.unit}`} className="goal">
+              <line
+                x1={from.x}
+                y1={from.y}
+                x2={to.x}
+                y2={to.y}
+                stroke={ink}
+                strokeWidth={1.2}
+                strokeDasharray={goal.refused ? '2 4' : '5 4'}
+                opacity={0.65}
+                strokeLinecap="round"
+              />
+              <rect
+                x={to.x - 4.5}
+                y={to.y - 4.5}
+                width={9}
+                height={9}
+                fill={goal.declared ? ink : 'none'}
+                stroke={ink}
+                strokeWidth={1.6}
+                transform={`rotate(45 ${to.x} ${to.y})`}
+              />
+              {showLabel && (
+                <text x={to.x + 9} y={labelY} fontSize={10} fill={ink} fontFamily="monospace">
+                  {text}
+                </text>
+              )}
+              <title>
+                {`${goal.side} unit ${goal.unit} ${goal.declared ? 'planned' : 'ordered'} to ${goal.label}`}
+                {goal.refused ? ' — refused' : ''}
+                {goal.weeksUnchanged > 1 ? `, unchanged for ${goal.weeksUnchanged} weeks` : ''}
+              </title>
+            </g>
+          );
+        })}
       </svg>
 
       <svg
