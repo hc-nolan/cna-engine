@@ -55,6 +55,8 @@ export interface ObjectiveChange {
   from: 'Allied' | 'Axis' | null;
   to: 'Allied' | 'Axis' | null;
   contested: boolean;
+  /** Both sides stood on the hex last week, so `from` is null but not unheld. */
+  wasContested: boolean;
 }
 
 /** Objectives that changed hands between two weeks. */
@@ -70,8 +72,9 @@ export function objectiveChanges(before: Control, after: Control): ObjectiveChan
     const from = holder(before, name);
     const to = holder(after, name);
     const contested = after.contested.includes(name);
-    if (from !== to || contested !== before.contested.includes(name)) {
-      changes.push({ name, from, to, contested });
+    const wasContested = before.contested.includes(name);
+    if (from !== to || contested !== wasContested) {
+      changes.push({ name, from, to, contested, wasContested });
     }
   }
   // A hex that changed hands is the headline; an opening claim is not a capture.
@@ -119,7 +122,13 @@ export function createCommentator(story: Story): Commentator {
     const lines: string[] = [];
     const headline = headlineFor(week, before, change);
     for (const take of change) {
-      if (take.to) lines.push(`${take.to} take ${take.name}${take.from ? ` from ${take.from}` : ''}.`);
+      if (take.to) {
+        lines.push(
+          `${take.to} take ${take.name}` +
+            (take.from ? ` from ${take.from}` : take.wasContested ? ' from a contested hex' : '') +
+            '.',
+        );
+      }
       else if (take.contested) lines.push(`${take.name} is contested — both sides stand on it.`);
       else if (take.from) lines.push(`${take.name} is left unheld — ${take.from} pulled out.`);
     }
@@ -207,19 +216,30 @@ function headlineFor(week: Week, before: Week, change: ObjectiveChange[]): strin
   }
   if (before.sides?.Allied && week.sides.Allied.strength > before.sides.Allied.strength) return 'Reinforcements land';
   if (week.convoy >= 20000) return `Convoy crisis: ${tons(week.convoy)}`;
-  const orders = SIDES.reduce((sum, side) => sum + (week.sides[side]?.plans ?? 0), 0);
-  return `Quiet week: ${plural(orders, 'plan')}`;
+  // A pass token can be filler inside a busy plan (agents emit several beside
+  // moves), so it is not a measure of whether anything happened. Moves, attacks
+  // and declared plans are.
+  const orders = SIDES.reduce(
+    (sum, side) =>
+      sum + (week.sides[side]?.moves ?? 0) + (week.sides[side]?.attacks ?? 0) + (week.sides[side]?.plans ?? 0),
+    0,
+  );
+  return orders > 0 ? `Quiet week: ${plural(orders, 'order')}` : 'Quiet week: no orders';
 }
 
 function quietLine(week: Week, before: Week): string {
   const orders = SIDES.reduce((sum, side) => sum + (week.sides[side]?.plans ?? 0), 0);
   const moves = SIDES.reduce((sum, side) => sum + (week.sides[side]?.moves ?? 0), 0);
+  const passes = SIDES.reduce((sum, side) => sum + (week.sides[side]?.passes ?? 0), 0);
   const strength = SIDES.map((side) => week.sides[side]?.strength ?? 0);
   const was = SIDES.map((side) => before.sides?.[side]?.strength ?? 0);
   const delta = strength[0] + strength[1] - (was[0] + was[1]);
   const supply = SIDES.map((side) => week.sides[side]).filter(Boolean);
   const starving = supply.reduce((sum, numbers) => sum + numbers.outOfSupply, 0);
-  const parts = [`${plural(orders, 'plan')} written, ${plural(moves, 'move')}`];
+  const parts = [
+    `${plural(orders, 'plan')} written, ${plural(moves, 'move')}` +
+      (passes > 0 ? `, ${plural(passes, 'pass')}` : ''),
+  ];
   if (delta) parts.push(`${delta > 0 ? '+' : ''}${delta} strength`);
   if (starving) parts.push(`${plural(starving, 'unit')} out of supply`);
   parts.push('no attacks, nothing changes hands');

@@ -411,9 +411,13 @@ export interface SideWeek {
   strength: number;
   inSupply: number;
   outOfSupply: number;
+  /** Accepted `plan` actions: standing intents the side chose to declare. */
   plans: number;
   moves: number;
   attacks: number;
+  /** Accepted `pass` actions, as submitted: agents often add filler passes
+   *  beside real moves, so this is activity telemetry and not idle turns. */
+  passes: number;
   refusals: number;
   refused: Refusal[];
 }
@@ -423,6 +427,7 @@ export interface WeekAttack {
   defender: string | null;
   odds: string | null;
   losses: [number, number];
+  result: string | null;
 }
 
 export interface WeekLoss {
@@ -448,6 +453,12 @@ export interface Story {
   weeks: Week[];
   places: Map<string, string>;
   winner: Side | null;
+}
+
+/** The weeks a playhead has reached: future weeks stay hidden so a replay is not
+ *  spoiled by its own sparklines or commentary. */
+export function weeksUpTo(weeks: Week[], turn: number): Week[] {
+  return weeks.filter((week) => week.turn <= turn);
 }
 
 /** One record, cut into weeks. Each week carries the state the broadcast shows:
@@ -480,15 +491,17 @@ export function buildStory(record: RecordFile, scene: Scene): Story {
     for (const side of ['Allied', 'Axis'] as Side[]) {
       const mine = [...units.values()].filter((unit) => isLive(unit) && unit.side === side);
       const decisions = (record.decisions ?? []).filter((d) => d.turn === turn && d.side === side);
+      const accepted = decisions.flatMap((d) => d.accepted ?? []);
       const refused: RejectedAction[] = decisions.flatMap((d) => d.rejected ?? []);
       sides[side] = {
         units: mine.length,
         strength: mine.reduce((sum, unit) => sum + (unit.strength ?? 0), 0),
         inSupply: mine.filter((unit) => String(unit.supply).toLowerCase() === 'insupply').length,
         outOfSupply: mine.filter((unit) => String(unit.supply).toLowerCase() === 'outofsupply').length,
-        plans: decisions.length,
-        moves: decisions.flatMap((d) => d.accepted ?? []).filter((a) => a.type === 'move').length,
-        attacks: decisions.flatMap((d) => d.accepted ?? []).filter((a) => a.type === 'attack').length,
+        plans: accepted.filter((a) => a.type === 'plan').length,
+        moves: accepted.filter((a) => a.type === 'move').length,
+        attacks: accepted.filter((a) => a.type === 'attack').length,
+        passes: accepted.filter((a) => a.type === 'pass').length,
         refusals: refused.length,
         refused: refused.map((rejected) => ({
           // The record's `code` is authoritative; the `error` string is what the
@@ -517,6 +530,7 @@ export function buildStory(record: RecordFile, scene: Scene): Story {
               ? `${e.odds_numerator}:${e.odds_denominator}`
               : null,
           losses: [e.attacker_losses ?? 0, e.defender_losses ?? 0] as [number, number],
+          result: e.result ?? null,
         })),
       losses: turnEvents
         .filter((e) => e.type === 'elimination')

@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { buildStory, objectiveControl, placeNames, refusalReason, splitError } from '../src/story.ts';
+import { buildStory, objectiveControl, placeNames, refusalReason, splitError, weeksUpTo } from '../src/story.ts';
 import type { RecordFile, Scene } from '../src/story.ts';
 import { createCommentator, objectiveChanges, ordinal } from '../src/commentary.ts';
+import { buildTurningPoints, turningPointsUpTo } from '../src/turning-points.ts';
+import type { TurningPoint } from '../src/turning-points.ts';
 
 /**
  * The broadcast's numbers, checked against a record small enough to read. Same
@@ -238,7 +240,7 @@ test('the commentary is arithmetic over the week it narrates', () => {
   );
 
   const week3 = narrator.forWeek(3)!;
-  assert.equal(week3.headline, 'Quiet week: 0 plans');
+  assert.equal(week3.headline, 'Quiet week: no orders');
   assert.ok(week3.lines.some((line) => line.includes('still have not re-ordered the goal at Ain')));
 
   // Past the end of the record the last week stands, rather than nothing.
@@ -256,6 +258,144 @@ test('objective changes put a hex that changed hands above an opening claim', ()
       ['Barda', null, 'Axis'],
     ],
   );
+});
+
+test('plans and passes are counted as actions, not decision batches', () => {
+  const withPlans: RecordFile = {
+    turns: 1,
+    horizon: 1,
+    decisions: [
+      {
+        turn: 1,
+        side: 'Allied',
+        accepted: [
+          { type: 'plan', unit: 1, goal: hex(2, 0) },
+          { type: 'move', unit: 1, path: [hex(0, 0), hex(1, 0)] },
+          { type: 'pass' },
+        ],
+        ended_turn: true,
+      },
+      { turn: 1, side: 'Axis', accepted: [{ type: 'pass' }], ended_turn: true },
+    ],
+    events: [],
+  };
+  const week = buildStory(withPlans, scene()).weeks[0];
+  assert.equal(week.sides.Allied.plans, 1);
+  assert.equal(week.sides.Allied.moves, 1);
+  assert.equal(week.sides.Allied.passes, 1);
+  assert.equal(week.sides.Axis.plans, 0);
+  assert.equal(week.sides.Axis.passes, 1);
+});
+
+test('turning points rank a capture above a destroyed unit and a fight below both', () => {
+  const points = buildTurningPoints(buildStory(record(), scene()));
+  assert.equal(points[0].kind, 'objective');
+  assert.equal(points[0].turn, 1);
+  assert.equal(points[0].title, 'Allied take Ain');
+  const loss = points.find((point) => point.kind === 'loss')!;
+  assert.equal(loss.turn, 2);
+  assert.equal(loss.title, 'Axis lose Panzer 2');
+  const fight = points.find((point) => point.kind === 'attack')!;
+  assert.equal(fight.title, '7th Armoured attacks Panzer 2 at 3:1');
+  assert.equal(fight.detail, 'Losses 1/2, result AR.');
+  assert.ok(points.indexOf(points[0]) < points.indexOf(loss));
+  assert.ok(points.indexOf(loss) < points.indexOf(fight));
+});
+
+test('a contested hex that becomes held is not called previously unheld', () => {
+  const before = { Allied: [], Axis: [], contested: ['Ain'], unheld: ['Barda'] };
+  const after = { Allied: ['Ain'], Axis: [], contested: [], unheld: ['Barda'] };
+  const changes = objectiveChanges(before, after);
+  assert.equal(changes.length, 1);
+  assert.equal(changes[0].wasContested, true);
+
+  const contestedScene = scene();
+  contestedScene.objectives = [hex(1, 0)];
+  contestedScene.units = [
+    { id: 1, name: 'Allied', side: 'Allied', strength: 5, kind: 'Armour', hex: hex(1, 0) },
+    { id: 2, name: 'Axis', side: 'Axis', strength: 5, kind: 'Armour', hex: hex(1, 0) },
+  ] as never;
+  const recordWithContested: RecordFile = {
+    turns: 2,
+    horizon: 2,
+    decisions: [],
+    events: [
+      { type: 'elimination', turn: 1, unit: 2, name: 'Axis', side: 'Axis' },
+    ],
+  };
+  const story = buildStory(recordWithContested, contestedScene);
+  const narrator = createCommentator(story);
+  assert.ok(
+    narrator.forWeek(1)!.lines.includes('Allied take Ain from a contested hex.'),
+    narrator.forWeek(1)!.lines.join('\n'),
+  );
+  const point = buildTurningPoints(story).find(
+    (entry) => entry.kind === 'objective' && entry.turn === 1,
+  );
+  assert.equal(point?.detail, 'Previously contested.');
+});
+
+test('form strips and turning points do not leak weeks past the playhead', () => {
+  const story = buildStory(record(), scene());
+  assert.deepEqual(weeksUpTo(story.weeks, 2).map((week) => week.turn), [1, 2]);
+  assert.deepEqual(weeksUpTo(story.weeks, 0), []);
+
+  const point = (kind: TurningPoint['kind'], turn: number, weight: number): TurningPoint => ({
+    id: `${kind}-${turn}`,
+    turn,
+    kind,
+    weight,
+    title: `${kind} ${turn}`,
+    detail: '',
+  });
+  const points = [
+    point('loss', 5, 100),
+    point('loss', 1, 90),
+    point('objective', 3, 80),
+    point('attack', 2, 70),
+    point('convoy', 3, 60),
+  ];
+  const visible = turningPointsUpTo(points, 3, 8, 1);
+  assert.deepEqual(visible.map((entry) => entry.id), ['loss-1', 'objective-3', 'attack-2', 'convoy-3']);
+  assert.equal(visible.some((entry) => entry.turn > 3), false);
+});
+
+test('a refusal repeated week after week becomes a turning point', () => {
+  const refusal = 'OutOfFuel: needs 40 CP, has 10';
+  const repeated: RecordFile = {
+    turns: 2,
+    horizon: 2,
+    decisions: [
+      {
+        turn: 1,
+        side: 'Axis',
+        rejected: [1, 2, 3].map((unit) => ({
+          action: { type: 'move', unit },
+          error: refusal,
+          code: 'OutOfFuel',
+        })),
+        ended_turn: true,
+      },
+      {
+        turn: 2,
+        side: 'Axis',
+        rejected: [1, 2, 3].map((unit) => ({
+          action: { type: 'move', unit },
+          error: refusal,
+          code: 'OutOfFuel',
+        })),
+        ended_turn: true,
+      },
+    ],
+    events: [],
+  };
+  const points = buildTurningPoints(buildStory(repeated, scene())).filter(
+    (point) => point.kind === 'refusal',
+  );
+  assert.equal(points.length, 1);
+  assert.equal(points[0].turn, 2);
+  assert.equal(points[0].title, 'Axis: 6 orders refused over 2 weeks');
+  assert.equal(points[0].detail, 'All 6 because the unit was out of fuel.');
 });
 
 test('ordinals read aloud, including past the teens', () => {

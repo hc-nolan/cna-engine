@@ -576,3 +576,89 @@ body {
 .commentary-week .wk { color: var(--accent); font-variant-numeric: tabular-nums; flex: 0 0 auto; }
 .commentary-week .headline { overflow: hidden; text-overflow: ellipsis; }
 
+
+/* ---- the broadcast: turning points, form strips, scrubber ---- */
+
+.turning-points h2 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.turning-count { color: var(--muted); font-weight: normal; letter-spacing: 0; text-transform: none; }
+.turning-list { display: flex; flex-direction: column; }
+.turning {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 6px 4px;
+  background: none;
+  border: 0;
+  border-bottom: 1px dotted var(--border);
+  color: var(--text);
+  font: inherit;
+  font-size: 11.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.turning:hover, .turning.current { background: var(--panel-2); }
+.tp-week {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  flex: 0 0 auto;
+  font-size: 11px;
+  padding-top: 1px;
+}
+.tp-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tp-title { line-height: 1.35; }
+.tp-detail { color: var(--muted); font-size: 10.5px; line-height: 1.3; }
+.tp-objective .tp-title { color: var(--accent); }
+.tp-loss .tp-title { color: var(--warning); }
+.tp-refusal .tp-title { color: var(--muted); }
+
+.form-strips {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 14px;
+  padding: 6px 12px 8px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-top: none;
+  font-variant-numeric: tabular-nums;
+}
+.form-side { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+.form-side.axis { border-left: 1px solid var(--border); padding-left: 12px; }
+.form-side-name {
+  font-family: 'Arial Narrow', 'Impact', sans-serif;
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--muted);
+  width: 42px;
+  flex: 0 0 auto;
+}
+.form-side.allied .form-side-name { color: var(--allied); }
+.form-side.axis .form-side-name { color: var(--axis); }
+.strip { display: flex; align-items: center; gap: 4px; flex: 1 1 110px; min-width: 80px; }
+.strip-label { font-size: 10px; color: var(--muted); width: 48px; flex: 0 0 auto; }
+.strip-bars { width: 100%; height: 18px; flex: 1 1 auto; min-width: 30px; overflow: visible; }
+.strip-bars rect { fill: var(--muted); opacity: 0.55; }
+.form-side.allied .strip-bars rect { fill: var(--allied); }
+.form-side.axis .strip-bars rect { fill: var(--axis); }
+.strip-bars rect.current { fill: var(--accent); opacity: 1; }
+.strip.quiet .strip-bars rect.current { fill: var(--muted); opacity: 0.8; }
+.strip-now { font-size: 10.5px; color: var(--text); width: 18px; text-align: right; flex: 0 0 auto; }
+.strip.quiet .strip-now { color: var(--muted); }
+
+.scrubber {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-top: none;
+}
+.scrubber input[type='range'] { flex: 1 1 auto; accent-color: var(--accent); min-width: 120px; }
+.scrubber .btn:disabled { opacity: 0.35; cursor: default; }
+.scrubber-label {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
