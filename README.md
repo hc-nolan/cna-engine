@@ -64,7 +64,8 @@ cargo run -p cna-server
 
 The server serves `web/dist` and streams games over `ws://…/ws/spectate/{id}`. For UI hot-reload
 during development, run `cd web && npm run dev` instead (Vite proxies `/api` and `/ws` to `:8080`).
-A new game starts paused at week 1 stage 1 on the full 111-turn campaign; pick the two players from
+A new game starts paused at week 1 stage 1 on the 111-turn long game (the Compass full-map scenario
+with the horizon raised); pick the two players from
 `players.json` (or the fallback `agents.json` / mock agents), choose a **Step** size (week, stage,
 one decision) and press **Step**, or press **Play** to let it run with a short pause at each stage
 and turn boundary so fast models remain watchable. Pause stops at the next checkpoint.
@@ -232,9 +233,19 @@ measures who handles the weaker side, not who plays better, and the gate says so
 against the Axis's ~17 brigade-and-division groups; whether that gap is real or an artefact of
 placeholder strengths is a question for the OA sheets' TOE points, not for this table.
 
-## A campaign, and what a model does with one
+### The 111-turn long game
 
-`scripts/real-game.sh 111 7 campaign-` played the full 111-week campaign with memory on, and the
+Raise the horizon on the full map with `--turns 111` (`--compass`, or `--scenario compass-full
+--turns 111`): `scripts/long-game.sh 111 7 long-` runs one game with the graph memory arm. This is a
+long game, **not the historical campaign**: the map and the weekly turn loop run for 111 weeks, but
+the order of battle is the `compass-full` deployment and its reinforcement schedule ends at GT20
+(week 20), so no new formations arrive for the remaining 91 weeks, and the campaign's separate
+Logistics and Air games are not simulated. It exists to measure memory over a horizon where
+retrieval matters, at roughly 666 LLM decisions per game on a cheap model.
+
+## The long game, and what a model does with one
+
+`scripts/real-game.sh 111 7 campaign-` played the 111-turn long game with memory on, and the
 record (`campaign-111.json`, 5,272 events) is the honest picture of a model playing CNA: **1,660
 orders, 671 of them moves, 666 end-turns, 9 attacks, 5 recon flights, 52 refusals (3%)**. Three
 attacks in a war that lasts two years, all in week 1. The Axis won because it starts ahead.
