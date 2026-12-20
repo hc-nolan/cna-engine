@@ -204,11 +204,13 @@ dependencies = [
 name = "cna-server"
 version = "0.1.0"
 dependencies = [
+ "async-trait",
  "axum",
  "cna-analyzer",
  "cna-engine",
  "cna-models",
  "parking_lot",
+ "reqwest",
  "serde",
  "serde_json",
  "tokio",

@@ -1,0 +1,46 @@
+[
+  {
+    "id": "glm-allied",
+    "name": "GLM 5.3 Flash · campaign Allied memory",
+    "provider": "OpenAiCompatible",
+    "model": "glm-5.3-flash",
+    "base_url": "https://opencode.ai/zen/go/v1",
+    "api_key_file": "~/.config/engram/key",
+    "temperature": 0.0,
+    "json_mode": false,
+    "max_tokens": 4000,
+    "reasoning_effort": "minimal",
+    "headers": { "x-opencode-session": "cna-ui-allied" },
+    "memory": "campaign-glm-allied",
+    "memory_mode": "both"
+  },
+  {
+    "id": "glm-axis",
+    "name": "GLM 5.3 Flash · campaign Axis memory",
+    "provider": "OpenAiCompatible",
+    "model": "glm-5.3-flash",
+    "base_url": "https://opencode.ai/zen/go/v1",
+    "api_key_file": "~/.config/engram/key",
+    "temperature": 0.0,
+    "json_mode": false,
+    "max_tokens": 4000,
+    "reasoning_effort": "minimal",
+    "headers": { "x-opencode-session": "cna-ui-axis" },
+    "memory": "campaign-glm-axis",
+    "memory_mode": "both"
+  },
+  {
+    "id": "mock-a",
+    "name": "Mock · test Allied",
+    "provider": "Mock",
+    "model": "mock",
+    "temperature": 0.0
+  },
+  {
+    "id": "mock-b",
+    "name": "Mock · test Axis",
+    "provider": "Mock",
+    "model": "mock",
+    "temperature": 0.0
+  }
+]
