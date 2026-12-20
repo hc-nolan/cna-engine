@@ -4,7 +4,7 @@
 #
 #   scripts/long-game.sh [turns] [seed] [prefix] [model]
 #
-# A 111-turn campaign is ~1,500 model calls; run it in the background and read
+# A 111-turn long game is ~1,500 model calls; run it in the background and read
 # /tmp/long.log for progress.
 set -euo pipefail
 cd "$(dirname "$0")/.."
