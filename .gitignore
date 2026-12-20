@@ -10,16 +10,24 @@ web/.vite
 *.log
 /run/
 /games/
+/players/
 
 # Env / secrets
 .env
 .env.*
 !.env.example
 agents.json
+players.json
 /.playwright-mcp/
 /games/
 
-players/
+# The prod compose stack's persistent state (roster, memory, games)
+/prod/data/engram/*
+!/prod/data/engram/.gitkeep
+/prod/data/games/*
+!/prod/data/games/.gitkeep
+/prod/data/roster/*
+!/prod/data/roster/.gitkeep
 
 # the ablation writes records here; the table it produces is worth keeping
 eval/*

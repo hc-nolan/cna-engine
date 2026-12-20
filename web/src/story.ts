@@ -72,6 +72,7 @@ export interface RecordAction {
   type?: string;
   /** `plan`: a standing intent the engine stores (`SetPlan`). */
   goal?: Hex;
+  note?: string | null;
   unit?: number;
   attacker?: number;
   /** A unit id for `attack`, a hex for `airRecon`/`bomb`. */
@@ -271,6 +272,8 @@ export interface Goal {
   error?: string;
   weeksUnchanged: number;
   name?: string | null;
+  /** The player's own note from a declared `plan`, shown as the map label. */
+  note?: string | null;
   /** A `plan` the player declared, which the engine keeps as state — rather than
    *  the destination of the last order, which is what we infer when nobody
    *  declared one. */
@@ -331,12 +334,14 @@ function goalsByTurn(
           const key = hexKey(hex)!;
           const previous = declared.get(unitId);
           const since = previous && previous.hex === key ? previous.since : turn;
+          const note = typeof action.note === 'string' ? action.note.trim() : '';
           const draft: Draft = {
             unit: unitId,
             side,
             hex: key,
             at: hex,
             label: names.get(key) ?? key,
+            note: note || null,
             since,
             last: turn,
             refused,

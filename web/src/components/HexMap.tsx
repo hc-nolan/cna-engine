@@ -32,6 +32,8 @@ export interface GoalMarker {
   weeksUnchanged: number;
   refused: boolean;
   side: 'Allied' | 'Axis';
+  /** The player's own note from a declared `plan`, when there is one. */
+  note?: string | null;
   /** A plan the player declared, not a destination inferred from an order. */
   declared: boolean;
 }
@@ -118,13 +120,19 @@ export default function HexMap({ map, units, depots, objectives, selectedId, onS
   const scale = svgRef.current ? winW / svgRef.current.clientWidth : 1;
 
   return (
-    <div className="map-container">
+    <div className="map-container" onDragStart={(e) => e.preventDefault()}>
       <svg
         ref={svgRef}
         viewBox={viewBox}
         preserveAspectRatio="xMidYMid meet"
+        onDragStart={(e) => e.preventDefault()}
         onWheel={onWheel}
         onMouseDown={(e) => {
+          // Without this, dragging the board starts the browser's native
+          // selection/drag, which paints a translucent copy of the SVG over the
+          // map as if the image were being dragged.
+          if (e.button !== 0) return;
+          e.preventDefault();
           dragRef.current = { sx: e.clientX, sy: e.clientY, cx: center.x, cy: center.y };
           onSelect(null);
         }}
@@ -132,6 +140,12 @@ export default function HexMap({ map, units, depots, objectives, selectedId, onS
           if (!dragRef.current) return;
           const dx = (e.clientX - dragRef.current.sx) * scale;
           const dy = (e.clientY - dragRef.current.sy) * scale;
+          if (dx !== 0 || dy !== 0) {
+            // A hand pan means the viewer wants to look elsewhere; keeping
+            // follow on would snap the camera back to the action on the next
+            // event after Play resumes.
+            setFollow(false);
+          }
           setCenter({ x: dragRef.current.cx - dx, y: dragRef.current.cy - dy });
         }}
         onMouseUp={() => (dragRef.current = null)}
@@ -200,7 +214,10 @@ export default function HexMap({ map, units, depots, objectives, selectedId, onS
                   e.stopPropagation();
                   onSelect(u);
                 }}
-                onMouseDown={(e) => e.stopPropagation()}
+                onMouseDown={(e) => {
+                  e.stopPropagation();
+                  e.preventDefault();
+                }}
               >
                 <circle
                   cx={0}
@@ -240,7 +257,9 @@ export default function HexMap({ map, units, depots, objectives, selectedId, onS
             .slice(0, index)
             .filter((other) => other.to.q === goal.to.q && other.to.r === goal.to.r).length;
           const labelY = to.y - 18 - stack * 11;
-          const text = `${goal.label}${goal.weeksUnchanged > 1 ? ` · w${goal.weeksUnchanged}` : ''}`;
+          const note = goal.note?.trim();
+          const shown = note ? (note.length > 44 ? `${note.slice(0, 43)}…` : note) : goal.label;
+          const text = `${shown}${goal.weeksUnchanged > 1 ? ` · w${goal.weeksUnchanged}` : ''}`;
           return (
             <g key={`goal-${goal.unit}`} className="goal">
               <line
@@ -271,6 +290,7 @@ export default function HexMap({ map, units, depots, objectives, selectedId, onS
               )}
               <title>
                 {`${goal.side} unit ${goal.unit} ${goal.declared ? 'planned' : 'ordered'} to ${goal.label}`}
+                {note ? ` — ${note}` : ''}
                 {goal.refused ? ' — refused' : ''}
                 {goal.weeksUnchanged > 1 ? `, unchanged for ${goal.weeksUnchanged} weeks` : ''}
               </title>

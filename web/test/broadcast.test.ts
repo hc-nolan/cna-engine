@@ -157,7 +157,14 @@ test('a declared plan outranks the destination of the last order', () => {
       {
         turn: 1,
         side: 'Allied',
-        accepted: [{ type: 'plan', unit: 1, goal: hex(2, 0) }],
+        accepted: [
+          {
+            type: 'plan',
+            unit: 1,
+            goal: hex(2, 0),
+            note: 'Barda, then hold the coast road',
+          },
+        ],
         ended_turn: true,
       },
       // A move elsewhere does not replace a declared plan: the plan is state.
@@ -173,6 +180,7 @@ test('a declared plan outranks the destination of the last order', () => {
   const story = buildStory(withPlan, scene());
   const week2 = story.weeks[1].goals.find((goal) => goal.unit === 1)!;
   assert.equal(week2.label, 'Barda');
+  assert.equal(week2.note, 'Barda, then hold the coast road');
   assert.equal(week2.declared, true);
   assert.equal(week2.weeksUnchanged, 2);
   // The move's destination would have been Ain; the plan is still Barda.

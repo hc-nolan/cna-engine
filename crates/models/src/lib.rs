@@ -10,7 +10,10 @@ pub mod record;
 pub mod replay;
 
 pub use adapter::{build_agent, parse_plan, Agent, AgentConfig, ModelError, Provider, ACTION_SCHEMA_DOC};
-pub use game::{run_streaming, run_streaming_team, run_streaming_with_memory, GameStats, RunResult};
+pub use game::{
+    run_streaming, run_streaming_team, run_streaming_with_control, run_streaming_with_memory,
+    GameStats, RunResult, TurnGate,
+};
 pub use memory::{
     outcome_text, render_event, run_session_id, session_id, MemoryAgent, MemoryClient, MemoryEvent,
     MemoryPointer, MemorySession, RecallMode, RecallQuery, RecallResponse, RECALL_LIMIT,

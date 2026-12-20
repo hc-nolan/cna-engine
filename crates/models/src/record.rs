@@ -41,11 +41,32 @@ impl Participant {
         // Never persist credentials: a record is written to disk and may be served.
         let mut config = config.clone();
         config.api_key = None;
+        // Custom headers often carry gateway tokens (authorization, x-api-key),
+        // so the record keeps none of them.
+        config.headers.clear();
+        config.base_url = config.base_url.as_deref().and_then(public_base_url);
         Participant {
             name: config.name.clone(),
             config: Some(config),
         }
     }
+}
+
+/// Keep a gateway URL useful for reading a record without carrying credentials
+/// or signed query strings into the file (`https://user:pass@host/v1?key=…`).
+fn public_base_url(url: &str) -> Option<String> {
+    let (scheme, rest) = url.split_once("://")?;
+    if !matches!(scheme, "http" | "https") {
+        return None;
+    }
+    let authority_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+    let authority = &rest[..authority_end];
+    let host = authority.rsplit('@').next().unwrap_or(authority);
+    if host.is_empty() {
+        return None;
+    }
+    let path = rest[authority_end..].split(['?', '#']).next().unwrap_or("");
+    Some(format!("{scheme}://{host}{path}"))
 }
 
 /// An action the rules refused, and why. `code` is the [`cna_engine::ActionErrorKind`]
@@ -183,5 +204,21 @@ mod tests {
         assert_eq!(stable_hash(b"abc"), stable_hash(b"abc"));
         assert_ne!(stable_hash(b"abc"), stable_hash(b"abd"));
         assert_eq!(stable_hash(b"").len(), 16);
+    }
+
+    #[test]
+    fn a_participant_record_drops_keys_headers_and_url_secrets() {
+        let mut config = AgentConfig::mock("smoke");
+        config.api_key = Some("sk-secret".into());
+        config.headers.insert("authorization".into(), "Bearer secret".into());
+        config.base_url = Some("https://user:secret@gw.example/v1?api_key=secret#frag".into());
+        let participant = Participant::from_config(&config);
+        let saved = serde_json::to_string(&participant).unwrap();
+        assert!(!saved.contains("secret"));
+        assert!(!saved.contains("authorization"));
+        assert_eq!(
+            participant.config.unwrap().base_url.as_deref(),
+            Some("https://gw.example/v1")
+        );
     }
 }

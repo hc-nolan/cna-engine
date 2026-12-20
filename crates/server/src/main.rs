@@ -8,24 +8,36 @@ use axum::{
     },
     http::StatusCode,
     response::{Html, IntoResponse, Response},
-    routing::get,
+    routing::{delete, get, post},
     Json, Router,
 };
 use cna_engine::{
     compass_scenario, default_scenario, fog::DepotView, Event, GameState, Hex, Map, Side, Unit,
 };
-use cna_models::{build_agent, run_streaming, Agent, AgentConfig, Participant};
+use cna_models::{
+    build_agent, run_session_id, run_streaming_with_control, Agent, AgentConfig, Decision,
+    MemoryAgent, MemoryClient, MemorySession, Participant, Provider, RecallMode, TurnGate,
+};
+use cna_models::memory::post_league;
 use parking_lot::Mutex;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::HashMap;
+use std::io::Write;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
-use tokio::sync::broadcast;
+use tokio::sync::{broadcast, mpsc, Notify};
 use tower_http::services::{ServeDir, ServeFile};
 
 const EVENT_PACE_MS: u64 = 20;
+/// Continuous Play still pauses a beat at stage and week boundaries, so a fast
+/// model (or the mock) cannot finish the campaign before a viewer sees it turn.
+const PLAY_STAGE_MS: u64 = 100;
+const PLAY_TURN_MS: u64 = 400;
+/// The campaign as shipped: all 111 weeks, not the 20-week demo horizon.
+const FULL_CAMPAIGN_TURNS: u32 = 111;
+const DEFAULT_ENGRAM_URL: &str = "http://127.0.0.1:4319";
 
 // ---- WS protocol ----
 
@@ -49,6 +61,11 @@ enum WsMessage {
     },
     Events {
         events: Vec<cna_engine::Event>,
+        /// Index of the first event in this message within the game's full event
+        /// list. Live messages carry it so a spectator joining mid-game can drop
+        /// events already sent in its `history` snapshot; replays omit it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        start: Option<usize>,
     },
     State {
         units: Vec<Unit>,
@@ -64,12 +81,555 @@ enum WsMessage {
         illegal_allied: u32,
         illegal_axis: u32,
     },
+    /// The live driver is waiting at the start of a week, a stage, or before an
+    /// individual plan submission depending on how the viewer stepped.
+    Control {
+        turn: u32,
+        stage: u8,
+        waiting: bool,
+        running: bool,
+        finished: bool,
+    },
+    /// One player's submitted plan, streamed live so the broadcast can show what
+    /// each side is doing without waiting for the record to be written.
+    Decision {
+        decision: Decision,
+    },
+    /// A spectator joining a live game mid-run: what has already happened, so
+    /// the broadcast is complete rather than starting from an empty record.
+    History {
+        events: Vec<Event>,
+        decisions: Vec<Decision>,
+    },
     Error {
         message: String,
     },
 }
 
 // ---- app state ----
+
+// ---- players: a model config plus the brain that remembers its past games ----
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct PlayerDef {
+    id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    name: Option<String>,
+    provider: Provider,
+    model: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    base_url: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    api_key: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    api_key_file: Option<String>,
+    #[serde(default)]
+    temperature: f32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    max_tokens: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    json_mode: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    reasoning_effort: Option<String>,
+    #[serde(default, skip_serializing_if = "std::collections::HashMap::is_empty")]
+    headers: std::collections::HashMap<String, String>,
+    /// Engram player id whose prior games this player remembers. Omit for none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    memory: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    memory_mode: Option<String>,
+}
+
+impl PlayerDef {
+    fn display_name(&self) -> String {
+        self.name.clone().unwrap_or_else(|| self.id.clone())
+    }
+
+    fn memory_mode(&self) -> RecallMode {
+        self.memory_mode
+            .as_deref()
+            .and_then(RecallMode::from_name)
+            .unwrap_or(RecallMode::Both)
+    }
+
+    fn agent_config(&self) -> Result<AgentConfig, String> {
+        let mut api_key = self.api_key.clone();
+        if api_key.is_none() {
+            if let Some(file) = &self.api_key_file {
+                let path = expand_home(file);
+                api_key = Some(
+                    std::fs::read_to_string(&path)
+                        .map_err(|e| format!("player {}: cannot read {}: {e}", self.id, path.display()))?
+                        .trim()
+                        .to_string(),
+                );
+            }
+        }
+        Ok(AgentConfig {
+            provider: self.provider,
+            name: self.display_name(),
+            model: self.model.clone(),
+            base_url: self.base_url.clone(),
+            api_key,
+            temperature: self.temperature,
+            max_tokens: self.max_tokens,
+            json_mode: self.json_mode,
+            reasoning_effort: self.reasoning_effort.clone(),
+            headers: self.headers.clone(),
+        })
+    }
+
+    fn from_agent(config: AgentConfig) -> Self {
+        PlayerDef {
+            id: config.name.clone(),
+            name: Some(config.name),
+            provider: config.provider,
+            model: config.model,
+            base_url: config.base_url,
+            api_key: config.api_key,
+            api_key_file: None,
+            temperature: config.temperature,
+            max_tokens: config.max_tokens,
+            json_mode: config.json_mode,
+            reasoning_effort: config.reasoning_effort,
+            headers: config.headers,
+            memory: None,
+            memory_mode: None,
+        }
+    }
+}
+
+fn expand_home(path: &str) -> PathBuf {
+    if let Some(rest) = path.strip_prefix("~/") {
+        if let Ok(home) = std::env::var("HOME") {
+            return PathBuf::from(home).join(rest);
+        }
+    }
+    PathBuf::from(path)
+}
+
+fn legacy_agent_configs() -> Vec<AgentConfig> {
+    let path = std::env::var("AGENTS_CONFIG").unwrap_or_else(|_| "agents.json".to_string());
+    if let Ok(text) = std::fs::read_to_string(&path) {
+        if let Ok(configs) = serde_json::from_str::<Vec<AgentConfig>>(&text) {
+            if !configs.is_empty() {
+                return configs;
+            }
+        }
+    }
+    Vec::new()
+}
+
+fn players_config_path() -> (PathBuf, bool) {
+    match std::env::var("PLAYERS_CONFIG") {
+        Ok(path) if !path.trim().is_empty() => (PathBuf::from(path), true),
+        _ => (PathBuf::from("players.json"), false),
+    }
+}
+
+fn games_dir() -> PathBuf {
+    match std::env::var("CNA_GAMES_DIR") {
+        Ok(path) if !path.trim().is_empty() => PathBuf::from(path),
+        _ => PathBuf::from("games"),
+    }
+}
+
+/// Load selectable players from `players.json` (or `PLAYERS_CONFIG`); fall back
+/// to the old two-seat `agents.json`, then to mock seats so the UI still opens.
+/// When `PLAYERS_CONFIG` is set, that path is authoritative: a missing or empty
+/// roster means no players (the prod stack starts empty so you build your own).
+fn load_players() -> Vec<PlayerDef> {
+    let (path, explicit) = players_config_path();
+    let path_text = path.display().to_string();
+    if let Ok(text) = std::fs::read_to_string(&path) {
+        match serde_json::from_str::<Vec<PlayerDef>>(&text) {
+            Ok(players) => return players,
+            Err(e) => eprintln!("[players] could not read {path_text}: {e}"),
+        }
+    } else if explicit {
+        eprintln!("[players] {path_text} does not exist yet; starting with an empty roster");
+    }
+    if explicit {
+        return Vec::new();
+    }
+    let mut configs = legacy_agent_configs();
+    if configs.is_empty() {
+        configs = vec![AgentConfig::mock("mock-a"), AgentConfig::mock("mock-b")];
+    }
+    configs.into_iter().map(PlayerDef::from_agent).collect()
+}
+
+/// Roster used by mutations: unlike the read fallback it never invents legacy or
+/// mock entries, and it refuses to rewrite an existing file that fails to parse
+/// (which could hold credentials).
+fn load_players_for_write() -> Result<Vec<PlayerDef>, String> {
+    let (path, _) = players_config_path();
+    match std::fs::read_to_string(&path) {
+        Ok(text) => serde_json::from_str::<Vec<PlayerDef>>(&text)
+            .map_err(|e| format!("roster {} is not valid JSON: {e}", path.display())),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
+        Err(error) => Err(format!("cannot read roster {}: {error}", path.display())),
+    }
+}
+
+fn safe_name(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= 80
+        && !value.starts_with('.')
+        && !value.contains("..")
+        && value
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+}
+
+fn trimmed(value: Option<String>) -> Option<String> {
+    value
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+}
+
+fn http_base_url(value: &str) -> bool {
+    let lower = value.to_ascii_lowercase();
+    if !(lower.starts_with("http://") || lower.starts_with("https://")) {
+        return false;
+    }
+    if value.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return false;
+    }
+    let rest = value.split_once("://").map(|(_, rest)| rest).unwrap_or("");
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+    !authority.is_empty() && !authority.contains('@')
+}
+
+fn normalize_player(player: &mut PlayerDef) -> Result<(), String> {
+    player.id = player.id.trim().to_string();
+    if !safe_name(&player.id) {
+        return Err("player id must be 1-80 letters, digits, '-', '_' or '.', with no '..'".into());
+    }
+    player.name = trimmed(player.name.take());
+    player.model = player.model.trim().to_string();
+    if player.model.is_empty() {
+        if player.provider == Provider::Mock {
+            player.model = "mock".into();
+        } else {
+            return Err("model is required".into());
+        }
+    }
+    if !player.temperature.is_finite() {
+        return Err("temperature must be a finite number".into());
+    }
+    player.base_url = trimmed(player.base_url.take());
+    if let Some(url) = &player.base_url {
+        if !http_base_url(url) {
+            return Err("base_url must be an http(s) URL without credentials".into());
+        }
+    }
+    player.api_key = trimmed(player.api_key.take());
+    player.api_key_file = trimmed(player.api_key_file.take());
+    if player.api_key_file.is_some() {
+        return Err("api_key_file is only accepted by editing the roster file on disk".into());
+    }
+    player.reasoning_effort = trimmed(player.reasoning_effort.take());
+    player.memory = trimmed(player.memory.take());
+    if let Some(memory) = &player.memory {
+        if !safe_name(memory) {
+            return Err("memory name must be 1-80 letters, digits, '-', '_' or '.', with no '..'".into());
+        }
+        let mode = trimmed(player.memory_mode.take())
+            .unwrap_or_else(|| "both".into())
+            .to_ascii_lowercase();
+        if RecallMode::from_name(&mode).is_none() {
+            return Err("memory_mode must be one of off, transcript, graph or both".into());
+        }
+        player.memory_mode = Some(mode);
+    } else {
+        player.memory_mode = None;
+    }
+    player
+        .headers
+        .retain(|key, value| !key.trim().is_empty() && !value.trim().is_empty());
+    if !player.headers.is_empty() {
+        return Err("custom headers are only accepted by editing the roster file on disk".into());
+    }
+    Ok(())
+}
+
+fn write_players(players: &[PlayerDef]) -> Result<(), String> {
+    let (path, _) = players_config_path();
+    if let Some(parent) = path.parent() {
+        if !parent.as_os_str().is_empty() {
+            std::fs::create_dir_all(parent)
+                .map_err(|e| format!("cannot create roster directory {}: {e}", parent.display()))?;
+        }
+    }
+    let file_name = path
+        .file_name()
+        .map(|name| name.to_string_lossy().to_string())
+        .unwrap_or_else(|| "players.json".into());
+    let tmp = path.with_file_name(format!(".{file_name}.{}.tmp", std::process::id()));
+    let mut text = serde_json::to_string_pretty(players).map_err(|e| e.to_string())?;
+    text.push('\n');
+    let mut options = std::fs::OpenOptions::new();
+    options.create(true).truncate(true).write(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    let write_result = (|| -> Result<(), String> {
+        let mut file = options
+            .open(&tmp)
+            .map_err(|e| format!("cannot write roster {}: {e}", tmp.display()))?;
+        file.write_all(text.as_bytes())
+            .map_err(|e| format!("cannot write roster {}: {e}", tmp.display()))?;
+        file.sync_all().ok();
+        Ok(())
+    })();
+    if let Err(error) = write_result {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(error);
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o600));
+    }
+    std::fs::rename(&tmp, &path)
+        .map_err(|e| format!("cannot replace roster {}: {e}", path.display()))
+}
+
+fn memory_url() -> String {
+    std::env::var("ENGRAM_URL").unwrap_or_else(|_| DEFAULT_ENGRAM_URL.to_string())
+}
+
+/// Build one seat's agent, wrapping it in the player's memory when configured.
+fn build_seated_agent(
+    player: &PlayerDef,
+    side: Side,
+    session: &str,
+    engram_url: &str,
+    recorders: &mut Vec<Arc<MemorySession>>,
+) -> Result<(Arc<dyn Agent>, AgentConfig), String> {
+    let config = player.agent_config()?;
+    let inner: Arc<dyn Agent> = Arc::from(build_agent(&config));
+    if let Some(memory_player) = player.memory.as_deref() {
+        let mode = player.memory_mode();
+        if mode.enabled() {
+            let client = Arc::new(MemoryClient::new(engram_url, memory_player, mode));
+            recorders.push(Arc::new(MemorySession::new(
+                client.clone(),
+                side,
+                session,
+            )));
+            let agent: Arc<dyn Agent> = Arc::new(MemoryAgent::new(inner, client, session));
+            return Ok((agent, config));
+        }
+    }
+    Ok((inner, config))
+}
+
+// ---- live game control ----
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum StepSize {
+    Week,
+    Stage,
+    Decision,
+}
+
+impl Default for StepSize {
+    fn default() -> Self {
+        StepSize::Week
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+struct ControlStatus {
+    turn: u32,
+    stage: u8,
+    waiting: bool,
+    running: bool,
+    finished: bool,
+}
+
+#[derive(Clone)]
+struct StepRequest {
+    size: StepSize,
+    turn: u32,
+    stage: u8,
+}
+
+struct ControlInner {
+    running: bool,
+    finished: bool,
+    waiting: Option<(u32, u8)>,
+    last: (u32, u8),
+    step: Option<StepRequest>,
+    last_status: Option<ControlStatus>,
+}
+
+/// The pause gate a live driver asks before every plan submission. Only this
+/// task decides whether the next week, stage or plan runs.
+struct GameControl {
+    inner: Mutex<ControlInner>,
+    notify: Notify,
+    out: mpsc::UnboundedSender<WsMessage>,
+}
+
+impl GameControl {
+    fn new(out: mpsc::UnboundedSender<WsMessage>) -> Self {
+        GameControl {
+            inner: Mutex::new(ControlInner {
+                running: false,
+                finished: false,
+                waiting: Some((1, 1)),
+                last: (1, 1),
+                step: None,
+                last_status: None,
+            }),
+            notify: Notify::new(),
+            out,
+        }
+    }
+
+    fn status_from(inner: &ControlInner) -> ControlStatus {
+        let (turn, stage) = inner.waiting.unwrap_or(inner.last);
+        ControlStatus {
+            turn,
+            stage,
+            waiting: inner.waiting.is_some(),
+            running: inner.running,
+            finished: inner.finished,
+        }
+    }
+
+    fn status(&self) -> ControlStatus {
+        Self::status_from(&self.inner.lock())
+    }
+
+    fn broadcast_status(&self) {
+        let mut inner = self.inner.lock();
+        let status = Self::status_from(&inner);
+        if inner.last_status.as_ref() == Some(&status) {
+            return;
+        }
+        inner.last_status = Some(status.clone());
+        let _ = self.out.send(WsMessage::Control {
+            turn: status.turn,
+            stage: status.stage,
+            waiting: status.waiting,
+            running: status.running,
+            finished: status.finished,
+        });
+    }
+
+    fn play(&self) {
+        let mut inner = self.inner.lock();
+        inner.running = true;
+        inner.step = None;
+        inner.waiting = None;
+        drop(inner);
+        self.broadcast_status();
+        self.notify.notify_one();
+    }
+
+    fn pause(&self) {
+        let mut inner = self.inner.lock();
+        inner.running = false;
+        inner.step = None;
+        drop(inner);
+        self.broadcast_status();
+    }
+
+    fn step(&self, size: StepSize) {
+        let mut inner = self.inner.lock();
+        inner.running = false;
+        let (turn, stage) = inner.waiting.unwrap_or(inner.last);
+        inner.step = Some(StepRequest { size, turn, stage });
+        drop(inner);
+        self.notify.notify_one();
+    }
+
+    fn finish(&self) {
+        let mut inner = self.inner.lock();
+        inner.finished = true;
+        inner.running = false;
+        inner.step = None;
+        inner.waiting = None;
+        drop(inner);
+        self.broadcast_status();
+    }
+}
+
+#[async_trait::async_trait]
+impl TurnGate for GameControl {
+    async fn before_plan(&self, turn: u32, stage: u8) {
+        let point = (turn, stage);
+        loop {
+            let notified = self.notify.notified();
+            let (allow, pace_ms) = {
+                let mut inner = self.inner.lock();
+                let previous = inner.last;
+                inner.last = point;
+                if inner.finished {
+                    (true, 0)
+                } else if inner.running {
+                    inner.waiting = None;
+                    let pace = if previous.0 != turn {
+                        PLAY_TURN_MS
+                    } else if previous.1 != stage {
+                        PLAY_STAGE_MS
+                    } else {
+                        0
+                    };
+                    (true, pace)
+                } else if let Some(request) = inner.step.clone() {
+                    match request.size {
+                        StepSize::Decision => {
+                            inner.step = None;
+                            inner.waiting = None;
+                            (true, 0)
+                        }
+                        StepSize::Week => {
+                            if request.turn != turn {
+                                inner.step = None;
+                                inner.waiting = Some(point);
+                                (false, 0)
+                            } else {
+                                inner.waiting = None;
+                                (true, 0)
+                            }
+                        }
+                        StepSize::Stage => {
+                            if request.turn != turn || request.stage != stage {
+                                inner.step = None;
+                                inner.waiting = Some(point);
+                                (false, 0)
+                            } else {
+                                inner.waiting = None;
+                                (true, 0)
+                            }
+                        }
+                    }
+                } else {
+                    inner.waiting = Some(point);
+                    (false, 0)
+                }
+            };
+            self.broadcast_status();
+            if pace_ms > 0 {
+                tokio::time::sleep(std::time::Duration::from_millis(pace_ms)).await;
+            }
+            if allow {
+                return;
+            }
+            // We hold no lock while parked, so play/step/pause from an HTTP
+            // handler can wake this checkpoint.
+            notified.await;
+        }
+    }
+}
 
 struct GameEntry {
     #[allow(dead_code)]
@@ -79,13 +639,15 @@ struct GameEntry {
     tx: broadcast::Sender<WsMessage>,
     snapshot: WsMessage,
     latest: Mutex<Option<WsMessage>>,
+    history: Mutex<(Vec<Event>, Vec<Decision>)>,
+    control: Arc<GameControl>,
 }
 
 #[derive(Clone)]
 struct AppState {
     games: Arc<Mutex<HashMap<u64, Arc<GameEntry>>>>,
     next_id: Arc<AtomicU64>,
-    analyst: Arc<dyn Agent>,
+    roster_lock: Arc<Mutex<()>>,
 }
 
 fn depots_of(map: &Map) -> Vec<DepotView> {
@@ -148,25 +710,12 @@ fn seat_name(value: &Value) -> String {
         .to_string()
 }
 
-/// Load live-game agents from `agents.json` (or `AGENTS_CONFIG`); fall back to mocks.
-fn load_live_agents() -> Vec<AgentConfig> {
-    let path = std::env::var("AGENTS_CONFIG").unwrap_or_else(|_| "agents.json".to_string());
-    if let Ok(text) = std::fs::read_to_string(&path) {
-        if let Ok(configs) = serde_json::from_str::<Vec<AgentConfig>>(&text) {
-            if configs.len() >= 2 {
-                return configs;
-            }
-        }
-    }
-    vec![
-        AgentConfig::mock("mock-a"),
-        AgentConfig::mock("mock-b"),
-    ]
-}
-
 fn build_analyst() -> Arc<dyn Agent> {
-    let configs = load_live_agents();
-    Arc::from(build_agent(&configs[0]))
+    let config = load_players()
+        .first()
+        .and_then(|player| player.agent_config().ok())
+        .unwrap_or_else(|| AgentConfig::mock("analyst"));
+    Arc::from(build_agent(&config))
 }
 
 // ---- handlers ----
@@ -175,7 +724,7 @@ async fn health() -> Json<Value> {
     Json(json!({ "ok": true }))
 }
 
-async fn analyze(Path(file): Path<String>, State(app): State<AppState>) -> Response {
+async fn analyze(Path(file): Path<String>) -> Response {
     let Some(path) = replay_path(&file) else {
         return (
             StatusCode::BAD_REQUEST,
@@ -208,7 +757,8 @@ async fn analyze(Path(file): Path<String>, State(app): State<AppState>) -> Respo
         .unwrap_or_default();
 
     let summary = cna_analyzer::summarize(&events);
-    let narrative = match cna_analyzer::narrate(&summary, app.analyst.as_ref()).await {
+    let analyst = build_analyst();
+    let narrative = match cna_analyzer::narrate(&summary, analyst.as_ref()).await {
         Ok(n) => n,
         Err(e) => format!("(narrative unavailable: {e})"),
     };
@@ -222,16 +772,141 @@ async fn analyze(Path(file): Path<String>, State(app): State<AppState>) -> Respo
     .into_response()
 }
 
-async fn start_game(State(app): State<AppState>) -> Json<Value> {
+fn game_error(status: StatusCode, message: impl Into<String>) -> (StatusCode, Json<Value>) {
+    (status, Json(json!({ "error": message.into() })))
+}
+
+#[derive(Debug, Deserialize, Default)]
+struct StartGameRequest {
+    allied: Option<String>,
+    axis: Option<String>,
+    turns: Option<u32>,
+    seed: Option<u64>,
+}
+
+#[derive(Debug, Deserialize)]
+struct StepGameRequest {
+    #[serde(default)]
+    size: StepSize,
+}
+
+/// The selectable players and what their memories hold.
+async fn list_players() -> Json<Value> {
+    let players = load_players();
+    let url = memory_url();
+    let http = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_millis(1200))
+        .build()
+        .unwrap_or_else(|_| reqwest::Client::new());
+    let online = http
+        .get(format!("{}/health", url.trim_end_matches('/')))
+        .send()
+        .await
+        .map(|response| response.status().is_success())
+        .unwrap_or(false);
+    let mut out = Vec::new();
+    for player in players {
+        let memory = match &player.memory {
+            Some(memory_player) => {
+                let mode = player.memory_mode();
+                let mut games = None;
+                if online {
+                    let endpoint = format!(
+                        "{}/v1/{}/sessions",
+                        url.trim_end_matches('/'),
+                        memory_player
+                    );
+                    if let Ok(response) = http.get(endpoint).send().await {
+                        if response.status().is_success() {
+                            if let Ok(body) = response.json::<Value>().await {
+                                games = body["sessions"].as_array().map(|sessions| sessions.len());
+                            }
+                        }
+                    }
+                }
+                json!({
+                    "player": memory_player,
+                    "mode": mode.name(),
+                    "reachable": online,
+                    "games": games,
+                })
+            }
+            None => Value::Null,
+        };
+        out.push(json!({
+            "id": player.id,
+            "name": player.display_name(),
+            "provider": player.provider,
+            "model": player.model,
+            "thinking": {
+                "reasoning_effort": player.reasoning_effort,
+                "temperature": player.temperature,
+                "max_tokens": player.max_tokens,
+                "json_mode": player.json_mode,
+            },
+            "memory": memory,
+            "has_api_key": player.api_key.is_some() || player.api_key_file.is_some(),
+        }));
+    }
+    Json(json!({
+        "players": out,
+        "memory_service": { "url": url, "reachable": online },
+    }))
+}
+
+async fn start_game(
+    State(app): State<AppState>,
+    Json(request): Json<StartGameRequest>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let players = load_players();
+    let pick = |id: &Option<String>, default_index: usize| -> Result<PlayerDef, (StatusCode, Json<Value>)> {
+        if let Some(id) = id {
+            return players.iter().find(|p| p.id == *id).cloned().ok_or_else(|| {
+                game_error(StatusCode::BAD_REQUEST, format!("unknown player: {id}"))
+            });
+        }
+        players
+            .get(default_index)
+            .or_else(|| players.first())
+            .cloned()
+            .ok_or_else(|| game_error(StatusCode::BAD_REQUEST, "no players configured"))
+    };
+    let allied_def = pick(&request.allied, 0)?;
+    let axis_def = pick(&request.axis, 1)?;
+    if allied_def.id == axis_def.id {
+        return Err(game_error(
+            StatusCode::BAD_REQUEST,
+            "pick two different players for the two sides",
+        ));
+    }
+
     let id = app.next_id.fetch_add(1, Ordering::SeqCst);
-    let seed = id.wrapping_add(1000);
-    let configs = load_live_agents();
-    let allied_name = configs[0].name.clone();
-    let axis_name = configs[1].name.clone();
-    let state = GameState::new(compass_scenario(), seed);
+    let seed = request.seed.unwrap_or_else(|| id.wrapping_add(1000));
+    let mut scenario = compass_scenario();
+    scenario.turn_horizon = request.turns.unwrap_or(FULL_CAMPAIGN_TURNS);
+    let state = GameState::new(scenario, seed);
+    let started_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or(0);
+    let session = run_session_id(&state.scenario_name, seed, started_ms);
+    let engram_url = memory_url();
+    let mut recorders: Vec<Arc<MemorySession>> = Vec::new();
+    let (allied, allied_cfg) =
+        build_seated_agent(&allied_def, Side::Allied, &session, &engram_url, &mut recorders)
+            .map_err(|error| game_error(StatusCode::BAD_REQUEST, error))?;
+    let (axis, axis_cfg) =
+        build_seated_agent(&axis_def, Side::Axis, &session, &engram_url, &mut recorders)
+            .map_err(|error| game_error(StatusCode::BAD_REQUEST, error))?;
+    let allied_name = allied_cfg.name.clone();
+    let axis_name = axis_cfg.name.clone();
+    let allied_seat = Participant::from_config(&allied_cfg);
+    let axis_seat = Participant::from_config(&axis_cfg);
 
     let snap = snapshot(&state, &allied_name, &axis_name);
     let (tx, _rx) = broadcast::channel::<WsMessage>(512);
+    let (ev_tx, mut ev_rx) = mpsc::unbounded_channel::<WsMessage>();
+    let control = Arc::new(GameControl::new(ev_tx.clone()));
     let entry = Arc::new(GameEntry {
         id,
         allied: allied_name.clone(),
@@ -239,70 +914,196 @@ async fn start_game(State(app): State<AppState>) -> Json<Value> {
         tx: tx.clone(),
         snapshot: snap,
         latest: Mutex::new(None),
+        history: Mutex::new((Vec::new(), Vec::new())),
+        control: control.clone(),
     });
     app.games.lock().insert(id, entry.clone());
 
-    let allied: Arc<dyn Agent> = Arc::from(build_agent(&configs[0]));
-    let axis: Arc<dyn Agent> = Arc::from(build_agent(&configs[1]));
-    let allied_seat = Participant::from_config(&configs[0]);
-    let axis_seat = Participant::from_config(&configs[1]);
-
-    // Paced event fan-out: driver -> mpsc -> (delay) -> broadcast.
-    let (ev_tx, mut ev_rx) = tokio::sync::mpsc::unbounded_channel::<WsMessage>();
+    // Paced event fan-out: driver -> mpsc -> (delay) -> broadcast. Control
+    // messages travel the same queue, so a "waiting" status lands after the
+    // week's events have been drawn, never ahead of them.
     let btx = tx.clone();
     tokio::spawn(async move {
         while let Some(msg) = ev_rx.recv().await {
+            let done = matches!(msg, WsMessage::Done { .. });
             let _ = btx.send(msg);
             tokio::time::sleep(std::time::Duration::from_millis(EVENT_PACE_MS)).await;
+            if done {
+                break;
+            }
         }
     });
 
     let entry_for_task = entry.clone();
+    let entry_for_decisions = entry.clone();
+    let ev_events = ev_tx.clone();
+    let ev_decisions = ev_tx.clone();
+    let ev_done = ev_tx.clone();
+    let used_memory = !recorders.is_empty();
+    let scenario_name = state.scenario_name.clone();
+    let horizon = state.turn_horizon;
+    let session_id = session.clone();
     tokio::spawn(async move {
-        let result = run_streaming(
+        let gate: Option<Arc<dyn TurnGate>> = Some(control.clone() as Arc<dyn TurnGate>);
+        let result = run_streaming_with_control(
             state,
             allied,
             axis,
+            &recorders,
+            gate,
             |events, st| {
-                let _ = ev_tx.send(WsMessage::Events {
+                let start = {
+                    let mut history = entry_for_task.history.lock();
+                    let start = history.0.len();
+                    history.0.extend(events.iter().cloned());
+                    start
+                };
+                let _ = ev_events.send(WsMessage::Events {
                     events: events.to_vec(),
+                    start: Some(start),
                 });
                 let sv = state_view(st);
                 *entry_for_task.latest.lock() = Some(sv.clone());
-                let _ = ev_tx.send(sv);
+                let _ = ev_events.send(sv);
             },
-            |_decision| {},
+            |decision| {
+                entry_for_decisions.history.lock().1.push(decision.clone());
+                let _ = ev_decisions.send(WsMessage::Decision {
+                    decision: decision.clone(),
+                });
+            },
         )
         .await;
+        control.finish();
         let stats = result.stats.clone();
 
         // Persist the finished game, so a live game is watchable again later.
-        let record = result.into_record(allied_seat, axis_seat);
+        let mut record = result.into_record(allied_seat, axis_seat);
+        record.session = Some(session_id);
         if let Ok(json) = serde_json::to_string_pretty(&record) {
-            std::fs::create_dir_all("games").ok();
-            if let Err(e) = std::fs::write(format!("games/live_{id}.json"), json) {
+            let dir = games_dir();
+            std::fs::create_dir_all(&dir).ok();
+            if let Err(e) = std::fs::write(dir.join(format!("live_{id}.json")), json) {
                 eprintln!("[game {id}] could not persist record: {e}");
             }
         }
 
-        let _ = ev_tx.send(WsMessage::Done {
+        let _ = ev_done.send(WsMessage::Done {
             winner: stats.winner,
             turns: stats.turns,
             illegal_allied: stats.illegal_allied,
             illegal_axis: stats.illegal_axis,
         });
+        if used_memory {
+            post_league(Some(&engram_url), &record).await;
+        }
     });
 
-    Json(json!({ "id": id }))
+    Ok(Json(json!({
+        "id": id,
+        "scenario": scenario_name,
+        "horizon": horizon,
+        "session": session,
+    })))
+}
+
+async fn create_player(
+    State(app): State<AppState>,
+    Json(mut player): Json<PlayerDef>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    normalize_player(&mut player).map_err(|e| game_error(StatusCode::BAD_REQUEST, e))?;
+    let _guard = app.roster_lock.lock();
+    let mut players = load_players_for_write()
+        .map_err(|e| game_error(StatusCode::INTERNAL_SERVER_ERROR, e))?;
+    if players.iter().any(|existing| existing.id == player.id) {
+        return Err(game_error(
+            StatusCode::CONFLICT,
+            format!("player {} already exists", player.id),
+        ));
+    }
+    let id = player.id.clone();
+    players.push(player);
+    write_players(&players)
+        .map_err(|e| game_error(StatusCode::INTERNAL_SERVER_ERROR, e))?;
+    Ok(Json(json!({ "ok": true, "id": id })))
+}
+
+async fn delete_player(
+    Path(id): Path<String>,
+    State(app): State<AppState>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let _guard = app.roster_lock.lock();
+    let mut players = load_players_for_write()
+        .map_err(|e| game_error(StatusCode::INTERNAL_SERVER_ERROR, e))?;
+    let before = players.len();
+    players.retain(|player| player.id != id);
+    if players.len() == before {
+        return Err(game_error(
+            StatusCode::NOT_FOUND,
+            format!("player {id} not found"),
+        ));
+    }
+    write_players(&players)
+        .map_err(|e| game_error(StatusCode::INTERNAL_SERVER_ERROR, e))?;
+    Ok(Json(json!({ "ok": true, "id": id })))
 }
 
 async fn list_games(State(app): State<AppState>) -> Json<Value> {
     let games = app.games.lock();
     let list: Vec<Value> = games
         .values()
-        .map(|g| json!({ "id": g.id, "allied": g.allied, "axis": g.axis }))
+        .map(|g| {
+            let status = g.control.status();
+            json!({
+                "id": g.id,
+                "allied": g.allied,
+                "axis": g.axis,
+                "turn": status.turn,
+                "stage": status.stage,
+                "waiting": status.waiting,
+                "running": status.running,
+                "finished": status.finished,
+            })
+        })
         .collect();
     Json(json!(list))
+}
+
+async fn play_game(Path(id): Path<u64>, State(app): State<AppState>) -> Response {
+    let entry = app.games.lock().get(&id).cloned();
+    match entry {
+        Some(entry) => {
+            entry.control.play();
+            Json(json!({ "ok": true })).into_response()
+        }
+        None => game_error(StatusCode::NOT_FOUND, format!("game {id} not found")).into_response(),
+    }
+}
+
+async fn pause_game(Path(id): Path<u64>, State(app): State<AppState>) -> Response {
+    let entry = app.games.lock().get(&id).cloned();
+    match entry {
+        Some(entry) => {
+            entry.control.pause();
+            Json(json!({ "ok": true })).into_response()
+        }
+        None => game_error(StatusCode::NOT_FOUND, format!("game {id} not found")).into_response(),
+    }
+}
+
+async fn step_game(
+    Path(id): Path<u64>,
+    State(app): State<AppState>,
+    Json(request): Json<StepGameRequest>,
+) -> Response {
+    let entry = app.games.lock().get(&id).cloned();
+    match entry {
+        Some(entry) => {
+            entry.control.step(request.size);
+            Json(json!({ "ok": true })).into_response()
+        }
+        None => game_error(StatusCode::NOT_FOUND, format!("game {id} not found")).into_response(),
+    }
 }
 
 async fn spectate_ws(
@@ -325,6 +1126,9 @@ async fn spectate_ws(
 }
 
 async fn serve_game(mut socket: WebSocket, entry: Arc<GameEntry>) {
+    // Subscribe before sending the snapshot so an update between the snapshot
+    // and the loop is queued rather than lost.
+    let mut rx = entry.tx.subscribe();
     if socket.send(to_text(&entry.snapshot)).await.is_err() {
         return;
     }
@@ -334,8 +1138,50 @@ async fn serve_game(mut socket: WebSocket, entry: Arc<GameEntry>) {
             return;
         }
     }
-    let mut rx = entry.tx.subscribe();
-    while let Ok(msg) = rx.recv().await {
+    let (events, decisions, history_events, history_decisions) = {
+        let history = entry.history.lock();
+        (history.0.clone(), history.1.clone(), history.0.len(), history.1.len())
+    };
+    if !events.is_empty() || !decisions.is_empty() {
+        let history = WsMessage::History { events, decisions };
+        if socket.send(to_text(&history)).await.is_err() {
+            return;
+        }
+    }
+    let status = entry.control.status();
+    let control = WsMessage::Control {
+        turn: status.turn,
+        stage: status.stage,
+        waiting: status.waiting,
+        running: status.running,
+        finished: status.finished,
+    };
+    if socket.send(to_text(&control)).await.is_err() {
+        return;
+    }
+    while let Ok(mut msg) = rx.recv().await {
+        // The paced fan-out may still hold messages whose events/decisions were
+        // already in `history`; drop those so a mid-game spectator never applies
+        // the same move, loss or refusal twice.
+        match &mut msg {
+            WsMessage::Events { events, start } => {
+                let first = start.unwrap_or(history_events);
+                if first < history_events {
+                    let skip = history_events - first;
+                    if skip >= events.len() {
+                        continue;
+                    }
+                    events.drain(0..skip);
+                    *start = Some(history_events);
+                }
+            }
+            WsMessage::Decision { decision } => {
+                if (decision.seq as usize) < history_decisions {
+                    continue;
+                }
+            }
+            _ => {}
+        }
         if socket.send(to_text(&msg)).await.is_err() {
             return;
         }
@@ -357,7 +1203,7 @@ fn replay_path(file: &str) -> Option<PathBuf> {
     if bad {
         return None;
     }
-    Some(PathBuf::from("games").join(file))
+    Some(games_dir().join(file))
 }
 
 /// The record itself, for a client that narrates a replay.
@@ -393,7 +1239,7 @@ async fn replay_record(Path(file): Path<String>) -> Response {
 
 async fn list_replays() -> Json<Value> {
     let mut out = Vec::new();
-    if let Ok(entries) = std::fs::read_dir("games") {
+    if let Ok(entries) = std::fs::read_dir(games_dir()) {
         for e in entries.flatten() {
             let name = e.file_name().to_string_lossy().to_string();
             if name.ends_with(".json") {
@@ -472,6 +1318,7 @@ async fn serve_replay(mut socket: WebSocket, file: String) {
             if let Ok(parsed) = serde_json::from_value::<cna_engine::Event>(ev.clone()) {
                 let msg = to_text(&WsMessage::Events {
                     events: vec![parsed],
+                    start: None,
                 });
                 if socket.send(msg).await.is_err() {
                     return;
@@ -508,18 +1355,40 @@ async fn index() -> impl IntoResponse {
     }
 }
 
+fn next_game_id_in(dir: &std::path::Path) -> u64 {
+    let mut highest = 0u64;
+    if let Ok(entries) = std::fs::read_dir(dir) {
+        for entry in entries.flatten() {
+            let name = entry.file_name().to_string_lossy().to_string();
+            if let Some(n) = name
+                .strip_prefix("live_")
+                .and_then(|rest| rest.strip_suffix(".json"))
+                .and_then(|n| n.parse::<u64>().ok())
+            {
+                highest = highest.max(n);
+            }
+        }
+    }
+    highest.saturating_add(1)
+}
+
 #[tokio::main]
 async fn main() {
     let app_state = AppState {
         games: Arc::new(Mutex::new(HashMap::new())),
-        next_id: Arc::new(AtomicU64::new(1)),
-        analyst: build_analyst(),
+        next_id: Arc::new(AtomicU64::new(next_game_id_in(&games_dir()))),
+        roster_lock: Arc::new(Mutex::new(())),
     };
 
     let app = Router::new()
         .route("/", get(index))
         .route("/api/health", get(health))
+        .route("/api/players", get(list_players).post(create_player))
+        .route("/api/players/:id", delete(delete_player))
         .route("/api/games", get(list_games).post(start_game))
+        .route("/api/games/:id/play", post(play_game))
+        .route("/api/games/:id/pause", post(pause_game))
+        .route("/api/games/:id/step", post(step_game))
         .route("/api/replays", get(list_replays))
         .route("/api/replay/:file", get(replay_record))
         .route("/api/analyze/:file", get(analyze))
@@ -537,7 +1406,135 @@ async fn main() {
 
 #[cfg(test)]
 mod tests {
-    use super::replay_path;
+    use super::{
+        next_game_id_in, normalize_player, replay_path, GameControl, PlayerDef, StepSize,
+    };
+    use cna_models::TurnGate;
+    use std::sync::Arc;
+    use std::time::Duration;
+
+    fn parsed(value: serde_json::Value) -> Result<PlayerDef, String> {
+        let mut player: PlayerDef = serde_json::from_value(value).unwrap();
+        normalize_player(&mut player)?;
+        Ok(player)
+    }
+
+    #[test]
+    fn a_constructed_player_is_trimmed_and_gets_a_default_model_or_memory_mode() {
+        let player = parsed(serde_json::json!({
+            "id": "  smoke-a  ",
+            "name": "  Smoke A  ",
+            "provider": "Mock",
+            "model": "  ",
+            "temperature": 0.0,
+            "memory": "  smoke-memory  ",
+            "memory_mode": "GRAPH"
+        }))
+        .unwrap();
+        assert_eq!(player.id, "smoke-a");
+        assert_eq!(player.name.as_deref(), Some("Smoke A"));
+        assert_eq!(player.model, "mock");
+        assert_eq!(player.memory.as_deref(), Some("smoke-memory"));
+        assert_eq!(player.memory_mode.as_deref(), Some("graph"));
+    }
+
+    #[test]
+    fn a_constructed_player_rejects_bad_ids_models_and_memory_modes() {
+        for value in [
+            serde_json::json!({ "id": "../escape", "provider": "Mock", "model": "mock" }),
+            serde_json::json!({ "id": "missing-model", "provider": "OpenAiCompatible", "model": " " }),
+            serde_json::json!({
+                "id": "bad-memory",
+                "provider": "Mock",
+                "model": "mock",
+                "memory": "ok",
+                "memory_mode": "everything"
+            }),
+            serde_json::json!({
+                "id": "key-file",
+                "provider": "OpenAiCompatible",
+                "model": "m",
+                "api_key_file": "/etc/passwd"
+            }),
+            serde_json::json!({
+                "id": "headers",
+                "provider": "OpenAiCompatible",
+                "model": "m",
+                "headers": { "authorization": "Bearer x" }
+            }),
+            serde_json::json!({
+                "id": "bad-url",
+                "provider": "OpenAiCompatible",
+                "model": "m",
+                "base_url": "https://user:pass@gw.example/v1"
+            }),
+        ] {
+            assert!(parsed(value).is_err());
+        }
+    }
+
+    #[test]
+    fn persisted_live_ids_continue_after_the_highest_file() {
+        let dir = std::env::temp_dir().join(format!("cna-live-ids-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("live_1.json"), "{}").unwrap();
+        std::fs::write(dir.join("live_7.json"), "{}").unwrap();
+        std::fs::write(dir.join("other.json"), "{}").unwrap();
+        assert_eq!(next_game_id_in(&dir), 8);
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[tokio::test]
+    async fn a_week_step_runs_to_the_next_turn_then_parks() {
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let control = Arc::new(GameControl::new(tx));
+        let gate = control.clone();
+        let task = tokio::spawn(async move {
+            gate.before_plan(1, 1).await;
+            gate.before_plan(1, 2).await;
+            gate.before_plan(1, 3).await;
+            gate.before_plan(2, 1).await;
+        });
+        control.step(StepSize::Week);
+        tokio::time::timeout(Duration::from_secs(2), async {
+            loop {
+                let status = control.status();
+                if status.waiting && status.turn == 2 && status.stage == 1 {
+                    break;
+                }
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .unwrap();
+        assert!(!task.is_finished());
+        task.abort();
+    }
+
+    #[tokio::test]
+    async fn a_decision_step_advances_exactly_one_checkpoint() {
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let control = Arc::new(GameControl::new(tx));
+        let gate = control.clone();
+        let task = tokio::spawn(async move {
+            gate.before_plan(1, 1).await;
+            gate.before_plan(1, 2).await;
+        });
+        control.step(StepSize::Decision);
+        tokio::time::timeout(Duration::from_secs(2), async {
+            loop {
+                let status = control.status();
+                if status.waiting && status.turn == 1 && status.stage == 2 {
+                    break;
+                }
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .unwrap();
+        assert!(!task.is_finished());
+        task.abort();
+    }
 
     #[test]
     fn a_replay_id_is_a_file_name_in_games() {
