@@ -2,7 +2,7 @@
 //! from a real observation, and that the `off` arm makes no calls at all.
 //!
 //! Everything here is offline. The live round trip is `#[ignore]`d and needs
-//! `ENGRAM_URL` (or a server on the default `http://127.0.0.1:4319`).
+//! `MEMORY_URL` (or a server on the default `http://127.0.0.1:4319`).
 
 use cna_engine::{compass_scenario, default_scenario, Action, Event, GameState, Hex, Side, VictoryReason};
 use cna_models::memory::{
@@ -293,9 +293,9 @@ async fn off_agent_plans_without_memory() {
 }
 
 #[tokio::test]
-#[ignore = "needs a live Engram server; set ENGRAM_URL"]
+#[ignore = "needs a live memory server; set MEMORY_URL"]
 async fn live_session_round_trip() {
-    let url = std::env::var("ENGRAM_URL").unwrap_or_else(|_| "http://127.0.0.1:4319".to_string());
+    let url = std::env::var("MEMORY_URL").unwrap_or_else(|_| "http://127.0.0.1:4319".to_string());
     // A fresh player and session per run keeps the assertions exact.
     let player = format!("harness-test-{}", std::process::id());
     let client = MemoryClient::new(url, player, RecallMode::Both);

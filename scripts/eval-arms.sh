@@ -24,7 +24,7 @@ ARMS="${ARMS:-none transcript graph both}"
 GAMES="${GAMES:-3}"
 TURNS="${TURNS:-6}"
 SEED="${SEED:-1}"
-MEMORY="${ENGRAM_URL:-http://127.0.0.1:4319}"
+MEMORY="${MEMORY_URL:-http://127.0.0.1:4319}"
 BIN="${BIN:-target/release/cna-bench}"
 
 if [ ! -f agents.json ]; then
@@ -32,7 +32,7 @@ if [ ! -f agents.json ]; then
   exit 1
 fi
 if [ "$ARMS" != "none" ] && ! curl -sf -m 2 "$MEMORY/health" >/dev/null; then
-  echo "engram is not answering at $MEMORY; start it from the engram checkout" >&2
+  echo "the memory service is not answering at $MEMORY; start it from memory/ in this checkout" >&2
   exit 1
 fi
 if [ ! -x "$BIN" ]; then

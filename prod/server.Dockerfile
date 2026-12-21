@@ -22,7 +22,7 @@ COPY --from=web /src/web/dist ./web/dist
 ENV CNA_ADDR=0.0.0.0:8080 \
     CNA_GAMES_DIR=/data/games \
     PLAYERS_CONFIG=/data/players.json \
-    ENGRAM_URL=http://engram:4319
+    MEMORY_URL=http://memory:4319
 USER 1000:1000
 EXPOSE 8080
 CMD ["cna-server"]

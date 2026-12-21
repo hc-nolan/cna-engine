@@ -1,0 +1,19 @@
+# Node
+node_modules/
+
+# where a player's brain lives by default (the committed one is under stores/)
+players/
+
+# transient run data
+*.log
+/run/
+.playwright-mcp/
+
+# the ablation writes records beside the harness; the table it produces is kept
+eval/*
+!eval/summary.md
+!eval/README.md
+
+# sqlite sidecars are runtime state, not part of the committed brain
+*.sqlite-wal
+*.sqlite-shm
