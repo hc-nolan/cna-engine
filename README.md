@@ -126,30 +126,31 @@ Copy [`players.example.json`](players.example.json) to `players.json` (gitignore
 players, or build them from **＋ Construct a player** in the new-game dialog. The builder posts to
 `POST /api/players`, which validates the slug and writes the roster atomically (mode 600);
 `DELETE /api/players/:id` removes one. Each entry adds a display `name` and optional memory over
-`AgentConfig`; its `memory` is an engram player name (`memory_mode`: `off`, `transcript`, `graph`,
+`AgentConfig`; its `memory` is a memory player name (`memory_mode`: `off`, `transcript`, `graph`,
 `both`). The server wraps that player in `MemoryAgent` / `MemorySession`, starting a session at
-kick-off, recalling prior games while it plans, and posting the finished game back to engram. Set
-`ENGRAM_URL` if engram is not at `http://127.0.0.1:4319`. `api_key_file` takes a path (`~/`
+kick-off, recalling prior games while it plans, and posting the finished game back to the memory
+service. Set `MEMORY_URL` if memory is not at `http://127.0.0.1:4319`. `api_key_file` takes a path (`~/`
 expands) and reads the key without putting it in the roster; keys are never returned by
 `GET /api/players`. That endpoint reports each player's memory reachability and prior game count.
 
 ## Isolated prod stack
 
 The local dev server and `prod/` share code but not data. `prod/compose.yml` runs `cna-server`
-and `engram` on this machine with isolated persistent volumes under `prod/data/` (gitignored):
-`roster/players.json` (the roster you construct in the UI), `engram/` (per-player memories) and
-`games/`. Engram only sees `engram/`; the server only sees `roster/` and `games/`. It starts with an
-**empty roster** because `PLAYERS_CONFIG` points at `/data/roster/players.json`, so no local test
-players appear in the prod menu. Create two players in the builder to play.
+and the memory service on this machine with isolated persistent volumes under `prod/data/`
+(gitignored): `roster/players.json` (the roster you construct in the UI), `memory/` (per-player
+memories) and `games/`. Only the memory service mounts `memory/`; the server only sees `roster/` and
+`games/`. It starts with an **empty roster** because `PLAYERS_CONFIG` points at
+`/data/roster/players.json`, so no local test players appear in the prod menu. Create two players
+in the builder to play.
 
 ```bash
-cp prod/.env.example prod/.env   # adjust ENGRAM_REPO / ENGRAM_NODE_MODULES for this checkout
+cp prod/.env.example prod/.env
 cd prod && docker compose up -d --build
 # open http://127.0.0.1:8088  (set CNA_PROD_BIND=0.0.0.0 for LAN access)
 ```
 
-The engram service mounts the sibling checkout and its node_modules read-only; `engram` is private
-to the compose network. The spectator server binds to `127.0.0.1` by default because the builder API
+The memory service mounts this repo's `memory/` directory read-only; `memory` is private to the
+compose network. The spectator server binds to `127.0.0.1` by default because the builder API
 is unauthenticated; `CNA_PROD_BIND` and `CNA_PROD_PORT` move it. The local dev server still uses
 the repo's `players.json`, `players/` and `games/`.
 

@@ -45,7 +45,7 @@ interface MemoryService {
 function memorySummary(player: PlayerInfo): string {
   if (!player.memory) return 'no memory';
   const memory = player.memory;
-  if (!memory.reachable) return `memory ${memory.player} · engram offline`;
+  if (!memory.reachable) return `memory ${memory.player} · memory offline`;
   const games = memory.games;
   const count = games == null ? 'prior games unknown' : `${games} prior game${games === 1 ? '' : 's'}`;
   return `memory ${memory.player} · ${memory.mode} · ${count}`;
@@ -698,7 +698,7 @@ export default function App() {
             </p>
             {memoryService && !memoryService.reachable && (
               <p className="modal-warn">
-                Engram is not answering at {memoryService.url}; players with memory will play
+                The memory service is not answering at {memoryService.url}; players with memory will play
                 without recall.
               </p>
             )}
@@ -874,7 +874,7 @@ export default function App() {
                       checked={draft.memory}
                       onChange={(event) => setDraft({ ...draft, memory: event.target.checked })}
                     />
-                    <span>Remember its prior games in Engram</span>
+                    <span>Remember its prior games in memory</span>
                   </label>
                   {draft.memory && (
                     <>
