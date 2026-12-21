@@ -10,6 +10,14 @@ use crate::{Agent, ModelError};
 use cna_engine::{Action, ActionError, ActionErrorKind, Event, GameState, Observation, Phase, Role, Side, UnitId};
 use std::sync::Arc;
 
+/// A pause point in the game loop. The driver calls this before every plan
+/// submission; a live server uses it to wait for the viewer between turns,
+/// stages or individual submissions, while an autonomous run passes none.
+#[async_trait::async_trait]
+pub trait TurnGate: Send + Sync {
+    async fn before_plan(&self, turn: u32, stage: u8);
+}
+
 /// Max plan submissions per side per turn (a plan is a batch of actions).
 pub const MAX_PLANS_PER_TURN: usize = 40;
 
@@ -278,10 +286,24 @@ pub async fn run_streaming(
 /// the memory service. The recorders are fed from the event stream and flushed
 /// once per game-turn, so no append ever sits inside a decision.
 pub async fn run_streaming_with_memory(
+    state: GameState,
+    allied: Arc<dyn Agent>,
+    axis: Arc<dyn Agent>,
+    memory: &[Arc<MemorySession>],
+    on_events: impl FnMut(&[Event], &GameState),
+    on_decision: impl FnMut(&Decision),
+) -> RunResult {
+    run_streaming_with_control(state, allied, axis, memory, None, on_events, on_decision).await
+}
+
+/// The same driver with a pause gate before every plan submission. A gate is
+/// how the live spectator steps through a game without a second rules loop.
+pub async fn run_streaming_with_control(
     mut state: GameState,
     allied: Arc<dyn Agent>,
     axis: Arc<dyn Agent>,
     memory: &[Arc<MemorySession>],
+    gate: Option<Arc<dyn TurnGate>>,
     mut on_events: impl FnMut(&[Event], &GameState),
     on_decision: impl FnMut(&Decision),
 ) -> RunResult {
@@ -320,6 +342,10 @@ pub async fn run_streaming_with_memory(
         loop {
             if plans >= MAX_PLANS_PER_TURN || state.is_over() {
                 break;
+            }
+
+            if let Some(gate) = &gate {
+                gate.before_plan(state.turn, state.stage).await;
             }
 
             let obs = state.observation(side);

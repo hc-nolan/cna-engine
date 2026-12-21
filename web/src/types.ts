@@ -118,6 +118,36 @@ export interface Event {
   outcome?: Outcome;
 }
 
+export interface PlayerMemoryInfo {
+  player: string;
+  mode: string;
+  reachable: boolean;
+  games: number | null;
+}
+
+export interface PlayerInfo {
+  id: string;
+  name: string;
+  provider: string;
+  model: string;
+  thinking: {
+    reasoning_effort?: string | null;
+    temperature: number;
+    max_tokens?: number | null;
+    json_mode?: boolean | null;
+  };
+  memory: PlayerMemoryInfo | null;
+  has_api_key?: boolean;
+}
+
+export interface ControlInfo {
+  turn: number;
+  stage: number;
+  waiting: boolean;
+  running: boolean;
+  finished: boolean;
+}
+
 export type WsMessage =
   | {
       type: 'snapshot';
@@ -135,9 +165,17 @@ export type WsMessage =
       game_over: boolean;
       units: Unit[];
     }
-  | { type: 'events'; events: Event[] }
+  | {
+      type: 'events';
+      events: Event[];
+      /** Index of the first event in the game's event list, on live streams. */
+      start?: number;
+    }
   | { type: 'state'; units: Unit[]; turn: number; stage: number; active: Side; winner: Side | null; game_over: boolean }
   | { type: 'done'; winner: Side | null; turns: number; illegal_allied: number; illegal_axis: number }
+  | { type: 'control'; turn: number; stage: number; waiting: boolean; running: boolean; finished: boolean }
+  | { type: 'decision'; decision: import('./story.ts').RecordDecision }
+  | { type: 'history'; events: Event[]; decisions: Array<import('./story.ts').RecordDecision> }
   | { type: 'error'; message: string };
 
 export interface GameSummary {

@@ -40,7 +40,8 @@ cargo build --release -p cna-bench
 - **Headless benchmark** (`crates/bench`) — concurrent round-robin games, Elo ratings, and
   per-game event logs persisted to `games/`.
 - **Live-spectate server + UI** (`crates/server`, `web/`) — a war-room-themed React UI streaming
-  the game state and an event ticker over WebSocket; replays completed games.
+  the game state and an event ticker over WebSocket; replays completed games as a broadcast, with
+  a scoreboard, a per-week commentary and the orders on the board.
 
 The shared domain glossary lives in [`CONTEXT.md`](CONTEXT.md); architecture decisions are in
 [`docs/adr/`](docs/adr/).
@@ -59,6 +60,44 @@ cargo run -p cna-server
 
 The server serves `web/dist` and streams games over `ws://…/ws/spectate/{id}`. For UI hot-reload
 during development, run `cd web && npm run dev` instead (Vite proxies `/api` and `/ws` to `:8080`).
+A new game starts paused at week 1 stage 1 on the full 111-turn campaign; pick the two players from
+`players.json` (or the fallback `agents.json` / mock agents), choose a **Step** size (week, stage,
+one decision) and press **Step**, or press **Play** to let it run with a short pause at each stage
+and turn boundary so fast models remain watchable. Pause stops at the next checkpoint.
+
+## Watching a replay as a broadcast
+
+Pick a file under **Replays** and the spectator stops being a ticker. Three things appear, all of
+them arithmetic over the record:
+
+- **A scoreboard** — objectives held of those on the map, strength, units in supply, the week of
+  the horizon. A hex both sides stand on is reported *contested*: the engine awards a shared hex to
+  whichever unit its map iterator reaches first, and which side a coin toss picked is not
+  information.
+- **A commentary**, one paragraph per week — objectives changing hands, losses, the first two
+  attacks with odds and losses, convoy tonnage, refusals in English with counts (*"Axis: 4 orders
+  refused — all because it did not have the movement points"*), and how long a goal has stood
+  unchanged. A refusal is narrated by the `code` the record carries, not by the error string the
+  player was shown: `InvalidTarget` covers three different mistakes. Deterministic: the same record always narrates the same way, every sentence can be
+  checked against the log, and no model answers while the replay runs. Click a week in the
+  timetable to seek there.
+- **The orders, on the map** — each unit's last ordered destination as a dashed line to a diamond,
+  labelled with the place and `· wN` for how many weeks the goal has stood unchanged (labels appear
+  when there are few enough to read). A declared `SetPlan` is a filled diamond, because that is
+  state the engine keeps; an inferred one is hollow. A refused goal is cased red.
+
+The WebSocket stream carries engine events, unit state and — for live games — each submitted plan as
+a `decision` message, so the broadcast updates while the campaign is still being played. The server
+keeps the events and decisions so far and sends them as a `history` message to a spectator who joins
+or refreshes mid-game. A finished replay still fetches the record in one request:
+
+```
+GET /api/replay/:file      # the saved record: decisions, refusals, accepted orders, events
+```
+
+`web/src/story.ts` cuts that record into weeks (`buildStory`), and `web/src/commentary.ts` writes
+each week's paragraph (`createCommentator`). Both are pure functions over the record and the
+replay's opening board, tested with `cd web && npm test`.
 
 ## Running real models against each other
 
@@ -81,9 +120,38 @@ cargo run -p cna-bench -- --config agents.json --games 4 --seed 7
 `api_key` from config or `OPENAI_API_KEY` — point it at an Ollama/vLLM endpoint to benchmark
 local models. See [`agents.example.json`](agents.example.json).
 
-The spectator server reads the **same** `agents.json` (or `$AGENTS_CONFIG`) from the repo root to
-pick the two live-game agents — place one there before `cargo run -p cna-server` to watch real
-models play live in the browser, or omit it to use the offline `mock-a`/`mock-b` baseline.
+The spectator server prefers a **`players.json`** roster in the repo root (or `$PLAYERS_CONFIG`),
+falling back to `agents.json` for the bench format, then to the offline `mock-a`/`mock-b` baseline.
+Copy [`players.example.json`](players.example.json) to `players.json` (gitignored) to seed named
+players, or build them from **＋ Construct a player** in the new-game dialog. The builder posts to
+`POST /api/players`, which validates the slug and writes the roster atomically (mode 600);
+`DELETE /api/players/:id` removes one. Each entry adds a display `name` and optional memory over
+`AgentConfig`; its `memory` is an engram player name (`memory_mode`: `off`, `transcript`, `graph`,
+`both`). The server wraps that player in `MemoryAgent` / `MemorySession`, starting a session at
+kick-off, recalling prior games while it plans, and posting the finished game back to engram. Set
+`ENGRAM_URL` if engram is not at `http://127.0.0.1:4319`. `api_key_file` takes a path (`~/`
+expands) and reads the key without putting it in the roster; keys are never returned by
+`GET /api/players`. That endpoint reports each player's memory reachability and prior game count.
+
+## Isolated prod stack
+
+The local dev server and `prod/` share code but not data. `prod/compose.yml` runs `cna-server`
+and `engram` on this machine with isolated persistent volumes under `prod/data/` (gitignored):
+`roster/players.json` (the roster you construct in the UI), `engram/` (per-player memories) and
+`games/`. Engram only sees `engram/`; the server only sees `roster/` and `games/`. It starts with an
+**empty roster** because `PLAYERS_CONFIG` points at `/data/roster/players.json`, so no local test
+players appear in the prod menu. Create two players in the builder to play.
+
+```bash
+cp prod/.env.example prod/.env   # adjust ENGRAM_REPO / ENGRAM_NODE_MODULES for this checkout
+cd prod && docker compose up -d --build
+# open http://127.0.0.1:8088  (set CNA_PROD_BIND=0.0.0.0 for LAN access)
+```
+
+The engram service mounts the sibling checkout and its node_modules read-only; `engram` is private
+to the compose network. The spectator server binds to `127.0.0.1` by default because the builder API
+is unauthenticated; `CNA_PROD_BIND` and `CNA_PROD_PORT` move it. The local dev server still uses
+the repo's `players.json`, `players/` and `games/`.
 
 ## How a game plays
 
@@ -206,7 +274,7 @@ crates/
   models/    Agent trait + providers + the shared game-driving loop
   analyzer/  post-game stats + LLM strategy narrative
   bench/     headless round-robin + Elo + event-log persistence
-  server/    Axum + WebSocket live stream, replay, analysis, static UI
-web/         React + Vite spectator UI
+  server/    Axum + WebSocket live stream, replay record, analysis, static UI
+web/         React + Vite spectator UI (broadcast: scoreboard, commentary, orders)
 docs/adr/    architecture decision records
 ```
