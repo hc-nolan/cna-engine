@@ -11,7 +11,7 @@ spectator UI), the Relate spikes, and a memory service with `schema.ts`, `store.
 
 ## What exists now
 
-- **Engram** (`memory/`): transcript log over SQLite FTS5, graph over Relate, three hooks
+- **Memory** (`memory/`): transcript log over SQLite FTS5, graph over Relate, three hooks
   (`recall`/`note`/`reflect`), HTTP API, MCP server, CLI, inspector, local ONNX embeddings.
 - **Harness wiring** (`crates/models/src/memory.rs`): a client, a per-player recorder and a
   `MemoryAgent` wrapper, driven by `--memory`, `--memory-arm`, `--player-prefix`.

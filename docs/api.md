@@ -1,1 +1,1 @@
-Moved: the HTTP contract now lives in the Engram repository — https://github.com/hc-nolan/engram/blob/main/docs/api.md
+The HTTP contract lives with the service at [`memory/docs/api.md`](../memory/docs/api.md).

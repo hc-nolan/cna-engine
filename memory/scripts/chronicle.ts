@@ -219,17 +219,17 @@ function phaseLabel(index: number, turns: number[], wanted: number): string {
 }
 
 function model(): Llm | undefined {
-  const baseUrl = process.env.ENGRAM_LLM_URL;
-  const name = process.env.ENGRAM_LLM_MODEL;
+  const baseUrl = process.env.MEMORY_LLM_URL;
+  const name = process.env.MEMORY_LLM_MODEL;
   if (!baseUrl || !name) return undefined;
-  const headers = JSON.parse(process.env.ENGRAM_LLM_HEADERS ?? '{}') as Record<string, string>;
+  const headers = JSON.parse(process.env.MEMORY_LLM_HEADERS ?? '{}') as Record<string, string>;
   if (baseUrl.includes('opencode.ai') && !Object.keys(headers).some((h) => h.toLowerCase() === 'x-opencode-session')) {
-    headers['x-opencode-session'] = 'engram-chronicle';
+    headers['x-opencode-session'] = 'memory-chronicle';
   }
   return openAiLlm({
     baseUrl,
     model: name,
-    apiKey: secret('ENGRAM_LLM_KEY'),
+    apiKey: secret('MEMORY_LLM_KEY'),
     temperature: 0.4,
     maxTokens: 900,
     headers,
@@ -238,7 +238,7 @@ function model(): Llm | undefined {
 
 const llm = model();
 if (!llm) {
-  console.error('no model configured: set ENGRAM_LLM_URL / ENGRAM_LLM_MODEL / ENGRAM_LLM_KEY_FILE');
+  console.error('no model configured: set MEMORY_LLM_URL / MEMORY_LLM_MODEL / MEMORY_LLM_KEY_FILE');
   process.exit(1);
 }
 

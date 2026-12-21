@@ -1,8 +1,8 @@
 {
-  "name": "engram",
+  "name": "memory",
   "version": "0.1.0",
   "private": true,
-  "description": "Engram: a second brain for agents - an L1 graph over an immutable transcript log",
+  "description": "Memory: a second brain for agents - an L1 graph over an immutable transcript log",
   "type": "module",
   "engines": {
     "node": ">=24"
@@ -22,7 +22,7 @@
     "typescript": "^5.7.0"
   },
   "bin": {
-    "engram": "./src/cli.ts",
-    "engram-mcp": "./src/mcp.ts"
+    "memory": "./src/cli.ts",
+    "memory-mcp": "./src/mcp.ts"
   }
 }

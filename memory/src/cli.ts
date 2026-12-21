@@ -1,33 +1,33 @@
 #!/usr/bin/env node
 /**
- * Engram's command line: the same brain the HTTP API serves, for a human at a
+ * Memory's command line: the same brain the HTTP API serves, for a human at a
  * shell or an agent with a `bash` tool.
  *
- *   engram init <player>
- *   engram import-record <player> <games/live_1.json>     # a CNA game into L2 + L1
- *   engram recall <player> "how far can armour run from a depot" [--entities k1,k2]
- *   engram note <player> "<text>" --session <id> [--slot s] [--entities k1,k2]
- *   engram reflect <player> --session <id> [--outcome draw]
- *   engram search <player> "convoy benghazi"
- *   engram graph <player> | stats <player> | sessions <player>
- *   engram serve
+ *   memory init <player>
+ *   memory import-record <player> <games/live_1.json>     # a CNA game into L2 + L1
+ *   memory recall <player> "how far can armour run from a depot" [--entities k1,k2]
+ *   memory note <player> "<text>" --session <id> [--slot s] [--entities k1,k2]
+ *   memory reflect <player> --session <id> [--outcome draw]
+ *   memory search <player> "convoy benghazi"
+ *   memory graph <player> | stats <player> | sessions <player>
+ *   memory serve
  */
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Brain } from './brain.ts';
-import { EngramHttp, EngramLocal, type Engram } from './client.ts';
+import { MemoryHttp, MemoryLocal, type Memory } from './client.ts';
 import { embedderFromEnv, llmFromEnv } from './server.ts';
 import { digestTurn, renderDigest } from './digest.ts';
 import type { EventRow } from './transcripts.ts';
 
-const ROOT = process.env.ENGRAM_ROOT ?? resolve('players');
+const ROOT = process.env.MEMORY_ROOT ?? resolve(import.meta.dirname, '../../players');
 
 function usage(message?: string): never {
   if (message) console.error(`error: ${message}`);
   console.error(
     [
-      'engram <command> [options]',
+      'memory <command> [options]',
       '',
       '  init <player>                        create a brain and print its stats',
       '  import-record <player> <record.json> load a CNA game record into the brain',
@@ -39,8 +39,8 @@ function usage(message?: string): never {
       '  sessions <player> | graph <player> | stats <player>',
       '  serve                                run the HTTP API + inspector',
       '',
-      'Environment: ENGRAM_ROOT, ENGRAM_EMBED=none|hash|openai, ENGRAM_EMBED_URL,',
-      '             ENGRAM_EMBED_MODEL, ENGRAM_EMBED_DIM, ENGRAM_LLM_URL, ENGRAM_LLM_MODEL',
+      'Environment: MEMORY_ROOT, MEMORY_EMBED=none|hash|openai, MEMORY_EMBED_URL,',
+      '             MEMORY_EMBED_MODEL, MEMORY_EMBED_DIM, MEMORY_LLM_URL, MEMORY_LLM_MODEL',
     ].join('\n'),
   );
   process.exit(2);
@@ -50,15 +50,15 @@ const openBrains: Brain[] = [];
 
 /**
  * A brain is either in this process or behind a daemon. A Relate store takes one
- * writer, so when `engram serve` is running everything else must be a client of
- * it; ENGRAM_URL says which. Without it the CLI owns the store itself.
+ * writer, so when `memory serve` is running everything else must be a client of
+ * it; MEMORY_URL says which. Without it the CLI owns the store itself.
  */
-async function open(player: string): Promise<Engram> {
-  const url = process.env.ENGRAM_URL;
-  if (url) return new EngramHttp(url, player);
+async function open(player: string): Promise<Memory> {
+  const url = process.env.MEMORY_URL;
+  if (url) return new MemoryHttp(url, player);
   const brain = Brain.open({ root: ROOT, player, embedder: await embedderFromEnv(), llm: llmFromEnv() });
   openBrains.push(brain);
-  return new EngramLocal(brain);
+  return new MemoryLocal(brain);
 }
 
 function parseFlags(args: string[]): { positional: string[]; flags: Map<string, string> } {
@@ -92,10 +92,10 @@ async function main(): Promise<void> {
 
   switch (command) {
     case 'serve': {
-      const { createEngramServer } = await import('./server.ts');
-      const port = Number(process.env.ENGRAM_PORT ?? 4319);
-      const host = process.env.ENGRAM_HOST ?? '127.0.0.1';
-      createEngramServer().listen(port, host, () => console.log(`engram listening on http://${host}:${port}`));
+      const { createMemoryServer } = await import('./server.ts');
+      const port = Number(process.env.MEMORY_PORT ?? 4319);
+      const host = process.env.MEMORY_HOST ?? '127.0.0.1';
+      createMemoryServer().listen(port, host, () => console.log(`memory listening on http://${host}:${port}`));
       return;
     }
     case 'init': {

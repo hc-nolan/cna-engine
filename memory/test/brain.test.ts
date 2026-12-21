@@ -10,7 +10,7 @@ import { Store } from '../src/store.ts';
 
 function withBrain(run: (brain: Brain, dir: string) => Promise<void>, options: { llm?: boolean; embedder?: boolean } = {}) {
   return async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'engram-'));
+    const dir = mkdtempSync(join(tmpdir(), 'memory-'));
     const brain = Brain.open({
       root: dir,
       player: 'axis-01',
@@ -27,7 +27,7 @@ function withBrain(run: (brain: Brain, dir: string) => Promise<void>, options: {
 }
 
 test('schema install is idempotent', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'engram-'));
+  const dir = mkdtempSync(join(tmpdir(), 'memory-'));
   try {
     const path = join(dir, 'graph.rl');
     Store.open(path).close();
@@ -220,7 +220,7 @@ test('a neighbour below the embedder floor is not about the query', async () => 
   // bge-small scores any two English sentences at ~0.7, so a top-k over four
   // facts always returns three of them: a question about petrol came back with a
   // note about impassable terrain. The floor is what makes nearest mean related.
-  const dir = mkdtempSync(join(tmpdir(), 'engram-'));
+  const dir = mkdtempSync(join(tmpdir(), 'memory-'));
   const dim = 4;
   const embedder = {
     id: 'test:floor',
@@ -258,7 +258,7 @@ test('opening a store does not rewrite it', async () => {
   // The committed brain ships in the repository, so a `serve` or an inspector
   // visit must be a read: `git status` showing a modified store is a judge's
   // first impression, and it should be a clean tree.
-  const dir = mkdtempSync(join(tmpdir(), 'engram-'));
+  const dir = mkdtempSync(join(tmpdir(), 'memory-'));
   const path = join(dir, 'graph.rl');
   const stamp = () => {
     const store = Store.open(path);
@@ -281,7 +281,7 @@ test('two players in one root do not share a memory', async () => {
   // A brain is per player: players/<player>/graph.rl plus its own transcript log.
   // The harness gives each seat its own player id, so an agent remembers its own
   // past games and never the opponent's.
-  const dir = mkdtempSync(join(tmpdir(), 'engram-'));
+  const dir = mkdtempSync(join(tmpdir(), 'memory-'));
   const alice = Brain.open({ root: dir, player: 'alice' });
   const bob = Brain.open({ root: dir, player: 'bob' });
   try {

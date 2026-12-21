@@ -3,9 +3,9 @@
  * an env var is inherited by every child. So a key may be named by reference —
  * the file is read at startup and the value never leaves this process.
  *
- *   ENGRAM_LLM_KEY=sk-…                       (fine for a throwaway container)
- *   ENGRAM_LLM_KEY_JSON=~/.pi/agent/auth.json#opencode-go.key
- *   ENGRAM_LLM_KEY_FILE=~/.config/engram/key   (whole file is the secret)
+ *   MEMORY_LLM_KEY=sk-…                       (fine for a throwaway container)
+ *   MEMORY_LLM_KEY_JSON=~/.pi/agent/auth.json#opencode-go.key
+ *   MEMORY_LLM_KEY_FILE=~/.config/memory/key   (whole file is the secret)
  */
 
 import { readFileSync } from 'node:fs';

@@ -10,7 +10,7 @@ export function inspectorHtml(players: string[]): string {
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Engram — memory inspector</title>
+<title>Memory — memory inspector</title>
 <style>
   :root { --bg:#0f1115; --panel:#161a21; --fg:#e6e9ef; --muted:#8b94a5; --line:#2a3040;
           --fact:#6ea8fe; --procedure:#7ee2a8; --doctrine:#f2c14e; --episode:#c792ea;
@@ -42,7 +42,7 @@ export function inspectorHtml(players: string[]): string {
 </head>
 <body>
 <header style="flex-wrap:wrap;gap:10px">
-  <h1>Engram</h1>
+  <h1>Memory</h1>
   <span class="muted">memory inspector</span>
   <select id="player">${players.map((p) => `<option>${escapeHtml(p)}</option>`).join('')}</select>
   <button id="reload">reload</button>

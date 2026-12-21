@@ -14,7 +14,7 @@
  * knowledge, and with both; accuracy is scored against the record.
  *
  *   node scripts/continuity-probe.ts --record stores/records/campaign-111.json \
- *     --player engram-axis --url http://127.0.0.1:4319
+ *     --player memory-axis --url http://127.0.0.1:4319
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { openAiLlm, type Llm } from '../src/llm.ts';
@@ -318,11 +318,11 @@ if (import.meta.main) {
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '')}--${record.seed}`;
 
-  const baseUrl = process.env.ENGRAM_LLM_URL;
-  const model = process.env.ENGRAM_LLM_MODEL ?? 'glm-5.3-flash';
-  const keyFile = process.env.ENGRAM_LLM_KEY_FILE;
+  const baseUrl = process.env.MEMORY_LLM_URL;
+  const model = process.env.MEMORY_LLM_MODEL ?? 'glm-5.3-flash';
+  const keyFile = process.env.MEMORY_LLM_KEY_FILE;
   if (!baseUrl || !keyFile) {
-    console.error('ENGRAM_LLM_URL and ENGRAM_LLM_KEY_FILE must be set (same as the service)');
+    console.error('MEMORY_LLM_URL and MEMORY_LLM_KEY_FILE must be set (same as the service)');
     process.exit(2);
   }
   const llm = openAiLlm({
@@ -332,8 +332,8 @@ if (import.meta.main) {
     temperature: 0,
     maxTokens: 2000,
     // A single letter is the whole answer; deliberation only burns the budget.
-    reasoningEffort: process.env.ENGRAM_LLM_REASONING ?? 'minimal',
-    headers: JSON.parse(process.env.ENGRAM_LLM_HEADERS ?? '{}') as Record<string, string>,
+    reasoningEffort: process.env.MEMORY_LLM_REASONING ?? 'minimal',
+    headers: JSON.parse(process.env.MEMORY_LLM_HEADERS ?? '{}') as Record<string, string>,
   });
 
   console.log(`${items.length} items over ${record.turns} turns, player ${player}, model ${model}\n`);

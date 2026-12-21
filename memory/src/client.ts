@@ -1,15 +1,15 @@
 /**
  * A brain over HTTP, for when a daemon owns the store.
  *
- * A Relate store takes one writer, so the CLI cannot open a brain that `engram
- * serve` is holding. Setting ENGRAM_URL makes the CLI a client of the daemon
+ * A Relate store takes one writer, so the CLI cannot open a brain that `memory
+ * serve` is holding. Setting MEMORY_URL makes the CLI a client of the daemon
  * instead — the same brain the harness and any MCP agent are talking to.
  */
 
 import { Brain, type GraphEdge, type GraphNode, type Pointer, type Recall } from './brain.ts';
 import type { EventRow, FoundEvent, SessionRow } from './transcripts.ts';
 
-export interface Engram {
+export interface Memory {
   recall(input: {
     query?: string;
     entities?: string[];
@@ -44,7 +44,7 @@ export interface Engram {
   close(): void;
 }
 
-export class EngramHttp implements Engram {
+export class MemoryHttp implements Memory {
   readonly #base: string;
   readonly #player: string;
 
@@ -137,7 +137,7 @@ export class EngramHttp implements Engram {
 }
 
 /** A brain in this process, wearing the same interface as the remote one. */
-export class EngramLocal implements Engram {
+export class MemoryLocal implements Memory {
   readonly #brain: Brain;
 
   constructor(brain: Brain) {

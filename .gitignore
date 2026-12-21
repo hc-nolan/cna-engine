@@ -25,6 +25,3 @@ players/
 eval/*
 !eval/summary.md
 !eval/README.md
-
-# the memory service lives in its own repository
-memory/

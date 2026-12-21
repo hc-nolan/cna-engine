@@ -1,22 +1,23 @@
-# Engram — a second brain for agents
+# Memory — a second brain for agents
 
-**Relate by Neo4j Hackathon 2026 entry.** Engram gives an agent a memory that outlives its context
-window: an immutable transcript log of everything that happened, and a graph of what it *learned*
-from it — with citations back to the events, and corrections that close old beliefs instead of
-overwriting them.
+The memory service of the CNA benchmark (`../`). It gives an agent a memory that outlives its
+context window: an immutable transcript log of everything that happened, and a graph of what it
+*learned* from it — with citations back to the events, and corrections that close old beliefs
+instead of overwriting them.
 
-It is a standalone TypeScript service: one HTTP API, one MCP server, one CLI, one inspector, and a
-store you can copy. The demo that proves it out is a digital adaptation of SPI's *The Campaign for
-North Africa* (1978), the logistics-obsessed monster wargame, in which LLM agents play each other
-over weekly turns. That game rewards doctrine — "never let armour outrun a depot by more than one
-turn of fuel" — far more than it rewards a larger context window.
+It is a TypeScript service: one HTTP API, one MCP server, one CLI, one inspector, and a store you
+can copy. The demo that proves it out is a digital adaptation of SPI's *The Campaign for North
+Africa* (1978), the logistics-obsessed monster wargame, in which LLM agents play each other over
+weekly turns. That game rewards doctrine — "never let armour outrun a depot by more than one turn
+of fuel" — far more than it rewards a larger context window.
 
 - **The demo is a real game.** `stores/demo/` is a committed brain built from a 12-turn match
   between two `deepseek-v4.1-flash` seats: **438 events, 97 nodes, 176 edges**, and the procedure
   reflection extracted from the refusals that game produced.
-- **It is also a platform.** `engram serve` gives any harness an HTTP API; `src/mcp.ts` gives Claude
+- **It is also a platform.** `memory serve` gives any harness an HTTP API; `src/mcp.ts` gives Claude
   Code, pi, or any MCP client the same brain as five tools.
-- **The wargame lives next door**, as a submodule at `cna/` — this repository is about memory.
+- **The wargame harness lives in the parent repository** (`../`) — this directory is only the
+  memory.
 
 ```
                                      ┌────────────────────────────┐
@@ -38,7 +39,7 @@ things that are not text similarity:
 
 1. **Procedures, not facts.** The valuable object is the *method* by which something was measured
    ("run the armour no further than one turn of fuel past the depot, then pause; fuel also
-   evaporates 9% a week, so carry a 10% margin") and its caveats. Engram stores that as a
+   evaporates 9% a week, so carry a 10% margin") and its caveats. Memory stores that as a
    `Procedure` with ordered steps, and `recall` renders it as instructions.
 2. **Belief revision.** A memory that appends is a memory that contradicts itself. Every derived
    node carries `validFrom`/`validTo` and `recordedAt`/`closedAt` (bitemporal: when it was true vs
@@ -63,11 +64,11 @@ reciprocal rank.
 ## Quickstart (offline, no key, no network)
 
 ```bash
-npm install
+pnpm install
 node src/cli.ts import-record axis-01 stores/records/compass-3.json   # a real match into L2 + L1
 node src/cli.ts search axis-01 'convoy tons'                          # BM25 with citations
 node src/cli.ts recall axis-01 'my move was refused, what should I check'
-ENGRAM_EMBED=local node src/cli.ts serve                              # http://127.0.0.1:4319
+MEMORY_EMBED=local node src/cli.ts serve                              # http://127.0.0.1:4319
 ```
 
 Requires Node 24, which runs TypeScript directly. The `relate` binary arrives with `@relate/relate`
@@ -82,7 +83,7 @@ edge that closed it:
 The committed store is rebuilt offline from the records beside it:
 
 ```bash
-ENGRAM_EMBED=local scripts/build-demo-store.sh stores/records axis-01
+MEMORY_EMBED=local scripts/build-demo-store.sh stores/records axis-01
 ```
 
 (The committed store is served read-only by the inspector; `serve` takes the write lock, so run the
@@ -90,7 +91,7 @@ build script against a copy — `scripts/video-setup.sh` does exactly that.)
 
 ## Watch a game from memory
 
-`engram serve` also serves the demo at **`/demo`**: one real 12-turn match replayed at 1×–16×, with
+`memory serve` also serves the demo at **`/demo`**: one real 12-turn match replayed at 1×–16×, with
 the brain's recall for the current week beside it. The camera holds a readable hex size and follows
 the front (the full map is 20,406 hexes — fit-the-theatre makes every counter a pixel), counters
 tween between hexes so a replay reads as movement, and refusals flash where they happened.
@@ -112,7 +113,7 @@ inspector needs the harness to run.
 
 ## The three hooks
 
-An agent needs memory at exactly three moments. Engram exposes nothing else.
+An agent needs memory at exactly three moments. Memory exposes nothing else.
 
 | Hook | When | What it does | Cost |
 | --- | --- | --- | --- |
@@ -133,14 +134,14 @@ from word overlap, and the inspector shows the board inside the memory.
 HTTP, JSON, one brain per player: [`docs/api.md`](docs/api.md). The MCP server wraps the same calls:
 
 ```json
-{ "mcpServers": { "engram": { "command": "node",
-    "args": ["/abs/path/engram/src/mcp.ts"],
-    "env": { "ENGRAM_PLAYER": "hayden" } } } }
+{ "mcpServers": { "memory": { "command": "node",
+    "args": ["/abs/path/memory/src/mcp.ts"],
+    "env": { "MEMORY_PLAYER": "hayden" } } } }
 ```
 
-Tools: `engram_recall`, `engram_note`, `engram_reflect`, `engram_search`, `engram_stats`. If
-`engram serve` is running the MCP server talks to it; a Relate store takes one writer, so it opens
-the store itself only when no daemon is up. The CLI does the same when `ENGRAM_URL` is set.
+Tools: `memory_recall`, `memory_note`, `memory_reflect`, `memory_search`, `memory_stats`. If
+`memory serve` is running the MCP server talks to it; a Relate store takes one writer, so it opens
+the store itself only when no daemon is up. The CLI does the same when `MEMORY_URL` is set.
 
 **A brain is per player, and it is the player's.** `players/<player>/` holds one graph and one
 transcript log; naming a different player opens a different brain, with no path between them. The
@@ -152,11 +153,11 @@ asserts both halves of that claim.
 
 | Variable | Meaning |
 | --- | --- |
-| `ENGRAM_ROOT` | where player brains live (`players/`, a directory per player) |
-| `ENGRAM_EMBED` | `none` \| `hash` \| `local` \| `openai` — `local` is bge-small-en-v1.5 in-process, 384d, ~6 ms per text |
-| `ENGRAM_LLM_URL` / `_MODEL` / `_KEY` | any OpenAI-compatible endpoint for `reflect` |
-| `ENGRAM_LLM_KEY_FILE` | path to a file holding the key (nothing on a command line) |
-| `ENGRAM_URL` | when set, the CLI and MCP server act as clients of a running daemon |
+| `MEMORY_ROOT` | where player brains live (`players/`, a directory per player) |
+| `MEMORY_EMBED` | `none` \| `hash` \| `local` \| `openai` — `local` is bge-small-en-v1.5 in-process, 384d, ~6 ms per text |
+| `MEMORY_LLM_URL` / `_MODEL` / `_KEY` | any OpenAI-compatible endpoint for `reflect` |
+| `MEMORY_LLM_KEY_FILE` | path to a file holding the key (nothing on a command line) |
+| `MEMORY_URL` | when set, the CLI and MCP server act as clients of a running daemon |
 
 `reflect` with no model configured writes nothing and says so; nothing else needs a model.
 
@@ -270,28 +271,21 @@ gateway default for reflection, because "is anything here reusable" is a judgeme
 same session judged "nothing reusable" at both settings, so effort was not what made reflection
 quiet — but starving a judgement of thinking tokens is the wrong default to bake in.
 
-## The demos next door
+## The wargame harness
 
-The wargame harness is a separate project, pulled in as a submodule because the interesting part of
-this repository is the memory:
+The wargame harness is the parent repository (`../`, `cna-engine`): a deterministic Rust engine
+where `seed + decisions` reproduces a game event for event, a benchmark runner, and a spectator
+UI. Its `MemoryAgent` wraps any agent, recalls once per turn plan, and hands the block to the model
+as "What you remember from your own past games"; `--memory-arm transcript|graph|both` is what
+makes an ablation possible rather than an anecdote.
 
-```bash
-git clone --recurse-submodules https://github.com/hc-nolan/engram
-```
-
-`cna/` is [cna-engine](https://github.com/hc-nolan/cna-engine): a deterministic Rust engine where
-`seed + decisions` reproduces a game event for event, a benchmark runner, and a spectator UI. Its
-`MemoryAgent` wraps any agent, recalls once per turn plan, and hands the block to the model as
-"What you remember from your own past games"; `--memory-arm transcript|graph|both` is what makes an
-ablation possible rather than an anecdote.
-
-The ablation script lives there (`cna/scripts/eval-arms.sh`): paired seeds, four arms, each arm's
+The ablation script lives there (`../scripts/eval-arms.sh`): paired seeds, four arms, each arm's
 players kept across its own games so game 2 is played by a brain that remembers game 1. A first
 paired seed is reported with its confound in `docs/design.md`; the honest finding was that the
 gateway, not the arm, decided who got to play, which is why the matrix is run deliberately rather
 than quoted.
 
-The demo (`/demo` on the service, or `pnpm demo`) plays any record in `ENGRAM_DEMO_RECORDS` back —
+The demo (`/demo` on the service, or `pnpm demo`) plays any record in `MEMORY_DEMO_RECORDS` back —
 map, per-side resources, the memory panel that shows what the player recalled that week — with a
 game picker, a memory picker for the player behind each side, and the league table from `/v1/league`.
 It opens paused on week 1 on purpose: a replay that starts playing itself is a video, and the point
@@ -314,8 +308,9 @@ stores/demo/       a committed brain (Relate store + transcript log), inspectabl
 stores/records/    the game records it was built from
 scripts/           build-demo-store.sh, video-setup.sh, export-scene.sh, demo-script.md
 demo/              the demo app: replay + memory, served at /demo (no build step)
-cna/               the wargame harness (submodule)
 ```
+
+(One level up is the wargame harness that uses this service.)
 
 ## Tests
 
@@ -326,8 +321,8 @@ npx tsc --noEmit       # clean
 
 ## Attribution
 
-The wargame harness in `cna/` is forked from
+The wargame harness in the parent repository is forked from
 [JacksonAHannan/cna-ai-benchmark](https://github.com/JacksonAHannan/cna-ai-benchmark) (MIT) and
 keeps its licence and history. *The Campaign for North Africa* is © Decision Games; that project
 implements the mechanics only, in original code, with no copied rulebook text, counters or map art.
-Engram itself is new work for the Relate by Neo4j Hackathon, MIT licensed.
+The memory service began as the Relate by Neo4j Hackathon 2026 entry and is MIT licensed.

@@ -1,7 +1,7 @@
-# Engram HTTP API
+# Memory HTTP API
 
 One brain per **player**. A player is a seat in a game, an agent, or a person — the store
-lives at `$ENGRAM_ROOT/<player>/` (`players/axis-01/`, `players/allied-british/`).
+lives at `$MEMORY_ROOT/<player>/` (`players/axis-01/`, `players/allied-british/`).
 
 All endpoints are JSON. Base URL in the harness comes from `--memory <url>`
 (default `http://127.0.0.1:4319`). Times are UTC ISO-8601. Sequence numbers are per session
@@ -108,9 +108,9 @@ reusable, and a memory that says so stays trustworthy.
 ## One writer
 
 A Relate store takes an exclusive lock, so exactly one process owns a player's brain. Run
-`engram serve` and point everything at it; the MCP server does this automatically when `/health`
+`memory serve` and point everything at it; the MCP server does this automatically when `/health`
 answers, and only opens the store itself when no daemon is running. The CLI does the same when
-`ENGRAM_URL` is set, which is how a shell session can read the brain the harness is writing.
+`MEMORY_URL` is set, which is how a shell session can read the brain the harness is writing.
 
 ## Errors
 

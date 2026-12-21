@@ -9,7 +9,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 BRAIN="${BRAIN:-/tmp/video-brain}"
-PORT="${ENGRAM_PORT:-4399}"
+PORT="${MEMORY_PORT:-4399}"
 
 stop() {
   local pid
@@ -29,8 +29,8 @@ mkdir -p "$BRAIN"
 cp -r stores/demo/axis-01 "$BRAIN/axis-01"
 echo "copied the committed brain to $BRAIN (recording mutates the copy, not the repo)"
 
-ENGRAM_ROOT="$BRAIN" ENGRAM_EMBED=local ENGRAM_HOST=0.0.0.0 ENGRAM_PORT="$PORT" \
-  ENGRAM_LOG_REQUESTS=1 nohup node src/server.ts > /tmp/video-daemon.log 2>&1 &
+MEMORY_ROOT="$BRAIN" MEMORY_EMBED=local MEMORY_HOST=0.0.0.0 MEMORY_PORT="$PORT" \
+  MEMORY_LOG_REQUESTS=1 nohup node src/server.ts > /tmp/video-daemon.log 2>&1 &
 for _ in $(seq 1 40); do
   curl -sf -m 1 "http://127.0.0.1:$PORT/health" >/dev/null && break
   sleep 1
@@ -50,7 +50,7 @@ cat <<TXT
   0:30  Terminal (font 16+, dark). The daemon owns the store, so the CLI talks
         to it rather than opening a second writer:
           cd memory
-          export ENGRAM_URL=http://127.0.0.1:${PORT}
+          export MEMORY_URL=http://127.0.0.1:${PORT}
           node src/cli.ts search axis-01 'convoy tons'
           node src/cli.ts read axis-01 italian-campaign-full-map--3 104 105
           node src/cli.ts recall axis-01 'my move was refused, what should I check'

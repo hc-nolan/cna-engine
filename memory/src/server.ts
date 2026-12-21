@@ -1,9 +1,9 @@
 /**
- * Engram over HTTP, so a harness in any language can use it. The Rust CNA
+ * Memory over HTTP, so a harness in any language can use it. The Rust CNA
  * harness is one such client; a coding agent's shell is another.
  *
  * Binds to 127.0.0.1 by default: this serves one person's memory, not the world.
- * Set ENGRAM_HOST=0.0.0.0 deliberately when a container needs it.
+ * Set MEMORY_HOST=0.0.0.0 deliberately when a container needs it.
  */
 
 import { randomUUID } from 'node:crypto';
@@ -18,7 +18,7 @@ import { League, resultFor, type GameResult, type Side } from './league.ts';
 import { Transcripts } from './transcripts.ts';
 import { openAiLlm, type Llm } from './llm.ts';
 
-const ROOT = process.env.ENGRAM_ROOT ?? resolve('players');
+const ROOT = process.env.MEMORY_ROOT ?? resolve(import.meta.dirname, '../../players');
 
 let LEAGUE: League | null = null;
 function league(): League {
@@ -28,11 +28,11 @@ function league(): League {
 const REPO = resolve(import.meta.dirname, '..');
 const DEMO = join(REPO, 'demo');
 /** The record the demo replays when nothing is chosen; any v2 record works. */
-const DEMO_RECORD = process.env.ENGRAM_DEMO_RECORD ?? join(REPO, 'stores/records/compass-3.json');
+const DEMO_RECORD = process.env.MEMORY_DEMO_RECORD ?? join(REPO, 'stores/records/compass-3.json');
 /** Where the demo looks for other games to offer. */
-const DEMO_RECORDS = process.env.ENGRAM_DEMO_RECORDS ?? join(REPO, 'stores/records');
-const PORT = Number(process.env.ENGRAM_PORT ?? 4319);
-const HOST = process.env.ENGRAM_HOST ?? '127.0.0.1';
+const DEMO_RECORDS = process.env.MEMORY_DEMO_RECORDS ?? join(REPO, 'stores/records');
+const PORT = Number(process.env.MEMORY_PORT ?? 4319);
+const HOST = process.env.MEMORY_HOST ?? '127.0.0.1';
 
 /**
  * The games the demo can replay. Read once per file change: a campaign record is
@@ -141,46 +141,46 @@ function listPlayers(): string[] {
 const brains = new Map<string, Brain>();
 
 export async function embedderFromEnv(): Promise<Embedder | undefined> {
-  const kind = (process.env.ENGRAM_EMBED ?? 'none').toLowerCase();
+  const kind = (process.env.MEMORY_EMBED ?? 'none').toLowerCase();
   if (kind === 'none' || kind === 'off') return undefined;
-  if (kind === 'hash') return hashingEmbedder(Number(process.env.ENGRAM_EMBED_DIM ?? 256));
+  if (kind === 'hash') return hashingEmbedder(Number(process.env.MEMORY_EMBED_DIM ?? 256));
   if (kind === 'local') {
     try {
-      return await localEmbedder({ model: process.env.ENGRAM_EMBED_MODEL });
+      return await localEmbedder({ model: process.env.MEMORY_EMBED_MODEL });
     } catch (error) {
-      console.warn(`engram: local embedder unavailable (${error instanceof Error ? error.message : error}); falling back to hashing`);
-      return hashingEmbedder(Number(process.env.ENGRAM_EMBED_DIM ?? 256));
+      console.warn(`memory: local embedder unavailable (${error instanceof Error ? error.message : error}); falling back to hashing`);
+      return hashingEmbedder(Number(process.env.MEMORY_EMBED_DIM ?? 256));
     }
   }
   if (kind === 'openai') {
-    const baseUrl = process.env.ENGRAM_EMBED_URL;
-    const model = process.env.ENGRAM_EMBED_MODEL;
-    if (!baseUrl || !model) throw new Error('ENGRAM_EMBED=openai needs ENGRAM_EMBED_URL and ENGRAM_EMBED_MODEL');
+    const baseUrl = process.env.MEMORY_EMBED_URL;
+    const model = process.env.MEMORY_EMBED_MODEL;
+    if (!baseUrl || !model) throw new Error('MEMORY_EMBED=openai needs MEMORY_EMBED_URL and MEMORY_EMBED_MODEL');
     return openAiEmbedder({
       baseUrl,
       model,
-      dim: Number(process.env.ENGRAM_EMBED_DIM ?? 1024),
-      apiKey: secret('ENGRAM_EMBED_KEY'),
+      dim: Number(process.env.MEMORY_EMBED_DIM ?? 1024),
+      apiKey: secret('MEMORY_EMBED_KEY'),
     });
   }
-  throw new Error(`unknown ENGRAM_EMBED ${kind} (use none|hash|openai)`);
+  throw new Error(`unknown MEMORY_EMBED ${kind} (use none|hash|openai)`);
 }
 
 export function llmFromEnv(): Llm | undefined {
-  const baseUrl = process.env.ENGRAM_LLM_URL;
-  const model = process.env.ENGRAM_LLM_MODEL;
+  const baseUrl = process.env.MEMORY_LLM_URL;
+  const model = process.env.MEMORY_LLM_MODEL;
   if (!baseUrl || !model) return undefined;
-  const headers: Record<string, string> = { ...parseHeaders(process.env.ENGRAM_LLM_HEADERS) };
+  const headers: Record<string, string> = { ...parseHeaders(process.env.MEMORY_LLM_HEADERS) };
   // OpenCode's gateway refuses a request it cannot route to a session, and it is
   // the cheapest way to reach the model this project was developed against.
   if (baseUrl.includes('opencode.ai') && !Object.keys(headers).some((name) => name.toLowerCase() === 'x-opencode-session')) {
-    headers['x-opencode-session'] = `engram-${randomUUID()}`;
+    headers['x-opencode-session'] = `memory-${randomUUID()}`;
   }
   return openAiLlm({
     baseUrl,
     model,
-    apiKey: secret('ENGRAM_LLM_KEY'),
-    temperature: Number(process.env.ENGRAM_LLM_TEMPERATURE ?? 0),
+    apiKey: secret('MEMORY_LLM_KEY'),
+    temperature: Number(process.env.MEMORY_LLM_TEMPERATURE ?? 0),
     headers,
   });
 }
@@ -207,15 +207,15 @@ export function brainFor(player: string): Brain {
 const EMBEDDER = await embedderFromEnv();
 const LLM = llmFromEnv();
 
-const LOG_REQUESTS = process.env.ENGRAM_LOG_REQUESTS === '1';
+const LOG_REQUESTS = process.env.MEMORY_LOG_REQUESTS === '1';
 
-export function createEngramServer() {
+export function createMemoryServer() {
   return createServer(async (request, response) => {
     const started = Date.now();
     if (LOG_REQUESTS) {
       // A run's value is easier to argue with a log of what the brain was asked.
       response.on('finish', () => {
-        console.error(`engram ${request.method} ${request.url} ${response.statusCode} ${Date.now() - started}ms`);
+        console.error(`memory ${request.method} ${request.url} ${response.statusCode} ${Date.now() - started}ms`);
       });
     }
     try {
@@ -239,7 +239,7 @@ async function route(request: IncomingMessage, response: ServerResponse): Promis
   }
   // The demo app: a replay of a real game with the brain's recall beside it.
   // Served from the same origin as the API so the page needs no CORS and no
-  // second process: `engram serve` then open /demo.
+  // second process: `memory serve` then open /demo.
   if (url.pathname === '/demo' || url.pathname === '/demo/') {
     return sendFile(response, join(DEMO, 'index.html'));
   }
@@ -515,7 +515,7 @@ function numberOr(value: unknown): number | undefined {
 }
 
 if (import.meta.main) {
-  createEngramServer().listen(PORT, HOST, () => {
-    console.log(`engram listening on http://${HOST}:${PORT} (root ${ROOT}, embedder ${EMBEDDER?.id ?? 'none'}, llm ${LLM?.id ?? 'none'})`);
+  createMemoryServer().listen(PORT, HOST, () => {
+    console.log(`memory listening on http://${HOST}:${PORT} (root ${ROOT}, embedder ${EMBEDDER?.id ?? 'none'}, llm ${LLM?.id ?? 'none'})`);
   });
 }

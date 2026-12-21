@@ -9,7 +9,7 @@
 #
 # `none` means no memory at all (the bench spells it `off`).
 #
-# Results land in eval/ (records) and in the league store at $ENGRAM_URL, so
+# Results land in eval/ (records) and in the league store at $MEMORY_URL, so
 # `scripts/leaderboard.sh` can print the table afterwards.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -19,13 +19,13 @@ TURNS="${TURNS:-12}"
 ARMS="${ARMS:-none transcript graph both}"
 MODELS="${MODELS:-glm-5.3-flash}"
 SEED_BASE="${SEED_BASE:-100}"
-ENGRAM_URL="${ENGRAM_URL:-http://127.0.0.1:4319}"
+MEMORY_URL="${MEMORY_URL:-http://127.0.0.1:4319}"
 OUT_ROOT="${OUT_ROOT:-eval/tournament}"
 
 [ -x ./target/release/cna-bench ] || cargo build --release -p cna-bench
 
-curl -sf -m 3 "$ENGRAM_URL/health" >/dev/null || {
-  echo "engram is not up at $ENGRAM_URL; the league posts will be dropped" >&2
+curl -sf -m 3 "$MEMORY_URL/health" >/dev/null || {
+  echo "the memory service is not up at $MEMORY_URL; the league posts will be dropped" >&2
 }
 
 mkdir -p "$OUT_ROOT"
@@ -46,10 +46,10 @@ for model in $MODELS; do
       # A config per model: a shared agents.json is rewritten under any other
       # run's feet, and a bench that reloads it mid-game changes opponent.
       config="$OUT_ROOT/$slug/agents.json"
-      AGENTS_OUT="$config" ENGRAM_LLM_MODEL="$model" ./scripts/agents-deepseek.sh "$slug-allied" "$slug-axis" >/dev/null
+      AGENTS_OUT="$config" MEMORY_LLM_MODEL="$model" ./scripts/agents-deepseek.sh "$slug-allied" "$slug-axis" >/dev/null
       started=$(date +%s)
       ./target/release/cna-bench --games 1 --seed "$seed" --compass --turns "$TURNS" \
-        --config "$config" --memory "$ENGRAM_URL" --memory-arm "$arm_flag" \
+        --config "$config" --memory "$MEMORY_URL" --memory-arm "$arm_flag" \
         --player-prefix "$prefix" --out "$out" >> "$out/bench.log" 2>&1 || true
       took=$(( $(date +%s) - started ))
       echo "$(date +%H:%M) $model $arm seed $seed ${took}s"

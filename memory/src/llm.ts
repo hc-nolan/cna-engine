@@ -1,5 +1,5 @@
 /**
- * The one model call Engram needs: a cheap extractor that decides whether a
+ * The one model call Memory needs: a cheap extractor that decides whether a
  * session taught something reusable.
  *
  * Deliberately OpenAI-compatible: one HTTP shape covers hosted endpoints, a
@@ -30,7 +30,7 @@ export interface OpenAiLlmOptions {
   maxTokens?: number;
   /**
    * How much a reasoning model may think before answering, from
-   * ENGRAM_LLM_REASONING. Unset means the gateway default, which is the right
+   * MEMORY_LLM_REASONING. Unset means the gateway default, which is the right
    * answer for reflection: "is anything here reusable" is a judgement, and a
    * model asked to reach it in six tokens says no to everything. Play agents
    * (a different service) do run at `minimal`; see the harness.
@@ -48,7 +48,7 @@ export function openAiLlm(options: OpenAiLlmOptions): Llm {
     .replace(/\/chat\/completions$/, '');
   const timeout = options.timeoutMs ?? 60_000;
   const reasoningEffort =
-    options.reasoningEffort ?? process.env.ENGRAM_LLM_REASONING;
+    options.reasoningEffort ?? process.env.MEMORY_LLM_REASONING;
   const usage: Usage = { calls: 0, promptTokens: 0, completionTokens: 0 };
 
   async function complete(system: string, user: string, jsonMode: boolean): Promise<string> {

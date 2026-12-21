@@ -11,18 +11,18 @@ import test from 'node:test';
  * round trip: write through the client, read it back through the client.
  */
 
-const root = mkdtempSync(join(tmpdir(), 'engram-client-'));
-process.env.ENGRAM_ROOT = root;
-delete process.env.ENGRAM_URL;
+const root = mkdtempSync(join(tmpdir(), 'memory-client-'));
+process.env.MEMORY_ROOT = root;
+delete process.env.MEMORY_URL;
 
 test('a client can write, recall and read through the daemon', async () => {
-  const { createEngramServer } = await import('../src/server.ts');
-  const { EngramHttp } = await import('../src/client.ts');
+  const { createMemoryServer } = await import('../src/server.ts');
+  const { MemoryHttp } = await import('../src/client.ts');
 
-  const server = createEngramServer();
+  const server = createMemoryServer();
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const port = (server.address() as AddressInfo).port;
-  const client = new EngramHttp(`http://127.0.0.1:${port}`, 'client-test');
+  const client = new MemoryHttp(`http://127.0.0.1:${port}`, 'client-test');
 
   try {
     const first = await client.note({
@@ -73,9 +73,9 @@ test('a client can write, recall and read through the daemon', async () => {
  * passes the field itself.
  */
 test('an episode keeps the turn it was written for', async () => {
-  const { createEngramServer } = await import('../src/server.ts');
+  const { createMemoryServer } = await import('../src/server.ts');
 
-  const server = createEngramServer();
+  const server = createMemoryServer();
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const port = (server.address() as AddressInfo).port;
 

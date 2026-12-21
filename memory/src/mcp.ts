@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * Engram as an MCP server, so any agent (Claude Code, pi, an editor) gets a
+ * Memory as an MCP server, so any agent (Claude Code, pi, an editor) gets a
  * memory instead of a blank prompt. One process, one brain, one player.
  *
- *   { "mcpServers": { "engram": { "command": "node",
+ *   { "mcpServers": { "memory": { "command": "node",
  *       "args": ["/path/to/memory/src/mcp.ts"],
- *       "env": { "ENGRAM_PLAYER": "hayden", "ENGRAM_ROOT": "/path/to/players" } } } }
+ *       "env": { "MEMORY_PLAYER": "hayden", "MEMORY_ROOT": "/path/to/players" } } } }
  *
  * Transport is stdio with newline-delimited JSON-RPC 2.0. Nothing but protocol
  * messages may go to stdout; diagnostics go to stderr.
@@ -16,8 +16,8 @@ import { resolve } from 'node:path';
 import { Brain } from './brain.ts';
 import { brainFor } from './server.ts';
 
-const PLAYER = process.env.ENGRAM_PLAYER ?? 'default';
-const ROOT = process.env.ENGRAM_ROOT ?? resolve('players');
+const PLAYER = process.env.MEMORY_PLAYER ?? 'default';
+const ROOT = process.env.MEMORY_ROOT ?? resolve(import.meta.dirname, '../../players');
 
 /**
  * A Relate store takes an exclusive lock, so exactly one process may own a
@@ -27,7 +27,7 @@ const ROOT = process.env.ENGRAM_ROOT ?? resolve('players');
 const REMOTE = await findDaemon();
 
 async function findDaemon(): Promise<string | undefined> {
-  const candidate = process.env.ENGRAM_URL ?? 'http://127.0.0.1:4319';
+  const candidate = process.env.MEMORY_URL ?? 'http://127.0.0.1:4319';
   try {
     const response = await fetch(`${candidate}/health`, { signal: AbortSignal.timeout(400) });
     return response.ok ? candidate : undefined;
@@ -48,7 +48,7 @@ async function remote(name: string, args: Args): Promise<string> {
     return (await response.json()) as Record<string, unknown>;
   };
   switch (name) {
-    case 'engram_recall': {
+    case 'memory_recall': {
       const recall = await post('recall', {
         query: args.query,
         entities: args.entities ?? [],
@@ -58,15 +58,15 @@ async function remote(name: string, args: Args): Promise<string> {
       });
       return String(recall.block || 'Nothing recalled for that. This is new ground.');
     }
-    case 'engram_note':
+    case 'memory_note':
       return JSON.stringify(await post('note', { session: target ?? 'adhoc', text: args.text, entities: args.entities ?? [], slot: args.slot }));
-    case 'engram_reflect':
+    case 'memory_reflect':
       return JSON.stringify(await post('reflect', { session: target ?? 'adhoc', outcome: args.outcome }));
-    case 'engram_search': {
+    case 'memory_search': {
       const hits = await post('search', { query: args.query, limit: args.limit });
       return String(hits.text ?? '');
     }
-    case 'engram_stats': {
+    case 'memory_stats': {
       const response = await fetch(`${REMOTE}/v1/${encodeURIComponent(PLAYER)}/stats`);
       return JSON.stringify(await response.json());
     }
@@ -77,15 +77,15 @@ async function remote(name: string, args: Args): Promise<string> {
 
 /** The brain the tools act on: one player, one session at a time. */
 function brain(): Brain {
-  process.env.ENGRAM_ROOT ??= ROOT;
+  process.env.MEMORY_ROOT ??= ROOT;
   return brainFor(PLAYER);
 }
 
-let session: string | undefined = process.env.ENGRAM_SESSION;
+let session: string | undefined = process.env.MEMORY_SESSION;
 
 const TOOLS = [
   {
-    name: 'engram_recall',
+    name: 'memory_recall',
     description:
       'Recall what this player already knows that bears on the current situation. Returns a short briefing with citations; call it before planning, not after.',
     inputSchema: {
@@ -100,7 +100,7 @@ const TOOLS = [
     },
   },
   {
-    name: 'engram_note',
+    name: 'memory_note',
     description:
       'Keep one durable claim, linked to the entities it is about. Give a slot when the claim replaces an earlier one (a rate, a rule of thumb, a preference) so the old one is closed rather than lost.',
     inputSchema: {
@@ -115,7 +115,7 @@ const TOOLS = [
     },
   },
   {
-    name: 'engram_reflect',
+    name: 'memory_reflect',
     description:
       'Ask whether anything reusable came out of a session. Gated: it writes nothing unless the session actually taught something. Run it when a session ends, not every turn.',
     inputSchema: {
@@ -127,7 +127,7 @@ const TOOLS = [
     },
   },
   {
-    name: 'engram_search',
+    name: 'memory_search',
     description: 'Full-text search the verbatim transcript log, with citations as session#seq.',
     inputSchema: {
       type: 'object',
@@ -136,7 +136,7 @@ const TOOLS = [
     },
   },
   {
-    name: 'engram_stats',
+    name: 'memory_stats',
     description: 'How much this brain holds: nodes, facts, procedures, sessions, events.',
     inputSchema: { type: 'object', properties: {} },
   },
@@ -150,7 +150,7 @@ async function call(name: string, args: Args): Promise<{ content: { type: 'text'
   const target = typeof args.session === 'string' ? args.session : session;
 
   switch (name) {
-    case 'engram_recall': {
+    case 'memory_recall': {
       const recall = await active.recall({
         query: typeof args.query === 'string' ? args.query : undefined,
         entities: Array.isArray(args.entities) ? (args.entities as string[]) : [],
@@ -160,7 +160,7 @@ async function call(name: string, args: Args): Promise<{ content: { type: 'text'
       });
       return text(recall.block || 'Nothing recalled for that. This is new ground.');
     }
-    case 'engram_note': {
+    case 'memory_note': {
       const written = await active.note({
         sessionId: target ?? 'adhoc',
         text: String(args.text ?? ''),
@@ -169,20 +169,20 @@ async function call(name: string, args: Args): Promise<{ content: { type: 'text'
       });
       return text(JSON.stringify(written));
     }
-    case 'engram_reflect': {
+    case 'memory_reflect': {
       const reflection = await active.reflect({
         sessionId: target ?? 'adhoc',
         outcome: typeof args.outcome === 'string' ? args.outcome : undefined,
       });
       return text(JSON.stringify(reflection));
     }
-    case 'engram_search': {
+    case 'memory_search': {
       const hits = active.transcripts.search(String(args.query ?? ''), {
         limit: typeof args.limit === 'number' ? args.limit : 8,
       });
       return text(hits.length === 0 ? 'No matches.' : hits.map((hit) => `${hit.session}#${hit.seq} [${hit.kind}] ${hit.snippet}`).join('\n'));
     }
-    case 'engram_stats':
+    case 'memory_stats':
       return text(JSON.stringify(active.stats()));
     default:
       throw new Error(`unknown tool ${name}`);
@@ -207,13 +207,13 @@ async function handle(message: { id?: unknown; method?: string; params?: Args })
 
   switch (method) {
     case 'initialize':
-      // A client may name the session; otherwise the tools fall back to ENGRAM_SESSION.
+      // A client may name the session; otherwise the tools fall back to MEMORY_SESSION.
       if (typeof params.session === 'string') session = params.session;
       return reply(id, {
         protocolVersion: '2025-06-18',
         capabilities: { tools: {} },
-        serverInfo: { name: 'engram', version: '0.1.0' },
-        instructions: `Engram is ${PLAYER}'s memory. Call engram_recall before planning and engram_reflect when a session ends.`,
+        serverInfo: { name: 'memory', version: '0.1.0' },
+        instructions: `Memory is ${PLAYER}'s memory. Call memory_recall before planning and memory_reflect when a session ends.`,
       });
     case 'notifications/initialized':
     case 'notifications/cancelled':
@@ -245,11 +245,11 @@ if (import.meta.main) {
     try {
       message = JSON.parse(trimmed) as typeof message;
     } catch {
-      process.stderr.write(`engram: ignoring unparseable line\n`);
+      process.stderr.write(`memory: ignoring unparseable line\n`);
       return;
     }
     void handle(message).catch((error: unknown) => {
-      process.stderr.write(`engram: ${error instanceof Error ? error.message : String(error)}\n`);
+      process.stderr.write(`memory: ${error instanceof Error ? error.message : String(error)}\n`);
     });
   });
   lines.on('close', () => {

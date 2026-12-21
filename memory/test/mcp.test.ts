@@ -7,24 +7,24 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 /**
- * The MCP server is the way most agents will meet Engram, so it is tested the way
+ * The MCP server is the way most agents will meet Memory, so it is tested the way
  * they meet it: a child process, newline-delimited JSON-RPC over stdio, and
  * nothing but protocol on stdout.
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
-const root = mkdtempSync(join(tmpdir(), 'engram-mcp-'));
+const root = mkdtempSync(join(tmpdir(), 'memory-mcp-'));
 
 function run(messages: unknown[], env: Record<string, string> = {}): Promise<string[]> {
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [join(here, '..', 'src', 'mcp.ts')], {
       env: {
         ...process.env,
-        ENGRAM_ROOT: root,
-        ENGRAM_PLAYER: 'test-player',
+        MEMORY_ROOT: root,
+        MEMORY_PLAYER: 'test-player',
         // Nothing is listening here, so the server opens the store itself instead
         // of deferring to a daemon that happens to be running on the dev machine.
-        ENGRAM_URL: 'http://127.0.0.1:9',
+        MEMORY_URL: 'http://127.0.0.1:9',
         ...env,
       },
       stdio: ['pipe', 'pipe', 'pipe'],
@@ -57,14 +57,14 @@ test('an MCP client can initialise, list tools and keep a note', async () => {
     { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18' } },
     { jsonrpc: '2.0', method: 'notifications/initialized' },
     { jsonrpc: '2.0', id: 2, method: 'tools/list' },
-    call(3, 'engram_note', {
+    call(3, 'memory_note', {
       session: 'mcp-1',
       text: 'Fuel evaporates at nine percent a week; carry a ten percent margin.',
       entities: ['unit/5th-light'],
       slot: 'fuel-evaporation-rate',
     }),
-    call(4, 'engram_recall', { query: 'how much petrol will the desert steal', entities: ['unit/5th-light'] }),
-    call(5, 'engram_stats', {}),
+    call(4, 'memory_recall', { query: 'how much petrol will the desert steal', entities: ['unit/5th-light'] }),
+    call(5, 'memory_stats', {}),
   ]);
 
   const byId = new Map<number, Record<string, unknown>>();
@@ -74,12 +74,12 @@ test('an MCP client can initialise, list tools and keep a note', async () => {
   }
 
   const init = byId.get(1) as { result: { serverInfo: { name: string }; capabilities: { tools: object } } };
-  assert.equal(init.result.serverInfo.name, 'engram');
+  assert.equal(init.result.serverInfo.name, 'memory');
   assert.ok(init.result.capabilities.tools);
 
   const list = byId.get(2) as { result: { tools: { name: string }[] } };
   const names = list.result.tools.map((tool) => tool.name);
-  for (const name of ['engram_recall', 'engram_note', 'engram_reflect', 'engram_search', 'engram_stats']) {
+  for (const name of ['memory_recall', 'memory_note', 'memory_reflect', 'memory_search', 'memory_stats']) {
     assert.ok(names.includes(name), `missing tool ${name}`);
   }
 
@@ -96,7 +96,7 @@ test('an MCP client can initialise, list tools and keep a note', async () => {
 });
 
 test('an unknown tool is an error, not a silent success', async () => {
-  const lines = await run([call(1, 'engram_nonsense', {})]);
+  const lines = await run([call(1, 'memory_nonsense', {})]);
   const message = JSON.parse(lines[0]) as { error?: { code: number } };
   assert.ok(message.error, 'expected a JSON-RPC error');
   assert.equal(message.error?.code, -32603);

@@ -4,7 +4,7 @@
  *
  * The league is normally written by the harness as each game ends, but a record
  * that was played before the league existed (or while the service was down) is
- * still a game with a result and a player. This reads `ENGRAM_DEMO_RECORDS`,
+ * still a game with a result and a player. This reads `MEMORY_DEMO_RECORDS`,
  * takes each record's own `memory` block, and posts it. It is idempotent: the
  * league keys a game by its id, so a second run changes nothing.
  *
@@ -15,8 +15,8 @@ import { join } from 'node:path';
 
 const args = process.argv.slice(2);
 const at = args.indexOf('--url');
-const url = (at >= 0 ? args[at + 1] : process.env.ENGRAM_URL) ?? 'http://127.0.0.1:4319';
-const dir = process.env.ENGRAM_DEMO_RECORDS ?? 'stores/records';
+const url = (at >= 0 ? args[at + 1] : process.env.MEMORY_URL) ?? 'http://127.0.0.1:4319';
+const dir = process.env.MEMORY_DEMO_RECORDS ?? 'stores/records';
 
 interface Seat {
   side: string;

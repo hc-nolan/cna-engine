@@ -12,16 +12,16 @@ cd "$(dirname "$0")/.."
 
 RECORDS="${1:-stores/records}"
 PLAYER="${2:-axis-01}"
-export ENGRAM_ROOT="${ENGRAM_ROOT:-$PWD/stores/demo}"
-export ENGRAM_EMBED="${ENGRAM_EMBED:-local}"
+export MEMORY_ROOT="${MEMORY_ROOT:-$PWD/stores/demo}"
+export MEMORY_EMBED="${MEMORY_EMBED:-local}"
 
 if [ ! -d "$RECORDS" ]; then
-  echo "no records at $RECORDS (cna/scripts/eval-arms.sh or cna/scripts/real-game.sh writes them)" >&2
+  echo "no records at $RECORDS (../scripts/eval-arms.sh or ../scripts/real-game.sh writes them)" >&2
   exit 1
 fi
 
-rm -rf "$ENGRAM_ROOT"
-mkdir -p "$ENGRAM_ROOT"
+rm -rf "$MEMORY_ROOT"
+mkdir -p "$MEMORY_ROOT"
 mkdir -p "stores/records"
 cp "$RECORDS"/*.json "stores/records/" 2>/dev/null || true
 echo "records: $(ls stores/records/*.json 2>/dev/null | wc -l)"
@@ -30,13 +30,13 @@ for record in stores/records/*.json; do
   node src/cli.ts import-record "$PLAYER" "$record" | tail -3
 done
 
-if [ -n "${ENGRAM_LLM_URL:-}" ]; then
+if [ -n "${MEMORY_LLM_URL:-}" ]; then
   for session in $(node src/cli.ts sessions "$PLAYER" | awk '{print $1}'); do
     echo "== reflect $session"
     node src/cli.ts reflect "$PLAYER" --session "$session" --outcome 'the game ran its course' | tail -8
   done
 else
-  echo "note: ENGRAM_LLM_URL is unset, so no reflection ran; the store holds the log and episodes"
+  echo "note: MEMORY_LLM_URL is unset, so no reflection ran; the store holds the log and episodes"
 fi
 
 node src/cli.ts stats "$PLAYER"

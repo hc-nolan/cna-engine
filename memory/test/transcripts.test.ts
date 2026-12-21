@@ -6,7 +6,7 @@ import test from 'node:test';
 import { Transcripts, toFtsQuery } from '../src/transcripts.ts';
 
 function withTranscripts(run: (store: Transcripts, dir: string) => void): void {
-  const dir = mkdtempSync(join(tmpdir(), 'engram-'));
+  const dir = mkdtempSync(join(tmpdir(), 'memory-'));
   const store = Transcripts.open(join(dir, 't.sqlite'));
   try {
     run(store, dir);
@@ -66,7 +66,7 @@ test('queries cannot smuggle FTS5 syntax', () => {
 });
 
 test('a store survives close and reopen', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'engram-'));
+  const dir = mkdtempSync(join(tmpdir(), 'memory-'));
   const path = join(dir, 't.sqlite');
   const first = Transcripts.open(path);
   first.openSession({ id: 'game-1' });

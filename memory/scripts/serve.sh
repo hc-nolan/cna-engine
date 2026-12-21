@@ -12,39 +12,39 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-export ENGRAM_ROOT="${ENGRAM_ROOT:-$PWD/../cfna/players}"
-export ENGRAM_PORT="${ENGRAM_PORT:-4319}"
-export ENGRAM_HOST="${ENGRAM_HOST:-127.0.0.1}"
-export ENGRAM_EMBED="${ENGRAM_EMBED:-local}"
-export ENGRAM_LLM_URL="${ENGRAM_LLM_URL:-https://opencode.ai/zen/go/v1}"
-export ENGRAM_LLM_MODEL="${ENGRAM_LLM_MODEL:-glm-5.3-flash}"
-export ENGRAM_LLM_KEY_FILE="${ENGRAM_LLM_KEY_FILE:-$HOME/.config/engram/key}"
-export ENGRAM_LLM_HEADERS="${ENGRAM_LLM_HEADERS:-{\"x-opencode-session\":\"engram\"\}}"
-export ENGRAM_DEMO_RECORDS="${ENGRAM_DEMO_RECORDS:-$PWD/stores/records}"
+export MEMORY_ROOT="${MEMORY_ROOT:-/../players}"
+export MEMORY_PORT="${MEMORY_PORT:-4319}"
+export MEMORY_HOST="${MEMORY_HOST:-127.0.0.1}"
+export MEMORY_EMBED="${MEMORY_EMBED:-local}"
+export MEMORY_LLM_URL="${MEMORY_LLM_URL:-https://opencode.ai/zen/go/v1}"
+export MEMORY_LLM_MODEL="${MEMORY_LLM_MODEL:-glm-5.3-flash}"
+export MEMORY_LLM_KEY_FILE="${MEMORY_LLM_KEY_FILE:-$HOME/.config/memory/key}"
+export MEMORY_LLM_HEADERS="${MEMORY_LLM_HEADERS:-{\"x-opencode-session\":\"memory\"\}}"
+export MEMORY_DEMO_RECORDS="${MEMORY_DEMO_RECORDS:-$PWD/stores/records}"
 
 detach=false
 for arg in "$@"; do
   case "$arg" in
     --detach) detach=true ;;
-    --lan) export ENGRAM_HOST=0.0.0.0 ;;
+    --lan) export MEMORY_HOST=0.0.0.0 ;;
     *) echo "unknown argument: $arg" >&2; exit 2 ;;
   esac
 done
 
 if $detach; then
-  unit="engram-${ENGRAM_PORT}"
+  unit="memory-${MEMORY_PORT}"
   systemctl --user stop "$unit" 2>/dev/null || true
   systemd-run --user --unit="$unit" --collect --working-directory="$PWD" \
-    --setenv=ENGRAM_ROOT --setenv=ENGRAM_PORT --setenv=ENGRAM_HOST --setenv=ENGRAM_EMBED \
-    --setenv=ENGRAM_LLM_URL --setenv=ENGRAM_LLM_MODEL --setenv=ENGRAM_LLM_KEY_FILE \
-    --setenv=ENGRAM_LLM_HEADERS --setenv=ENGRAM_DEMO_RECORDS \
-    /bin/bash -c "node src/server.ts > /tmp/engram-${ENGRAM_PORT}.log 2>&1"
+    --setenv=MEMORY_ROOT --setenv=MEMORY_PORT --setenv=MEMORY_HOST --setenv=MEMORY_EMBED \
+    --setenv=MEMORY_LLM_URL --setenv=MEMORY_LLM_MODEL --setenv=MEMORY_LLM_KEY_FILE \
+    --setenv=MEMORY_LLM_HEADERS --setenv=MEMORY_DEMO_RECORDS \
+    /bin/bash -c "node src/server.ts > /tmp/memory-${MEMORY_PORT}.log 2>&1"
   sleep 3
-  if [ "$ENGRAM_HOST" = "0.0.0.0" ]; then
+  if [ "$MEMORY_HOST" = "0.0.0.0" ]; then
     ip=$(ip route get 1.1.1.1 2>/dev/null | awk '{print $7; exit}')
-    echo "serving on every interface: http://${ip:-<this-host>}:${ENGRAM_PORT}/demo/"
+    echo "serving on every interface: http://${ip:-<this-host>}:${MEMORY_PORT}/demo/"
   else
-    echo "serving on ${ENGRAM_HOST}:${ENGRAM_PORT}"
+    echo "serving on ${MEMORY_HOST}:${MEMORY_PORT}"
   fi
   exit 0
 fi
