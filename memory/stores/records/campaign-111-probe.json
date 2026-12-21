@@ -1,0 +1,692 @@
+{
+  "record": "stores/records/campaign-111.json",
+  "player": "campaign-glm-axis",
+  "model": "glm-5.3-flash",
+  "items": [
+    {
+      "id": "evap-19",
+      "turn": 19,
+      "kind": "evaporation",
+      "question": "In week 19, which side lost more fuel to evaporation?",
+      "options": [
+        "Axis",
+        "Allied"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "refused-19",
+      "turn": 19,
+      "kind": "refusal count",
+      "question": "In week 19, how many orders were refused by the rules?",
+      "options": [
+        "one",
+        "three or more",
+        "two",
+        "none"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "reason-19",
+      "turn": 19,
+      "kind": "refusal reason",
+      "question": "In week 19, orders were refused. Which refusal code appeared?",
+      "options": [
+        "NotEnoughMovement",
+        "ImpassableHex"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "convoy-19",
+      "turn": 19,
+      "kind": "convoy tonnage",
+      "question": "In week 19, how much tonnage arrived by sea convoy?",
+      "options": [
+        "24,000 tons",
+        "32,000 tons",
+        "8,000 tons",
+        "16,000 tons"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "moves-19",
+      "turn": 19,
+      "kind": "movement",
+      "question": "In week 19, which side made more moves on the map?",
+      "options": [
+        "Axis",
+        "Allied"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "evap-37",
+      "turn": 37,
+      "kind": "evaporation",
+      "question": "In week 37, which side lost more fuel to evaporation?",
+      "options": [
+        "Axis",
+        "Allied"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "refused-37",
+      "turn": 37,
+      "kind": "refusal count",
+      "question": "In week 37, how many orders were refused by the rules?",
+      "options": [
+        "one",
+        "two",
+        "three or more",
+        "none"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "convoy-37",
+      "turn": 37,
+      "kind": "convoy tonnage",
+      "question": "In week 37, how much tonnage arrived by sea convoy?",
+      "options": [
+        "19,000 tons",
+        "76,000 tons",
+        "57,000 tons",
+        "38,000 tons"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "evap-56",
+      "turn": 56,
+      "kind": "evaporation",
+      "question": "In week 56, which side lost more fuel to evaporation?",
+      "options": [
+        "Axis",
+        "Allied"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "refused-56",
+      "turn": 56,
+      "kind": "refusal count",
+      "question": "In week 56, how many orders were refused by the rules?",
+      "options": [
+        "one",
+        "three or more",
+        "two",
+        "none"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "convoy-56",
+      "turn": 56,
+      "kind": "convoy tonnage",
+      "question": "In week 56, how much tonnage arrived by sea convoy?",
+      "options": [
+        "7,500 tons",
+        "22,500 tons",
+        "30,000 tons",
+        "15,000 tons"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "evap-74",
+      "turn": 74,
+      "kind": "evaporation",
+      "question": "In week 74, which side lost more fuel to evaporation?",
+      "options": [
+        "Axis",
+        "Allied"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "refused-74",
+      "turn": 74,
+      "kind": "refusal count",
+      "question": "In week 74, how many orders were refused by the rules?",
+      "options": [
+        "two",
+        "three or more",
+        "one",
+        "none"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "convoy-74",
+      "turn": 74,
+      "kind": "convoy tonnage",
+      "question": "In week 74, how much tonnage arrived by sea convoy?",
+      "options": [
+        "6,500 tons",
+        "19,500 tons",
+        "26,000 tons",
+        "13,000 tons"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "evap-93",
+      "turn": 93,
+      "kind": "evaporation",
+      "question": "In week 93, which side lost more fuel to evaporation?",
+      "options": [
+        "Axis",
+        "Allied"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "refused-93",
+      "turn": 93,
+      "kind": "refusal count",
+      "question": "In week 93, how many orders were refused by the rules?",
+      "options": [
+        "one",
+        "two",
+        "three or more",
+        "none"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "convoy-93",
+      "turn": 93,
+      "kind": "convoy tonnage",
+      "question": "In week 93, how much tonnage arrived by sea convoy?",
+      "options": [
+        "22,500 tons",
+        "30,000 tons",
+        "7,500 tons",
+        "15,000 tons"
+      ],
+      "answer": 3
+    }
+  ],
+  "results": [
+    {
+      "condition": "no memory",
+      "kind": "evaporation",
+      "correct": false,
+      "recalled": 0,
+      "answered": "A"
+    },
+    {
+      "condition": "no memory",
+      "kind": "refusal count",
+      "correct": false,
+      "recalled": 0,
+      "answered": "D"
+    },
+    {
+      "condition": "no memory",
+      "kind": "refusal reason",
+      "correct": false,
+      "recalled": 0,
+      "answered": "A"
+    },
+    {
+      "condition": "no memory",
+      "kind": "convoy tonnage",
+      "correct": false,
+      "recalled": 0,
+      "answered": "B"
+    },
+    {
+      "condition": "no memory",
+      "kind": "movement",
+      "correct": true,
+      "recalled": 0,
+      "answered": "B"
+    },
+    {
+      "condition": "no memory",
+      "kind": "evaporation",
+      "correct": false,
+      "recalled": 0,
+      "answered": "A"
+    },
+    {
+      "condition": "no memory",
+      "kind": "refusal count",
+      "correct": true,
+      "recalled": 0,
+      "answered": "D"
+    },
+    {
+      "condition": "no memory",
+      "kind": "convoy tonnage",
+      "correct": false,
+      "recalled": 0,
+      "answered": "B"
+    },
+    {
+      "condition": "no memory",
+      "kind": "evaporation",
+      "correct": false,
+      "recalled": 0,
+      "answered": "A"
+    },
+    {
+      "condition": "no memory",
+      "kind": "refusal count",
+      "correct": true,
+      "recalled": 0,
+      "answered": "D"
+    },
+    {
+      "condition": "no memory",
+      "kind": "convoy tonnage",
+      "correct": false,
+      "recalled": 0,
+      "answered": "B"
+    },
+    {
+      "condition": "no memory",
+      "kind": "evaporation",
+      "correct": false,
+      "recalled": 0,
+      "answered": "A"
+    },
+    {
+      "condition": "no memory",
+      "kind": "refusal count",
+      "correct": false,
+      "recalled": 0,
+      "answered": "B"
+    },
+    {
+      "condition": "no memory",
+      "kind": "convoy tonnage",
+      "correct": false,
+      "recalled": 0,
+      "answered": "B"
+    },
+    {
+      "condition": "no memory",
+      "kind": "evaporation",
+      "correct": false,
+      "recalled": 0,
+      "answered": "A"
+    },
+    {
+      "condition": "no memory",
+      "kind": "refusal count",
+      "correct": true,
+      "recalled": 0,
+      "answered": "D"
+    },
+    {
+      "condition": "no memory",
+      "kind": "convoy tonnage",
+      "correct": true,
+      "recalled": 0,
+      "answered": "D"
+    },
+    {
+      "condition": "transcripts",
+      "kind": "evaporation",
+      "correct": false,
+      "recalled": 132,
+      "answered": "A"
+    },
+    {
+      "condition": "transcripts",
+      "kind": "refusal count",
+      "correct": false,
+      "recalled": 297,
+      "answered": "D"
+    },
+    {
+      "condition": "transcripts",
+      "kind": "refusal reason",
+      "correct": true,
+      "recalled": 120,
+      "answered": "B"
+    },
+    {
+      "condition": "transcripts",
+      "kind": "convoy tonnage",
+      "correct": true,
+      "recalled": 306,
+      "answered": "D"
+    },
+    {
+      "condition": "transcripts",
+      "kind": "movement",
+      "correct": false,
+      "recalled": 297,
+      "answered": "A"
+    },
+    {
+      "condition": "transcripts",
+      "kind": "evaporation",
+      "correct": false,
+      "recalled": 132,
+      "answered": "A"
+    },
+    {
+      "condition": "transcripts",
+      "kind": "refusal count",
+      "correct": true,
+      "recalled": 281,
+      "answered": "D"
+    },
+    {
+      "condition": "transcripts",
+      "kind": "convoy tonnage",
+      "correct": true,
+      "recalled": 289,
+      "answered": "D"
+    },
+    {
+      "condition": "transcripts",
+      "kind": "evaporation",
+      "correct": false,
+      "recalled": 133,
+      "answered": "A"
+    },
+    {
+      "condition": "transcripts",
+      "kind": "refusal count",
+      "correct": true,
+      "recalled": 284,
+      "answered": "D"
+    },
+    {
+      "condition": "transcripts",
+      "kind": "convoy tonnage",
+      "correct": true,
+      "recalled": 292,
+      "answered": "D"
+    },
+    {
+      "condition": "transcripts",
+      "kind": "evaporation",
+      "correct": false,
+      "recalled": 133,
+      "answered": "A"
+    },
+    {
+      "condition": "transcripts",
+      "kind": "refusal count",
+      "correct": true,
+      "recalled": 284,
+      "answered": "D"
+    },
+    {
+      "condition": "transcripts",
+      "kind": "convoy tonnage",
+      "correct": true,
+      "recalled": 292,
+      "answered": "D"
+    },
+    {
+      "condition": "transcripts",
+      "kind": "evaporation",
+      "correct": false,
+      "recalled": 133,
+      "answered": "A"
+    },
+    {
+      "condition": "transcripts",
+      "kind": "refusal count",
+      "correct": true,
+      "recalled": 284,
+      "answered": "D"
+    },
+    {
+      "condition": "transcripts",
+      "kind": "convoy tonnage",
+      "correct": true,
+      "recalled": 292,
+      "answered": "D"
+    },
+    {
+      "condition": "graph",
+      "kind": "evaporation",
+      "correct": false,
+      "recalled": 0,
+      "answered": "A"
+    },
+    {
+      "condition": "graph",
+      "kind": "refusal count",
+      "correct": true,
+      "recalled": 0,
+      "answered": "B"
+    },
+    {
+      "condition": "graph",
+      "kind": "refusal reason",
+      "correct": false,
+      "recalled": 0,
+      "answered": "A"
+    },
+    {
+      "condition": "graph",
+      "kind": "convoy tonnage",
+      "correct": false,
+      "recalled": 0,
+      "answered": "B"
+    },
+    {
+      "condition": "graph",
+      "kind": "movement",
+      "correct": false,
+      "recalled": 0,
+      "answered": "A"
+    },
+    {
+      "condition": "graph",
+      "kind": "evaporation",
+      "correct": false,
+      "recalled": 0,
+      "answered": "A"
+    },
+    {
+      "condition": "graph",
+      "kind": "refusal count",
+      "correct": true,
+      "recalled": 0,
+      "answered": "D"
+    },
+    {
+      "condition": "graph",
+      "kind": "convoy tonnage",
+      "correct": false,
+      "recalled": 0,
+      "answered": "B"
+    },
+    {
+      "condition": "graph",
+      "kind": "evaporation",
+      "correct": false,
+      "recalled": 0,
+      "answered": "A"
+    },
+    {
+      "condition": "graph",
+      "kind": "refusal count",
+      "correct": true,
+      "recalled": 0,
+      "answered": "D"
+    },
+    {
+      "condition": "graph",
+      "kind": "convoy tonnage",
+      "correct": false,
+      "recalled": 0,
+      "answered": "B"
+    },
+    {
+      "condition": "graph",
+      "kind": "evaporation",
+      "correct": false,
+      "recalled": 0,
+      "answered": "A"
+    },
+    {
+      "condition": "graph",
+      "kind": "refusal count",
+      "correct": false,
+      "recalled": 0,
+      "answered": "B"
+    },
+    {
+      "condition": "graph",
+      "kind": "convoy tonnage",
+      "correct": false,
+      "recalled": 0,
+      "answered": "B"
+    },
+    {
+      "condition": "graph",
+      "kind": "evaporation",
+      "correct": false,
+      "recalled": 0,
+      "answered": "A"
+    },
+    {
+      "condition": "graph",
+      "kind": "refusal count",
+      "correct": true,
+      "recalled": 0,
+      "answered": "D"
+    },
+    {
+      "condition": "graph",
+      "kind": "convoy tonnage",
+      "correct": true,
+      "recalled": 0,
+      "answered": "D"
+    },
+    {
+      "condition": "both",
+      "kind": "evaporation",
+      "correct": false,
+      "recalled": 132,
+      "answered": "A"
+    },
+    {
+      "condition": "both",
+      "kind": "refusal count",
+      "correct": false,
+      "recalled": 297,
+      "answered": "D"
+    },
+    {
+      "condition": "both",
+      "kind": "refusal reason",
+      "correct": true,
+      "recalled": 120,
+      "answered": "B"
+    },
+    {
+      "condition": "both",
+      "kind": "convoy tonnage",
+      "correct": true,
+      "recalled": 306,
+      "answered": "D"
+    },
+    {
+      "condition": "both",
+      "kind": "movement",
+      "correct": false,
+      "recalled": 297,
+      "answered": "A"
+    },
+    {
+      "condition": "both",
+      "kind": "evaporation",
+      "correct": false,
+      "recalled": 132,
+      "answered": "A"
+    },
+    {
+      "condition": "both",
+      "kind": "refusal count",
+      "correct": true,
+      "recalled": 281,
+      "answered": "D"
+    },
+    {
+      "condition": "both",
+      "kind": "convoy tonnage",
+      "correct": true,
+      "recalled": 289,
+      "answered": "D"
+    },
+    {
+      "condition": "both",
+      "kind": "evaporation",
+      "correct": false,
+      "recalled": 133,
+      "answered": "A"
+    },
+    {
+      "condition": "both",
+      "kind": "refusal count",
+      "correct": true,
+      "recalled": 284,
+      "answered": "D"
+    },
+    {
+      "condition": "both",
+      "kind": "convoy tonnage",
+      "correct": true,
+      "recalled": 292,
+      "answered": "D"
+    },
+    {
+      "condition": "both",
+      "kind": "evaporation",
+      "correct": false,
+      "recalled": 133,
+      "answered": "A"
+    },
+    {
+      "condition": "both",
+      "kind": "refusal count",
+      "correct": true,
+      "recalled": 284,
+      "answered": "D"
+    },
+    {
+      "condition": "both",
+      "kind": "convoy tonnage",
+      "correct": true,
+      "recalled": 292,
+      "answered": "D"
+    },
+    {
+      "condition": "both",
+      "kind": "evaporation",
+      "correct": false,
+      "recalled": 133,
+      "answered": "A"
+    },
+    {
+      "condition": "both",
+      "kind": "refusal count",
+      "correct": true,
+      "recalled": 284,
+      "answered": "D"
+    },
+    {
+      "condition": "both",
+      "kind": "convoy tonnage",
+      "correct": true,
+      "recalled": 292,
+      "answered": "D"
+    }
+  ]
+}

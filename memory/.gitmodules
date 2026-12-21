@@ -1,0 +1,3 @@
+[submodule "cna"]
+	path = cna
+	url = https://github.com/hc-nolan/cna-engine.git

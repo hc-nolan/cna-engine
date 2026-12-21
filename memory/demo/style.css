@@ -1,0 +1,369 @@
+:root {
+  --bg: #0e1116;
+  --panel: #121820;
+  --line: #232c36;
+  --fg: #dde4ec;
+  --muted: #8593a2;
+  --allied: #5b8ff9;
+  --axis: #de8a4b;
+  --accent: #e2cd9c;
+  --refusal: #e2685a;
+  --font: "Inter", "SF Pro Text", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font);
+  font-size: 14px;
+  overflow: hidden;
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  /* The map row has a floor: on a short window the charts, the league and the
+     transport take the space a bare `1fr` would give the stage, and the map
+     disappears entirely. Below that floor the page scrolls instead. */
+  grid-template-rows: auto minmax(220px, 1fr) auto auto auto;
+  grid-template-areas:
+    "top     top"
+    "stage   memory"
+    "charts  memory"
+    "league  memory"
+    "transport memory";
+  height: 100vh;
+  overflow-y: auto;
+}
+
+/* ---- top ---- */
+.top {
+  grid-area: top;
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 13px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.wordmark { color: var(--fg); font-weight: 600; letter-spacing: -0.01em; }
+.title { color: var(--muted); }
+.where { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* A picker is a control, so it looks like one: a rule and a caret, no chrome. */
+.picker {
+  appearance: none;
+  background: transparent;
+  color: var(--fg);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 2px 18px 2px 0;
+  font: inherit;
+  max-width: 340px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: right 6px top 52%, right 2px top 52%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+.picker:hover { border-bottom-color: var(--muted); }
+.picker.small { font-size: 12px; color: var(--muted); max-width: 100%; margin-top: 4px; }
+.picker option { background: var(--panel); color: var(--fg); }
+
+/* ---- stage ---- */
+.stage {
+  grid-area: stage;
+  position: relative;
+  min-height: 0;
+  background: #0a0d10;
+  /* The canvas keeps its drawing buffer from the last resize; when the rows below
+     grow (a league table filling in) the stage shrinks under it, and an unclipped
+     canvas paints the rest of its bitmap over the charts. */
+  overflow: hidden;
+}
+/* Absolute, so the canvas cannot feed its own size back into the grid: with the
+   canvas in flow, a taller drawing buffer made the row taller, which made the
+   next resize bigger again, and the map ran off the bottom of the page. */
+#map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+.ticker {
+  position: absolute;
+  left: 18px;
+  top: 16px;
+  max-width: min(620px, 70%);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--fg);
+  background: rgba(10, 13, 16, 0.82);
+  border-left: 2px solid var(--muted);
+  padding: 7px 11px;
+  pointer-events: none;
+}
+.ticker.refusal { border-left-color: var(--refusal); }
+
+.banner {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 17px;
+  letter-spacing: 0.02em;
+  opacity: 0;
+  transition: opacity 240ms ease;
+  pointer-events: none;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.9);
+}
+.banner.on { opacity: 0.85; }
+
+.controls {
+  position: absolute;
+  right: 16px;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(10, 13, 16, 0.82);
+  border: 1px solid var(--line);
+  padding: 5px 10px;
+}
+.controls button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12.5px;
+  padding: 3px 2px;
+  cursor: pointer;
+}
+.controls button:hover { color: var(--fg); }
+
+/* The transport is the one control a viewer reaches for, so it is a button and
+   not a word in a row of words. */
+.controls .play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin-right: 2px;
+  border-radius: 50%;
+  background: var(--fg);
+  color: #0e1116;
+  padding: 0;
+}
+.controls .play:hover { background: #ffffff; color: #0e1116; }
+.controls .play:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls .play svg { width: 13px; height: 13px; display: block; }
+.controls .secondary { color: var(--muted); }
+.speeds { display: flex; gap: 1px; }
+.speeds button { font-variant-numeric: tabular-nums; }
+.speeds button.on { color: var(--fg); text-decoration: underline; text-underline-offset: 4px; }
+
+/* ---- memory ---- */
+.memory {
+  grid-area: memory;
+  border-left: 1px solid var(--line);
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.memory-head > div { min-width: 0; }
+.memory-head .sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 160px; }
+.memory-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 20px 11px;
+  border-bottom: 1px solid var(--line);
+}
+.memory-head h1 { margin: 0; font-size: 15px; font-weight: 600; }
+.memory-head .note { margin: 3px 0 0; font-size: 11.5px; color: var(--muted); }
+.memory-head .sub { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.memory-body { flex: 1; overflow-y: auto; padding: 4px 20px 20px; }
+.memory-body .empty { color: var(--muted); font-size: 13px; line-height: 1.55; margin: 14px 0; }
+.memory-body h2 { margin: 22px 0 0; font-size: 13px; font-weight: 600; color: var(--muted); }
+.learned { margin-top: 18px; }
+.learned summary { cursor: pointer; font-size: 12.5px; color: var(--muted); list-style: none; }
+.learned summary::-webkit-details-marker { display: none; }
+.learned summary:hover { color: var(--fg); }
+
+.note { padding: 16px 0; border-bottom: 1px solid var(--line); }
+.note:last-child { border-bottom: 0; }
+.note .kind { display: block; margin: 0; font-size: 12px; color: var(--muted); }
+.note .text { margin: 5px 0 0; font-size: 13px; line-height: 1.55; }
+.note .steps { margin: 9px 0 0; padding-left: 18px; }
+.note .steps li { font-size: 12.5px; line-height: 1.5; margin-bottom: 5px; color: #c9d3de; }
+.note .caveats { margin: 9px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.note .cite {
+  display: inline-block;
+  margin-top: 7px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.note .cite:hover { color: var(--fg); }
+.note .episode-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: #c2ccd8;
+}
+
+/* ---- charts ---- */
+.league {
+  grid-area: league;
+  padding: 10px 20px 12px;
+  border-top: 1px solid var(--line);
+  max-height: 190px;
+  overflow: auto;
+}
+.league h2 {
+  font-size: 12px;
+  font-weight: 600;
+  margin: 0 0 2px;
+  color: var(--fg);
+}
+.league .note { font-size: 12px; color: var(--muted); margin: 0 0 6px; }
+.league table { border-collapse: collapse; font-size: 12px; width: 100%; }
+.league th,
+.league td {
+  text-align: right;
+  padding: 3px 10px 3px 0;
+  border-bottom: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.league th:first-child,
+.league td:first-child { text-align: left; }
+.league th { color: var(--muted); font-weight: 500; }
+.league tr.mine td { color: var(--fg); }
+.league td.dim { color: var(--muted); }
+
+.charts {
+  grid-area: charts;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  padding: 9px 20px 10px;
+  border-top: 1px solid var(--line);
+  /* An auto row containing only a replaced element collapses to nothing, and
+     the charts get clipped in half; give the strip a height it cannot lose. */
+  height: 104px;
+}
+.charts figure { margin: 0; min-width: 0; }
+.charts figcaption {
+  font-size: 12px;
+  color: var(--fg);
+  margin-bottom: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.charts figcaption span { color: var(--muted); font-size: 11px; margin-left: 6px; }
+.charts svg { display: block; width: 100%; height: 66px; }
+
+/* ---- transport ---- */
+.transport {
+  grid-area: transport;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 11px 20px;
+  border-top: 1px solid var(--line);
+}
+.timeline { position: relative; flex: 1; height: 26px; display: flex; align-items: center; }
+
+/* Week boundaries, so the bar reads as a game and not as a progress strip. */
+.weeks { position: absolute; inset: 0; pointer-events: none; }
+.weeks i {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  width: 1px;
+  background: var(--line);
+}
+
+#scrub {
+  position: relative;
+  width: 100%;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  /* The thumb is 11px; a 3px track with a 3px hit area is a bar nobody can grab. */
+  height: 26px;
+  cursor: pointer;
+  outline: none;
+}
+#scrub::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--fg) var(--played, 0%), var(--line) var(--played, 0%));
+}
+#scrub::-webkit-slider-thumb {
+  appearance: none;
+  width: 11px;
+  height: 11px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: var(--fg);
+}
+#scrub:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px rgba(221, 228, 236, 0.25); }
+.legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.sw.allied { background: var(--allied); }
+.sw.axis { background: var(--axis); }
+.sw.depot { background: var(--accent); border-radius: 1px; }
+.sw.objective { background: transparent; border: 1.5px solid var(--accent); }
+
+@media (max-width: 1100px) {
+  .shell {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(220px, 1fr) auto minmax(200px, 40%) auto;
+    grid-template-areas: "top" "stage" "charts" "memory" "transport";
+  }
+  .league {
+  grid-area: league;
+  padding: 10px 20px 12px;
+  border-top: 1px solid var(--line);
+  max-height: 190px;
+  overflow: auto;
+}
+.league h2 {
+  font-size: 12px;
+  font-weight: 600;
+  margin: 0 0 2px;
+  color: var(--fg);
+}
+.league .note { font-size: 12px; color: var(--muted); margin: 0 0 6px; }
+.league table { border-collapse: collapse; font-size: 12px; width: 100%; }
+.league th,
+.league td {
+  text-align: right;
+  padding: 3px 10px 3px 0;
+  border-bottom: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.league th:first-child,
+.league td:first-child { text-align: left; }
+.league th { color: var(--muted); font-weight: 500; }
+.league tr.mine td { color: var(--fg); }
+.league td.dim { color: var(--muted); }
+
+.charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .memory { border-left: 0; border-top: 1px solid var(--line); }
+}

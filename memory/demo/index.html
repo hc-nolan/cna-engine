@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Engram — a game played from memory</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <header class="top">
+        <span class="wordmark">Engram</span>
+        <select class="picker" id="game" aria-label="Game"></select>
+        <span class="where" id="where">week 1</span>
+      </header>
+
+      <main class="stage">
+        <canvas id="map"></canvas>
+        <div class="banner" id="banner"></div>
+        <div class="ticker" id="ticker"></div>
+        <div class="controls">
+          <button id="play" class="play" aria-label="Play" title="Play (space)"></button>
+          <div class="speeds" id="speeds"></div>
+          <button id="camera" class="secondary">whole map</button>
+        </div>
+      </main>
+
+      <aside class="memory">
+        <div class="memory-head">
+          <div>
+            <h1 id="memory-heading">Memory</h1>
+            <p class="note" id="memory-note"></p>
+            <select class="picker small" id="memory-player" aria-label="Whose memory"></select>
+          </div>
+          <span class="sub" id="memory-sub">week 1</span>
+        </div>
+        <div class="memory-body" id="memory-body">
+          <p class="empty">Loading.</p>
+        </div>
+      </aside>
+
+      <section class="charts" id="charts" aria-label="The game by week"></section>
+
+      <section class="league" id="league" aria-label="Players">
+        <h2>Players</h2>
+        <p class="note" id="league-note"></p>
+        <div class="league-table" id="league-table"></div>
+      </section>
+
+      <footer class="transport">
+        <div class="timeline">
+          <div class="weeks" id="weeks"></div>
+          <input type="range" id="scrub" min="0" max="0" value="0" step="1" aria-label="Playback position" />
+        </div>
+        <div class="legend">
+          <span><i class="sw allied"></i>Allied</span>
+          <span><i class="sw axis"></i>Axis</span>
+          <span><i class="sw depot"></i>Depot</span>
+          <span><i class="sw objective"></i>Objective</span>
+        </div>
+      </footer>
+    </div>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
