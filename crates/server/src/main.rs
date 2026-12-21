@@ -37,7 +37,7 @@ const PLAY_STAGE_MS: u64 = 100;
 const PLAY_TURN_MS: u64 = 400;
 /// The campaign as shipped: all 111 weeks, not the 20-week demo horizon.
 const FULL_CAMPAIGN_TURNS: u32 = 111;
-const DEFAULT_ENGRAM_URL: &str = "http://127.0.0.1:4319";
+const DEFAULT_MEMORY_URL: &str = "http://127.0.0.1:4319";
 
 // ---- WS protocol ----
 
@@ -133,7 +133,7 @@ struct PlayerDef {
     reasoning_effort: Option<String>,
     #[serde(default, skip_serializing_if = "std::collections::HashMap::is_empty")]
     headers: std::collections::HashMap<String, String>,
-    /// Engram player id whose prior games this player remembers. Omit for none.
+    /// Memory player id whose prior games this player remembers. Omit for none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     memory: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -399,7 +399,7 @@ fn write_players(players: &[PlayerDef]) -> Result<(), String> {
 }
 
 fn memory_url() -> String {
-    std::env::var("ENGRAM_URL").unwrap_or_else(|_| DEFAULT_ENGRAM_URL.to_string())
+    std::env::var("MEMORY_URL").unwrap_or_else(|_| DEFAULT_MEMORY_URL.to_string())
 }
 
 /// Build one seat's agent, wrapping it in the player's memory when configured.
@@ -407,7 +407,7 @@ fn build_seated_agent(
     player: &PlayerDef,
     side: Side,
     session: &str,
-    engram_url: &str,
+    memory_url: &str,
     recorders: &mut Vec<Arc<MemorySession>>,
 ) -> Result<(Arc<dyn Agent>, AgentConfig), String> {
     let config = player.agent_config()?;
@@ -415,7 +415,7 @@ fn build_seated_agent(
     if let Some(memory_player) = player.memory.as_deref() {
         let mode = player.memory_mode();
         if mode.enabled() {
-            let client = Arc::new(MemoryClient::new(engram_url, memory_player, mode));
+            let client = Arc::new(MemoryClient::new(memory_url, memory_player, mode));
             recorders.push(Arc::new(MemorySession::new(
                 client.clone(),
                 side,
@@ -890,13 +890,13 @@ async fn start_game(
         .map(|d| d.as_millis())
         .unwrap_or(0);
     let session = run_session_id(&state.scenario_name, seed, started_ms);
-    let engram_url = memory_url();
+    let memory_url = memory_url();
     let mut recorders: Vec<Arc<MemorySession>> = Vec::new();
     let (allied, allied_cfg) =
-        build_seated_agent(&allied_def, Side::Allied, &session, &engram_url, &mut recorders)
+        build_seated_agent(&allied_def, Side::Allied, &session, &memory_url, &mut recorders)
             .map_err(|error| game_error(StatusCode::BAD_REQUEST, error))?;
     let (axis, axis_cfg) =
-        build_seated_agent(&axis_def, Side::Axis, &session, &engram_url, &mut recorders)
+        build_seated_agent(&axis_def, Side::Axis, &session, &memory_url, &mut recorders)
             .map_err(|error| game_error(StatusCode::BAD_REQUEST, error))?;
     let allied_name = allied_cfg.name.clone();
     let axis_name = axis_cfg.name.clone();
@@ -995,7 +995,7 @@ async fn start_game(
             illegal_axis: stats.illegal_axis,
         });
         if used_memory {
-            post_league(Some(&engram_url), &record).await;
+            post_league(Some(&memory_url), &record).await;
         }
     });
 

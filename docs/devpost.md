@@ -5,11 +5,11 @@ sections short: judges read the video first and this second.
 
 ## Title
 
-**Engram — a second brain for agents, with a wargame as its proving ground**
+**A second brain for agents, with a wargame as its proving ground**
 
 ## Elevator pitch (280 chars)
 
-Engram gives an agent memory that outlives its context window: an immutable transcript log of
+Memory that outlives an agent's context window: an immutable transcript log of
 everything that happened, and a graph of what it learned — procedures with caveats, beliefs that
 close instead of overwriting, every claim traceable to the event behind it. Demoed by LLMs playing
 *The Campaign for North Africa*.

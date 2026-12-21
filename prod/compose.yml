@@ -1,22 +1,19 @@
 name: cna-prod
 
 services:
-  engram:
+  memory:
     image: node:24-bookworm-slim
     working_dir: /app
     command: ["node", "src/server.ts"]
     user: "1000:1000"
     environment:
-      ENGRAM_ROOT: /data/engram
-      ENGRAM_HOST: 0.0.0.0
-      ENGRAM_PORT: "4319"
-      ENGRAM_EMBED: local
+      MEMORY_ROOT: /data/memory
+      MEMORY_HOST: 0.0.0.0
+      MEMORY_PORT: "4319"
+      MEMORY_EMBED: local
     volumes:
-      - ${ENGRAM_REPO:-../../../engram}:/app:ro
-      # engram's checkout links node_modules at ../cfna/memory/node_modules;
-      # inside the container that path is /cfna/memory/node_modules.
-      - ${ENGRAM_NODE_MODULES:-../../../cfna/memory/node_modules}:/cfna/memory/node_modules:ro
-      - ./data/engram:/data/engram
+      - ${MEMORY_DIR:-../memory}:/app:ro
+      - ./data/memory:/data/memory
     restart: unless-stopped
     healthcheck:
       test:
@@ -38,13 +35,13 @@ services:
       CNA_ADDR: 0.0.0.0:8080
       CNA_GAMES_DIR: /data/games
       PLAYERS_CONFIG: /data/roster/players.json
-      ENGRAM_URL: http://engram:4319
+      MEMORY_URL: http://memory:4319
     volumes:
       - ./data/roster:/data/roster
       - ./data/games:/data/games
     ports:
       - "${CNA_PROD_BIND:-127.0.0.1}:${CNA_PROD_PORT:-8088}:8080"
     depends_on:
-      engram:
+      memory:
         condition: service_healthy
     restart: unless-stopped

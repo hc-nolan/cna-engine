@@ -7,14 +7,14 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-KEY_FILE="${ENGRAM_LLM_KEY_FILE:-$HOME/.config/engram/key}"
-BASE_URL="${ENGRAM_LLM_URL:-https://opencode.ai/zen/go/v1}"
-MODEL="${ENGRAM_LLM_MODEL:-deepseek-v4.1-flash}"
+KEY_FILE="${MEMORY_LLM_KEY_FILE:-$HOME/.config/memory/key}"
+BASE_URL="${MEMORY_LLM_URL:-https://opencode.ai/zen/go/v1}"
+MODEL="${MEMORY_LLM_MODEL:-deepseek-v4.1-flash}"
 ALLIED_NAME="${1:-deepseek-allied}"
 AXIS_NAME="${2:-deepseek-axis}"
 
 if [ ! -f "$KEY_FILE" ]; then
-  echo "no key at $KEY_FILE (ENGRAM_LLM_KEY_FILE)" >&2
+  echo "no key at $KEY_FILE (MEMORY_LLM_KEY_FILE)" >&2
   exit 1
 fi
 

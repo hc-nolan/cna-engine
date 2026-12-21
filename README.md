@@ -10,25 +10,21 @@ everything that happens.
 > *mechanics* only, in original code/text/art — no copied rulebook text, counters, or map art.
 > See [`RULES-COVERAGE.md`](RULES-COVERAGE.md) for exactly what is faithful, reconstructed, and pending.
 
-## This repository is the wargame, not the memory
+## The memory service
 
-The memory system this benchmark was extended with — **Engram** — lives in its own repository:
-[hc-nolan/engram](https://github.com/hc-nolan/engram). This repository is checked out there as the
-submodule `cna/`, because the interesting part of that project is the memory.
-
-What is here is the harness that makes memory measurable: a deterministic engine (`seed +
-decisions` reproduces a game event for event), records that keep every decision and every refusal,
-and a `MemoryAgent` that recalls once per turn plan and hands the model a briefing as "What you
-remember from your own past games". `--memory`, `--memory-arm off|transcript|graph|both` and
-`--player-prefix` drive it; the HTTP contract it speaks is
-[engram's docs/api.md](https://github.com/hc-nolan/engram/blob/main/docs/api.md).
+The benchmark's memory service lives in [`memory/`](memory/): an immutable transcript log over SQLite
+FTS5 plus a bitemporal belief graph over Relate, served over HTTP (contract:
+[`memory/docs/api.md`](memory/docs/api.md)). What is here is the harness that makes memory
+measurable: a deterministic engine (`seed + decisions` reproduces a game event for event), records
+that keep every decision and every refusal, and a `MemoryAgent` that recalls once per turn plan and
+hands the model a briefing as "What you remember from your own past games". `--memory`,
+`--memory-arm off|transcript|graph|both` and `--player-prefix` drive it.
 
 To play a game with memory on:
 
 ```bash
-git clone --recurse-submodules https://github.com/hc-nolan/engram   # this directory arrives as cna/
-cd engram && ENGRAM_EMBED=local node src/server.ts &                # the brain
-cd cna && cargo build --release -p cna-bench
+cd memory && MEMORY_EMBED=local node src/server.ts &                # the brain
+cargo build --release -p cna-bench
 ./target/release/cna-bench --games 1 --seed 3 --compass --turns 12 \
   --config agents.json --memory http://127.0.0.1:4319 --memory-arm both
 ```
@@ -131,30 +127,31 @@ Copy [`players.example.json`](players.example.json) to `players.json` (gitignore
 players, or build them from **＋ Construct a player** in the new-game dialog. The builder posts to
 `POST /api/players`, which validates the slug and writes the roster atomically (mode 600);
 `DELETE /api/players/:id` removes one. Each entry adds a display `name` and optional memory over
-`AgentConfig`; its `memory` is an engram player name (`memory_mode`: `off`, `transcript`, `graph`,
+`AgentConfig`; its `memory` is a memory player name (`memory_mode`: `off`, `transcript`, `graph`,
 `both`). The server wraps that player in `MemoryAgent` / `MemorySession`, starting a session at
-kick-off, recalling prior games while it plans, and posting the finished game back to engram. Set
-`ENGRAM_URL` if engram is not at `http://127.0.0.1:4319`. `api_key_file` takes a path (`~/`
+kick-off, recalling prior games while it plans, and posting the finished game back to the memory
+service. Set `MEMORY_URL` if memory is not at `http://127.0.0.1:4319`. `api_key_file` takes a path (`~/`
 expands) and reads the key without putting it in the roster; keys are never returned by
 `GET /api/players`. That endpoint reports each player's memory reachability and prior game count.
 
 ## Isolated prod stack
 
 The local dev server and `prod/` share code but not data. `prod/compose.yml` runs `cna-server`
-and `engram` on this machine with isolated persistent volumes under `prod/data/` (gitignored):
-`roster/players.json` (the roster you construct in the UI), `engram/` (per-player memories) and
-`games/`. Engram only sees `engram/`; the server only sees `roster/` and `games/`. It starts with an
-**empty roster** because `PLAYERS_CONFIG` points at `/data/roster/players.json`, so no local test
-players appear in the prod menu. Create two players in the builder to play.
+and the memory service on this machine with isolated persistent volumes under `prod/data/`
+(gitignored): `roster/players.json` (the roster you construct in the UI), `memory/` (per-player
+memories) and `games/`. Only the memory service mounts `memory/`; the server only sees `roster/` and
+`games/`. It starts with an **empty roster** because `PLAYERS_CONFIG` points at
+`/data/roster/players.json`, so no local test players appear in the prod menu. Create two players
+in the builder to play.
 
 ```bash
-cp prod/.env.example prod/.env   # adjust ENGRAM_REPO / ENGRAM_NODE_MODULES for this checkout
+cp prod/.env.example prod/.env
 cd prod && docker compose up -d --build
 # open http://127.0.0.1:8088  (set CNA_PROD_BIND=0.0.0.0 for LAN access)
 ```
 
-The engram service mounts the sibling checkout and its node_modules read-only; `engram` is private
-to the compose network. The spectator server binds to `127.0.0.1` by default because the builder API
+The memory service mounts this repo's `memory/` directory read-only; `memory` is private to the
+compose network. The spectator server binds to `127.0.0.1` by default because the builder API
 is unauthenticated; `CNA_PROD_BIND` and `CNA_PROD_PORT` move it. The local dev server still uses
 the repo's `players.json`, `players/` and `games/`.
 
@@ -250,7 +247,7 @@ record (`campaign-111.json`, 5,272 events) is the honest picture of a model play
 orders, 671 of them moves, 666 end-turns, 9 attacks, 5 recon flights, 52 refusals (3%)**. Three
 attacks in a war that lasts two years, all in week 1. The Axis won because it starts ahead.
 
-`engram/scripts/chronicle.ts` turns a record into prose phase by phase — with each phase's numbers
+`memory/scripts/chronicle.ts` turns a record into prose phase by phase — with each phase's numbers
 above the paragraph that narrates them, so a claim can be checked — and the result reads like what
 happened: a hundred weeks of careful shipping, and a front that never broke. The engine can tell a
 story; it just is not the story the rulebook is about.
