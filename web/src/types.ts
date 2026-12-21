@@ -125,10 +125,20 @@ export interface PlayerMemoryInfo {
   games: number | null;
 }
 
+export interface ProviderProfileInfo {
+  id: string;
+  name?: string | null;
+  provider: string;
+  base_url?: string | null;
+  has_api_key: boolean;
+}
+
 export interface PlayerInfo {
   id: string;
   name: string;
-  provider: string;
+  provider: string | null;
+  provider_id?: string | null;
+  provider_name?: string | null;
   model: string;
   thinking: {
     reasoning_effort?: string | null;
