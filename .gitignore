@@ -18,12 +18,13 @@ web/.vite
 !.env.example
 agents.json
 players.json
+providers.json
 /.playwright-mcp/
 /games/
 
 # The prod compose stack's persistent state (roster, memory, games)
-/prod/data/engram/*
-!/prod/data/engram/.gitkeep
+/prod/data/memory/*
+!/prod/data/memory/.gitkeep
 /prod/data/games/*
 !/prod/data/games/.gitkeep
 /prod/data/roster/*

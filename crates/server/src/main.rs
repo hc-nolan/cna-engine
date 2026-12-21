@@ -8,7 +8,7 @@ use axum::{
     },
     http::StatusCode,
     response::{Html, IntoResponse, Response},
-    routing::{delete, get, post},
+    routing::{delete, get, post, put},
     Json, Router,
 };
 use cna_engine::{
@@ -115,7 +115,10 @@ struct PlayerDef {
     id: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     name: Option<String>,
-    provider: Provider,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    provider: Option<Provider>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    provider_id: Option<String>,
     model: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     base_url: Option<String>,
@@ -140,6 +143,40 @@ struct PlayerDef {
     memory_mode: Option<String>,
 }
 
+/// A saved provider profile (endpoint + credentials) that players can reference.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct ProviderProfile {
+    id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    name: Option<String>,
+    provider: Provider,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    base_url: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    api_key: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    api_key_file: Option<String>,
+    #[serde(default, skip_serializing_if = "std::collections::HashMap::is_empty")]
+    headers: std::collections::HashMap<String, String>,
+}
+
+impl ProviderProfile {
+    fn resolved_api_key(&self) -> Result<Option<String>, String> {
+        if let Some(key) = trimmed(self.api_key.clone()) {
+            return Ok(Some(key));
+        }
+        if let Some(file) = &self.api_key_file {
+            let path = expand_home(file);
+            let key = std::fs::read_to_string(&path)
+                .map_err(|e| format!("provider {}: cannot read {}: {e}", self.id, path.display()))?
+                .trim()
+                .to_string();
+            return Ok((!key.is_empty()).then_some(key));
+        }
+        Ok(None)
+    }
+}
+
 impl PlayerDef {
     fn display_name(&self) -> String {
         self.name.clone().unwrap_or_else(|| self.id.clone())
@@ -152,30 +189,63 @@ impl PlayerDef {
             .unwrap_or(RecallMode::Both)
     }
 
-    fn agent_config(&self) -> Result<AgentConfig, String> {
-        let mut api_key = self.api_key.clone();
-        if api_key.is_none() {
-            if let Some(file) = &self.api_key_file {
-                let path = expand_home(file);
-                api_key = Some(
-                    std::fs::read_to_string(&path)
-                        .map_err(|e| format!("player {}: cannot read {}: {e}", self.id, path.display()))?
-                        .trim()
-                        .to_string(),
-                );
-            }
+    fn inline_api_key(&self) -> Result<Option<String>, String> {
+        if let Some(key) = trimmed(self.api_key.clone()) {
+            return Ok(Some(key));
         }
+        if let Some(file) = &self.api_key_file {
+            let path = expand_home(file);
+            let key = std::fs::read_to_string(&path)
+                .map_err(|e| format!("player {}: cannot read {}: {e}", self.id, path.display()))?
+                .trim()
+                .to_string();
+            return Ok((!key.is_empty()).then_some(key));
+        }
+        Ok(None)
+    }
+
+    fn agent_config(&self) -> Result<AgentConfig, String> {
+        let mut headers;
+        let (provider, base_url, api_key) = if let Some(provider_id) =
+            trimmed(self.provider_id.clone())
+        {
+            let providers = load_providers()?;
+            let profile = providers
+                .into_iter()
+                .find(|profile| profile.id == provider_id)
+                .ok_or_else(|| {
+                    format!("player {}: unknown provider profile {provider_id}", self.id)
+                })?;
+            headers = profile.headers.clone();
+            let api_key = if self.api_key.is_some() || self.api_key_file.is_some() {
+                self.inline_api_key()?
+            } else {
+                profile.resolved_api_key()?
+            };
+            (
+                profile.provider,
+                self.base_url.clone().or(profile.base_url),
+                api_key,
+            )
+        } else {
+            headers = std::collections::HashMap::new();
+            let provider = self
+                .provider
+                .ok_or_else(|| format!("player {}: provider is required", self.id))?;
+            (provider, self.base_url.clone(), self.inline_api_key()?)
+        };
+        headers.extend(self.headers.clone());
         Ok(AgentConfig {
-            provider: self.provider,
+            provider,
             name: self.display_name(),
             model: self.model.clone(),
-            base_url: self.base_url.clone(),
+            base_url,
             api_key,
             temperature: self.temperature,
             max_tokens: self.max_tokens,
             json_mode: self.json_mode,
             reasoning_effort: self.reasoning_effort.clone(),
-            headers: self.headers.clone(),
+            headers,
         })
     }
 
@@ -183,7 +253,8 @@ impl PlayerDef {
         PlayerDef {
             id: config.name.clone(),
             name: Some(config.name),
-            provider: config.provider,
+            provider: Some(config.provider),
+            provider_id: None,
             model: config.model,
             base_url: config.base_url,
             api_key: config.api_key,
@@ -225,6 +296,109 @@ fn players_config_path() -> (PathBuf, bool) {
         Ok(path) if !path.trim().is_empty() => (PathBuf::from(path), true),
         _ => (PathBuf::from("players.json"), false),
     }
+}
+
+fn providers_config_path() -> PathBuf {
+    if let Ok(path) = std::env::var("PROVIDERS_CONFIG") {
+        if !path.trim().is_empty() {
+            return PathBuf::from(path);
+        }
+    }
+    let (players_path, _) = players_config_path();
+    match players_path.parent() {
+        Some(parent) if !parent.as_os_str().is_empty() => parent.join("providers.json"),
+        _ => PathBuf::from("providers.json"),
+    }
+}
+
+fn load_providers() -> Result<Vec<ProviderProfile>, String> {
+    let path = providers_config_path();
+    match std::fs::read_to_string(&path) {
+        Ok(text) => serde_json::from_str::<Vec<ProviderProfile>>(&text)
+            .map_err(|e| format!("providers {} is not valid JSON: {e}", path.display())),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
+        Err(error) => Err(format!("cannot read providers {}: {error}", path.display())),
+    }
+}
+
+fn write_providers(providers: &[ProviderProfile]) -> Result<(), String> {
+    let path = providers_config_path();
+    if let Some(parent) = path.parent() {
+        if !parent.as_os_str().is_empty() {
+            std::fs::create_dir_all(parent)
+                .map_err(|e| format!("cannot create provider directory {}: {e}", parent.display()))?;
+        }
+    }
+    let file_name = path
+        .file_name()
+        .map(|name| name.to_string_lossy().to_string())
+        .unwrap_or_else(|| "providers.json".into());
+    let tmp = path.with_file_name(format!(".{file_name}.{}.tmp", std::process::id()));
+    let mut text = serde_json::to_string_pretty(providers).map_err(|e| e.to_string())?;
+    text.push('\n');
+    let mut options = std::fs::OpenOptions::new();
+    options.create(true).truncate(true).write(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    let write_result = (|| -> Result<(), String> {
+        let mut file = options
+            .open(&tmp)
+            .map_err(|e| format!("cannot write providers {}: {e}", tmp.display()))?;
+        file.write_all(text.as_bytes())
+            .map_err(|e| format!("cannot write providers {}: {e}", tmp.display()))?;
+        file.sync_all().ok();
+        Ok(())
+    })();
+    if let Err(error) = write_result {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(error);
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o600));
+    }
+    std::fs::rename(&tmp, &path)
+        .map_err(|e| format!("cannot replace providers {}: {e}", path.display()))
+}
+
+fn normalize_provider(profile: &mut ProviderProfile, reject_disk_fields: bool) -> Result<(), String> {
+    profile.id = profile.id.trim().to_string();
+    if !safe_name(&profile.id) {
+        return Err("provider id must be 1-80 letters, digits, '-', '_' or '.', with no '..'".into());
+    }
+    profile.name = trimmed(profile.name.take());
+    profile.base_url = trimmed(profile.base_url.take());
+    if let Some(url) = &profile.base_url {
+        if !http_base_url(url) {
+            return Err("base_url must be an http(s) URL without credentials".into());
+        }
+    }
+    profile.api_key = trimmed(profile.api_key.take());
+    profile.api_key_file = trimmed(profile.api_key_file.take());
+    if reject_disk_fields && profile.api_key_file.is_some() {
+        return Err("api_key_file is only accepted by editing the providers file on disk".into());
+    }
+    profile
+        .headers
+        .retain(|key, value| !key.trim().is_empty() && !value.trim().is_empty());
+    if reject_disk_fields && !profile.headers.is_empty() {
+        return Err("custom headers are only accepted by editing the providers file on disk".into());
+    }
+    Ok(())
+}
+
+fn provider_json(profile: &ProviderProfile) -> Value {
+    json!({
+        "id": profile.id,
+        "name": profile.name,
+        "provider": profile.provider,
+        "base_url": profile.base_url,
+        "has_api_key": profile.api_key.is_some() || profile.api_key_file.is_some(),
+    })
 }
 
 fn games_dir() -> PathBuf {
@@ -307,9 +481,20 @@ fn normalize_player(player: &mut PlayerDef) -> Result<(), String> {
         return Err("player id must be 1-80 letters, digits, '-', '_' or '.', with no '..'".into());
     }
     player.name = trimmed(player.name.take());
+    player.provider_id = trimmed(player.provider_id.take());
+    if let Some(provider_id) = &player.provider_id {
+        if !safe_name(provider_id) {
+            return Err(
+                "provider_id must be 1-80 letters, digits, '-', '_' or '.', with no '..'".into(),
+            );
+        }
+    }
+    if player.provider.is_none() && player.provider_id.is_none() {
+        return Err("provider or provider_id is required".into());
+    }
     player.model = player.model.trim().to_string();
     if player.model.is_empty() {
-        if player.provider == Provider::Mock {
+        if player.provider == Some(Provider::Mock) {
             player.model = "mock".into();
         } else {
             return Err("model is required".into());
@@ -648,6 +833,7 @@ struct AppState {
     games: Arc<Mutex<HashMap<u64, Arc<GameEntry>>>>,
     next_id: Arc<AtomicU64>,
     roster_lock: Arc<Mutex<()>>,
+    provider_lock: Arc<Mutex<()>>,
 }
 
 fn depots_of(map: &Map) -> Vec<DepotView> {
@@ -805,7 +991,21 @@ async fn list_players() -> Json<Value> {
         .map(|response| response.status().is_success())
         .unwrap_or(false);
     let mut out = Vec::new();
+    let provider_profiles = load_providers().unwrap_or_default();
     for player in players {
+        let profile = player
+            .provider_id
+            .as_ref()
+            .and_then(|id| provider_profiles.iter().find(|profile| &profile.id == id));
+        let provider = profile.map(|profile| profile.provider).or(player.provider);
+        let provider_name = profile
+            .and_then(|profile| profile.name.clone())
+            .or_else(|| profile.map(|profile| profile.id.clone()));
+        let has_api_key = player.api_key.is_some()
+            || player.api_key_file.is_some()
+            || profile
+                .map(|profile| profile.api_key.is_some() || profile.api_key_file.is_some())
+                .unwrap_or(false);
         let memory = match &player.memory {
             Some(memory_player) => {
                 let mode = player.memory_mode();
@@ -836,7 +1036,9 @@ async fn list_players() -> Json<Value> {
         out.push(json!({
             "id": player.id,
             "name": player.display_name(),
-            "provider": player.provider,
+            "provider": provider,
+            "provider_id": player.provider_id,
+            "provider_name": provider_name,
             "model": player.model,
             "thinking": {
                 "reasoning_effort": player.reasoning_effort,
@@ -845,7 +1047,7 @@ async fn list_players() -> Json<Value> {
                 "json_mode": player.json_mode,
             },
             "memory": memory,
-            "has_api_key": player.api_key.is_some() || player.api_key_file.is_some(),
+            "has_api_key": has_api_key,
         }));
     }
     Json(json!({
@@ -1012,6 +1214,16 @@ async fn create_player(
     Json(mut player): Json<PlayerDef>,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
     normalize_player(&mut player).map_err(|e| game_error(StatusCode::BAD_REQUEST, e))?;
+    if let Some(provider_id) = &player.provider_id {
+        let providers = load_providers()
+            .map_err(|e| game_error(StatusCode::INTERNAL_SERVER_ERROR, e))?;
+        if !providers.iter().any(|profile| &profile.id == provider_id) {
+            return Err(game_error(
+                StatusCode::BAD_REQUEST,
+                format!("unknown provider profile: {provider_id}"),
+            ));
+        }
+    }
     let _guard = app.roster_lock.lock();
     let mut players = load_players_for_write()
         .map_err(|e| game_error(StatusCode::INTERNAL_SERVER_ERROR, e))?;
@@ -1046,6 +1258,339 @@ async fn delete_player(
     write_players(&players)
         .map_err(|e| game_error(StatusCode::INTERNAL_SERVER_ERROR, e))?;
     Ok(Json(json!({ "ok": true, "id": id })))
+}
+
+async fn list_providers() -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let providers = load_providers()
+        .map_err(|e| game_error(StatusCode::INTERNAL_SERVER_ERROR, e))?;
+    let out: Vec<Value> = providers.iter().map(provider_json).collect();
+    Ok(Json(json!({ "providers": out })))
+}
+
+async fn create_provider(
+    State(app): State<AppState>,
+    Json(mut profile): Json<ProviderProfile>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    normalize_provider(&mut profile, true)
+        .map_err(|e| game_error(StatusCode::BAD_REQUEST, e))?;
+    let _guard = app.provider_lock.lock();
+    let mut providers = load_providers()
+        .map_err(|e| game_error(StatusCode::INTERNAL_SERVER_ERROR, e))?;
+    if providers.iter().any(|existing| existing.id == profile.id) {
+        return Err(game_error(
+            StatusCode::CONFLICT,
+            format!("provider {} already exists", profile.id),
+        ));
+    }
+    providers.push(profile.clone());
+    write_providers(&providers)
+        .map_err(|e| game_error(StatusCode::INTERNAL_SERVER_ERROR, e))?;
+    Ok(Json(json!({ "provider": provider_json(&profile) })))
+}
+
+async fn update_provider(
+    Path(id): Path<String>,
+    State(app): State<AppState>,
+    Json(patch): Json<ProviderProfile>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    if !patch.id.trim().is_empty() && patch.id.trim() != id {
+        return Err(game_error(
+            StatusCode::BAD_REQUEST,
+            "provider id cannot be changed",
+        ));
+    }
+    if patch.api_key_file.is_some() {
+        return Err(game_error(
+            StatusCode::BAD_REQUEST,
+            "api_key_file is only accepted by editing the providers file on disk",
+        ));
+    }
+    if !patch.headers.is_empty() {
+        return Err(game_error(
+            StatusCode::BAD_REQUEST,
+            "custom headers are only accepted by editing the providers file on disk",
+        ));
+    }
+    let _guard = app.provider_lock.lock();
+    let mut providers = load_providers()
+        .map_err(|e| game_error(StatusCode::INTERNAL_SERVER_ERROR, e))?;
+    let idx = providers
+        .iter()
+        .position(|existing| existing.id == id)
+        .ok_or_else(|| game_error(StatusCode::NOT_FOUND, format!("provider {id} not found")))?;
+    let existing = providers[idx].clone();
+    let new_key = trimmed(patch.api_key);
+    let replaced_key = new_key.is_some();
+    let mut updated = ProviderProfile {
+        id: id.clone(),
+        name: trimmed(patch.name),
+        provider: patch.provider,
+        base_url: trimmed(patch.base_url),
+        api_key: if replaced_key { new_key } else { existing.api_key },
+        api_key_file: if replaced_key { None } else { existing.api_key_file },
+        headers: existing.headers,
+    };
+    normalize_provider(&mut updated, false)
+        .map_err(|e| game_error(StatusCode::BAD_REQUEST, e))?;
+    providers[idx] = updated.clone();
+    write_providers(&providers)
+        .map_err(|e| game_error(StatusCode::INTERNAL_SERVER_ERROR, e))?;
+    Ok(Json(json!({ "provider": provider_json(&updated) })))
+}
+
+async fn delete_provider(
+    Path(id): Path<String>,
+    State(app): State<AppState>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let _guard = app.provider_lock.lock();
+    let players = load_players_for_write()
+        .map_err(|e| game_error(StatusCode::INTERNAL_SERVER_ERROR, e))?;
+    let users: Vec<String> = players
+        .iter()
+        .filter(|player| player.provider_id.as_deref() == Some(id.as_str()))
+        .map(|player| player.id.clone())
+        .collect();
+    if !users.is_empty() {
+        return Err(game_error(
+            StatusCode::CONFLICT,
+            format!("provider {id} is used by players: {}", users.join(", ")),
+        ));
+    }
+    let mut providers = load_providers()
+        .map_err(|e| game_error(StatusCode::INTERNAL_SERVER_ERROR, e))?;
+    let before = providers.len();
+    providers.retain(|provider| provider.id != id);
+    if providers.len() == before {
+        return Err(game_error(
+            StatusCode::NOT_FOUND,
+            format!("provider {id} not found"),
+        ));
+    }
+    write_providers(&providers)
+        .map_err(|e| game_error(StatusCode::INTERNAL_SERVER_ERROR, e))?;
+    Ok(Json(json!({ "ok": true, "id": id })))
+}
+
+#[derive(Debug, Deserialize)]
+struct ModelsRequest {
+    #[serde(default)]
+    provider_id: Option<String>,
+    #[serde(default)]
+    provider: Option<Provider>,
+    #[serde(default)]
+    base_url: Option<String>,
+    #[serde(default)]
+    api_key: Option<String>,
+}
+
+fn env_api_key(name: &str) -> Option<String> {
+    std::env::var(name)
+        .ok()
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+}
+
+fn snippet(text: &str) -> String {
+    let cut: String = text.chars().take(300).collect();
+    if text.chars().count() > 300 {
+        format!("{cut}…")
+    } else {
+        cut
+    }
+}
+
+fn model_ids(value: &Value) -> Vec<String> {
+    let list = value
+        .get("data")
+        .and_then(Value::as_array)
+        .or_else(|| value.get("models").and_then(Value::as_array))
+        .or_else(|| value.as_array());
+    let mut ids = Vec::new();
+    if let Some(list) = list {
+        for item in list {
+            let id = item
+                .as_str()
+                .map(str::to_string)
+                .or_else(|| item.get("id").and_then(Value::as_str).map(str::to_string))
+                .or_else(|| item.get("name").and_then(Value::as_str).map(str::to_string));
+            if let Some(id) = id {
+                let id = id.trim();
+                if !id.is_empty() {
+                    ids.push(id.to_string());
+                }
+            }
+        }
+    }
+    ids.sort();
+    ids.dedup();
+    ids
+}
+
+async fn fetch_openai_models(
+    profile: &ProviderProfile,
+    api_key: Option<&str>,
+) -> Result<Vec<String>, String> {
+    let base_url = profile
+        .base_url
+        .as_deref()
+        .unwrap_or("https://api.openai.com/v1")
+        .trim_end_matches('/');
+    let url = format!("{base_url}/models");
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(20))
+        .build()
+        .map_err(|e| e.to_string())?;
+    let mut request = client.get(&url);
+    if let Some(key) = api_key.filter(|key| !key.trim().is_empty()) {
+        request = request.bearer_auth(key);
+    }
+    for (name, value) in &profile.headers {
+        request = request.header(name.as_str(), value.as_str());
+    }
+    let response = request
+        .send()
+        .await
+        .map_err(|e| format!("could not reach {url}: {e}"))?;
+    let status = response.status();
+    let text = response
+        .text()
+        .await
+        .map_err(|e| format!("could not read {url}: {e}"))?;
+    if !status.is_success() {
+        return Err(format!("provider returned {status}: {}", snippet(&text)));
+    }
+    let value: Value = serde_json::from_str(&text)
+        .map_err(|e| format!("provider returned invalid JSON: {e}"))?;
+    let models = model_ids(&value);
+    if models.is_empty() {
+        return Err("provider returned no models".into());
+    }
+    Ok(models)
+}
+
+async fn fetch_anthropic_models(
+    profile: &ProviderProfile,
+    api_key: Option<&str>,
+) -> Result<Vec<String>, String> {
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(20))
+        .build()
+        .map_err(|e| e.to_string())?;
+    let mut models = Vec::new();
+    let mut after: Option<String> = None;
+    for _ in 0..20 {
+        let mut request = client
+            .get("https://api.anthropic.com/v1/models")
+            .query(&[("limit", "1000")]);
+        if let Some(after) = &after {
+            request = request.query(&[("after_id", after)]);
+        }
+        if let Some(key) = api_key.filter(|key| !key.trim().is_empty()) {
+            request = request.header("x-api-key", key);
+        }
+        request = request.header("anthropic-version", "2023-06-01");
+        for (name, value) in &profile.headers {
+            request = request.header(name.as_str(), value.as_str());
+        }
+        let response = request
+            .send()
+            .await
+            .map_err(|e| format!("could not reach anthropic models endpoint: {e}"))?;
+        let status = response.status();
+        let text = response
+            .text()
+            .await
+            .map_err(|e| format!("could not read anthropic models endpoint: {e}"))?;
+        if !status.is_success() {
+            return Err(format!("provider returned {status}: {}", snippet(&text)));
+        }
+        let value: Value = serde_json::from_str(&text)
+            .map_err(|e| format!("provider returned invalid JSON: {e}"))?;
+        models.extend(model_ids(&value));
+        if value["has_more"].as_bool().unwrap_or(false) {
+            match value["last_id"].as_str() {
+                Some(last) if !last.is_empty() => after = Some(last.to_string()),
+                _ => break,
+            }
+        } else {
+            break;
+        }
+    }
+    models.sort();
+    models.dedup();
+    if models.is_empty() {
+        return Err("provider returned no models".into());
+    }
+    Ok(models)
+}
+
+async fn provider_models(
+    Json(request): Json<ModelsRequest>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let mut profile = if let Some(id) = trimmed(request.provider_id) {
+        let providers = load_providers()
+            .map_err(|e| game_error(StatusCode::INTERNAL_SERVER_ERROR, e))?;
+        providers
+            .into_iter()
+            .find(|provider| provider.id == id)
+            .ok_or_else(|| {
+                game_error(
+                    StatusCode::NOT_FOUND,
+                    format!("unknown provider profile: {id}"),
+                )
+            })?
+    } else {
+        let provider = request
+            .provider
+            .ok_or_else(|| game_error(StatusCode::BAD_REQUEST, "provider is required"))?;
+        ProviderProfile {
+            id: "catalog".into(),
+            name: None,
+            provider,
+            base_url: None,
+            api_key: None,
+            api_key_file: None,
+            headers: Default::default(),
+        }
+    };
+    if let Some(provider) = request.provider {
+        profile.provider = provider;
+    }
+    if let Some(url) = trimmed(request.base_url) {
+        if !http_base_url(&url) {
+            return Err(game_error(
+                StatusCode::BAD_REQUEST,
+                "base_url must be an http(s) URL without credentials",
+            ));
+        }
+        profile.base_url = Some(url);
+    }
+    if let Some(key) = trimmed(request.api_key) {
+        profile.api_key = Some(key);
+        profile.api_key_file = None;
+    }
+    let models = match profile.provider {
+        Provider::Mock => vec!["mock".to_string()],
+        Provider::Anthropic => {
+            let key = profile
+                .resolved_api_key()
+                .map_err(|e| game_error(StatusCode::BAD_REQUEST, e))?
+                .or_else(|| env_api_key("ANTHROPIC_API_KEY"));
+            fetch_anthropic_models(&profile, key.as_deref())
+                .await
+                .map_err(|e| game_error(StatusCode::BAD_GATEWAY, e))?
+        }
+        Provider::OpenAi | Provider::OpenAiCompatible => {
+            let key = profile
+                .resolved_api_key()
+                .map_err(|e| game_error(StatusCode::BAD_REQUEST, e))?
+                .or_else(|| env_api_key("OPENAI_API_KEY"));
+            fetch_openai_models(&profile, key.as_deref())
+                .await
+                .map_err(|e| game_error(StatusCode::BAD_GATEWAY, e))?
+        }
+    };
+    Ok(Json(json!({ "models": models })))
 }
 
 async fn list_games(State(app): State<AppState>) -> Json<Value> {
@@ -1378,6 +1923,7 @@ async fn main() {
         games: Arc::new(Mutex::new(HashMap::new())),
         next_id: Arc::new(AtomicU64::new(next_game_id_in(&games_dir()))),
         roster_lock: Arc::new(Mutex::new(())),
+        provider_lock: Arc::new(Mutex::new(())),
     };
 
     let app = Router::new()
@@ -1385,6 +1931,12 @@ async fn main() {
         .route("/api/health", get(health))
         .route("/api/players", get(list_players).post(create_player))
         .route("/api/players/:id", delete(delete_player))
+        .route("/api/providers", get(list_providers).post(create_provider))
+        .route(
+            "/api/providers/:id",
+            put(update_provider).delete(delete_provider),
+        )
+        .route("/api/provider/models", post(provider_models))
         .route("/api/games", get(list_games).post(start_game))
         .route("/api/games/:id/play", post(play_game))
         .route("/api/games/:id/pause", post(pause_game))

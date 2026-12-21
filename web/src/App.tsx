@@ -19,6 +19,7 @@ import Scoreboard from './components/Scoreboard';
 import Commentary from './components/Commentary';
 import FormStrips from './components/FormStrips';
 import TurningPoints from './components/TurningPoints';
+import SetupWizard from './SetupWizard';
 import { buildStory } from './story';
 import type { RecordFile, Scene, Story } from './story';
 import { createCommentator } from './commentary';
@@ -53,7 +54,10 @@ function memorySummary(player: PlayerInfo): string {
 
 function playerLine(player: PlayerInfo): string {
   const effort = player.thinking.reasoning_effort ?? 'default';
-  return `${player.provider} · ${player.model} · reasoning ${effort} · ${memorySummary(player)}`;
+  const provider = player.provider_name
+    ? `${player.provider_name} · ${player.provider ?? 'provider'}`
+    : (player.provider ?? 'unknown');
+  return `${provider} · ${player.model} · reasoning ${effort} · ${memorySummary(player)}`;
 }
 
 const emptyDraft = {
@@ -139,6 +143,9 @@ export default function App() {
   const [replays, setReplays] = useState<ReplayInfo[]>([]);
   const [players, setPlayers] = useState<PlayerInfo[]>([]);
   const [memoryService, setMemoryService] = useState<MemoryService | null>(null);
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const [rosterLoaded, setRosterLoaded] = useState(false);
+  const wizardInitRef = useRef(false);
   const [showPicker, setShowPicker] = useState(false);
   const [pickedAllied, setPickedAllied] = useState('');
   const [pickedAxis, setPickedAxis] = useState('');
@@ -182,6 +189,7 @@ export default function App() {
       setReplays(r);
       setPlayers(p.players ?? []);
       setMemoryService(p.memory_service ?? null);
+      setRosterLoaded(true);
     } catch {
       /* server not up yet */
     }
@@ -190,6 +198,12 @@ export default function App() {
   useEffect(() => {
     refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    if (!rosterLoaded || wizardInitRef.current) return;
+    wizardInitRef.current = true;
+    if (players.length === 0) setWizardOpen(true);
+  }, [rosterLoaded, players.length]);
 
   useEffect(() => {
     if (players.length === 0) {
@@ -676,6 +690,19 @@ export default function App() {
             : `paused · week ${control.turn} stage ${control.stage}`
       : null;
 
+  if (wizardOpen) {
+    return (
+      <SetupWizard
+        existingPlayerIds={players.map((player) => player.id)}
+        onDone={async () => {
+          await refresh();
+          setWizardOpen(false);
+        }}
+        onCancel={() => setWizardOpen(false)}
+      />
+    );
+  }
+
   return (
     <div className={theater ? 'app theater' : 'app'}>
       {showPicker && (
@@ -945,6 +972,9 @@ export default function App() {
         <span className="spacer" />
         <button className="btn" style={{ width: 'auto' }} onClick={toggleTheater} title="Fullscreen spectate">
           {theater ? '⤢ Exit fullscreen' : '⛶ Fullscreen'}
+        </button>
+        <button className="btn" style={{ width: 'auto' }} onClick={() => setWizardOpen(true)}>
+          Setup
         </button>
         <button className="btn primary" style={{ width: 'auto' }} onClick={openPicker}>
           ▶ Start new game

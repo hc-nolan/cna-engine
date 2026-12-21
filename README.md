@@ -117,6 +117,16 @@ export ANTHROPIC_API_KEY=...   # used by Anthropic agents
 cargo run -p cna-bench -- --config agents.json --games 4 --seed 7
 ```
 
+The server keeps saved provider profiles in `providers.json` next to the roster
+(or `$PROVIDERS_CONFIG`); `GET /api/providers`, `POST /api/providers`,
+`PUT /api/providers/:id` and `DELETE /api/providers/:id` manage them, and
+`POST /api/provider/models` lists a provider's catalog from its `/models`
+endpoint. A player can reference a saved profile with `provider_id` instead of
+repeating `provider`, `base_url` and `api_key`. The first-run setup wizard in
+the UI uses these endpoints to save a provider profile, pick model IDs from the
+catalog (or type one in when the catalog is unreachable), and add any number of
+players to the roster.
+
 `OpenAiCompatible` agents read `base_url` from config (default `https://api.openai.com/v1`) and
 `api_key` from config or `OPENAI_API_KEY` — point it at an Ollama/vLLM endpoint to benchmark
 local models. See [`agents.example.json`](agents.example.json).
