@@ -427,6 +427,32 @@ impl Map {
         hex
     }
 
+    /// Drop every objective, leaving the depots some of them stood on.
+    pub fn clear_objectives(&mut self) {
+        for hex in std::mem::take(&mut self.objectives) {
+            if let Some(cell) = self.get_mut(hex) {
+                cell.site = match cell.site.take() {
+                    Some(Site::DepotObjective { side, name, capacity }) => {
+                        Some(Site::Depot { side, name, capacity })
+                    }
+                    Some(Site::Objective { .. }) => None,
+                    other => other,
+                };
+            }
+        }
+    }
+
+    /// Hand a depot to `side`, keeping its name and capacity. Returns the name.
+    pub fn set_depot_side(&mut self, hex: Hex, side: Side) -> Option<String> {
+        match self.get_mut(hex)?.site.as_mut()? {
+            Site::Depot { side: owner, name, .. } | Site::DepotObjective { side: owner, name, .. } => {
+                *owner = side;
+                Some(name.clone())
+            }
+            Site::Objective { .. } => None,
+        }
+    }
+
     pub fn depots_of(&self, side: Side) -> Vec<Hex> {
         self.depots
             .iter()

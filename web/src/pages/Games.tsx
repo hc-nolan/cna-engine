@@ -10,6 +10,8 @@ import { MapStill, Notice, SiteHeader } from '../Shell';
 
 export function scoreText(row: ReplayRow): string {
   if (row.reason === 'Elimination') return 'Elimination';
+  if (row.reason === 'Automatic') return 'Automatic';
+  if (row.reason === 'Conditions') return 'Conditions';
   const score = `${row.axis_score} to ${row.allied_score}`;
   return row.winner ? score : `${score}, draw`;
 }

@@ -14,7 +14,7 @@ use axum::{
     Json, Router,
 };
 use cna_engine::{
-    compass_scenario, default_scenario, fog::DepotView, Event, GameState, Hex, Map, Side, Unit,
+    campaign_scenario, default_scenario, fog::DepotView, Event, GameState, Hex, Map, Side, Unit,
 };
 use cna_models::{
     build_agent, build_watched_agent, run_session_id, run_streaming_with_control, Agent, AgentConfig,
@@ -1289,7 +1289,7 @@ fn launch_game(
 ) -> Result<LaunchedGame, String> {
     let id = app.next_id.fetch_add(1, Ordering::SeqCst);
     let seed = seed.unwrap_or_else(|| id.wrapping_add(1000));
-    let mut scenario = compass_scenario();
+    let mut scenario = campaign_scenario();
     scenario.turn_horizon = turns.unwrap_or(FULL_CAMPAIGN_TURNS);
     let state = GameState::new(scenario, seed);
     let started_ms = std::time::SystemTime::now()
@@ -2406,7 +2406,7 @@ struct BoardQuery {
 /// a new game would start. Pages that draw the map without a live stream use it.
 async fn board(Query(query): Query<BoardQuery>) -> Response {
     let Some(file) = query.file else {
-        let mut scenario = compass_scenario();
+        let mut scenario = campaign_scenario();
         scenario.turn_horizon = FULL_CAMPAIGN_TURNS;
         let state = GameState::new(scenario, 0);
         return Json(json!(snapshot(&state, "", ""))).into_response();

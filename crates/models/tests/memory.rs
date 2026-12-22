@@ -226,6 +226,7 @@ fn render_event_captures_turns_refusals_and_the_outcome_only() {
             reason: VictoryReason::ObjectiveControl,
             allied_score: 2,
             axis_score: 5,
+            grade: None,
         },
     })
     .expect("the outcome is captured");

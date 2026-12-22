@@ -3,7 +3,14 @@
 use crate::map::{Hex, Map, Terrain};
 use crate::side::{Nationality, Side};
 use crate::unit::{Organization, UnitType};
+use crate::campaign::CampaignRules;
 use serde::{Deserialize, Serialize};
+
+mod campaign;
+pub use campaign::{
+    campaign_rommel_scenario, campaign_scenario, graziani_scenario, last_chance_scenario,
+    long_retreat_scenario,
+};
 
 /// A unit to place on the map at scenario start (or as a reinforcement).
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -62,6 +69,10 @@ pub struct Scenario {
     /// allowance, which is what the reduced scenarios use.
     #[serde(default)]
     pub trucks: Vec<(Side, u32)>,
+    /// The printed victory conditions, withdrawals and port captures. The default
+    /// is the plain objective count.
+    #[serde(default)]
+    pub rules: CampaignRules,
 }
 
 /// The Phase-1 scenario: a coastal-desert slice of the Via Balbia theatre,
@@ -154,6 +165,7 @@ pub fn default_scenario() -> Scenario {
         units,
         reinforcements,
         trucks: Vec::new(),
+        rules: CampaignRules::default(),
     }
 }
 
@@ -245,6 +257,63 @@ pub fn full_map() -> Map {
 /// printed `ccrr` coordinates (docs/data/compass-setup.md, map-features.md).
 /// Unit strengths/morale are placeholders pending full OB wiring.
 pub fn compass_scenario() -> Scenario {
+    let (mut theatre, units) = compass_base();
+    let (allied, axis) = (Side::Allied, Side::Axis);
+    let (br, cw, ita) = (Nationality::British, Nationality::Commonwealth, Nationality::Italian);
+    let (div, bde) = (Organization::Division, Organization::Brigade);
+
+    // Victory objectives.
+    for (sheet, cc, rr, name) in [
+        ('C', 48, 7, "Tobruk"),
+        ('C', 43, 21, "Bardia"),
+        ('C', 39, 22, "Halfaya Pass"),
+        ('C', 41, 31, "Sidi Barrani"),
+        ('C', 36, 18, "Sidi Omar"),
+        ('C', 30, 19, "Fort Maddalena"),
+        ('C', 1, 27, "Siwa"),
+        ('A', 20, 21, "Mersa Brega"),
+        ('A', 18, 16, "El Agheila"),
+    ] {
+        theatre.objective(sheet, cc, rr, name);
+    }
+
+    // Reinforcements arriving during the Italian Campaign (GT1–20), routed to
+    // their side's entry port. Arrival turns from the OA "Arrives" column, and
+    // the port is where `nearest_free` put the formations that deploy on it.
+    let (alex_r, alex_c) = theatre.nearest_free(theatre.at('E', 36, 13).0, theatre.at('E', 36, 13).1, &[]);
+    let (ben_r, ben_c) = theatre.nearest_free(theatre.at('A', 48, 27).0, theatre.at('A', 48, 27).1, &[]);
+    let reinforcements = vec![
+        // Commonwealth (enter via Alexandria).
+        (1, UnitSpec::new("Polish (Carpathian) Brigade", allied, cw, UnitType::Infantry, 4, bde, 1, alex_r, alex_c)),
+        (2, UnitSpec::new("7th Royal Tank Regt", allied, br, UnitType::Armor, 3, bde, 1, alex_r, alex_c)),
+        (4, UnitSpec::new("3rd Kings Own Hussars", allied, br, UnitType::Armor, 3, bde, 1, alex_r, alex_c)),
+        (6, UnitSpec::new("6th NZ Brigade", allied, cw, UnitType::Infantry, 4, bde, 1, alex_r, alex_c)),
+        (14, UnitSpec::new("18th Australian Brigade", allied, cw, UnitType::Infantry, 4, bde, 1, alex_r, alex_c)),
+        (15, UnitSpec::new("2nd Armoured Division", allied, br, UnitType::Armor, 8, div, 2, alex_r, alex_c)),
+        (20, UnitSpec::new("22nd Guards Brigade", allied, br, UnitType::Infantry, 4, bde, 1, alex_r, alex_c)),
+        (20, UnitSpec::new("9th Australian Division", allied, cw, UnitType::Infantry, 6, div, 1, alex_r, alex_c)),
+        // Italian (enter via Benghazi).
+        (12, UnitSpec::new("60th Sabratha Division", axis, ita, UnitType::Infantry, 5, div, -1, ben_r, ben_c)),
+    ];
+
+    Scenario {
+        id: "compass-full".to_string(),
+        name: "Italian Campaign (full map)".to_string(),
+        turn_horizon: 20,
+        start_year: 1940,
+        start_month: 9,
+        map: theatre.map,
+        units,
+        reinforcements,
+        // §60's lorry tables are read for `graziani` and `campaign`; this scenario
+        // keeps the engine's own allowance so its recorded games still replay.
+        trucks: Vec::new(),
+        rules: CampaignRules::default(),
+    }
+}
+
+/// §60's ports and formations, before any scenario decides what they are for.
+fn compass_base() -> (Theatre, Vec<UnitSpec>) {
     let mut theatre = Theatre::new();
 
     let allied = Side::Allied;
@@ -263,21 +332,6 @@ pub fn compass_scenario() -> Scenario {
     theatre.port('E', 36, 13, allied, "Alexandria", 3000);
     // §60: "Unlimited supplies in Cairo/Alexandria as per the rules".
     theatre.port('E', 17, 30, allied, "Cairo", 3000);
-
-    // Victory objectives.
-    for (sheet, cc, rr, name) in [
-        ('C', 48, 7, "Tobruk"),
-        ('C', 43, 21, "Bardia"),
-        ('C', 39, 22, "Halfaya Pass"),
-        ('C', 41, 31, "Sidi Barrani"),
-        ('C', 36, 18, "Sidi Omar"),
-        ('C', 30, 19, "Fort Maddalena"),
-        ('C', 1, 27, "Siwa"),
-        ('A', 20, 21, "Mersa Brega"),
-        ('A', 18, 16, "El Agheila"),
-    ] {
-        theatre.objective(sheet, cc, rr, name);
-    }
 
     // Starting formations (docs/data/compass-setup.md).
     let div = Organization::Division;
@@ -342,37 +396,7 @@ pub fn compass_scenario() -> Scenario {
     // destination.
     settle(&theatre, &mut units);
 
-    // Reinforcements arriving during the Italian Campaign (GT1–20), routed to
-    // their side's entry port. Arrival turns from the OA "Arrives" column, and
-    // the port is where `nearest_free` put the formations that deploy on it.
-    let (alex_r, alex_c) = theatre.nearest_free(theatre.at('E', 36, 13).0, theatre.at('E', 36, 13).1, &[]);
-    let (ben_r, ben_c) = theatre.nearest_free(theatre.at('A', 48, 27).0, theatre.at('A', 48, 27).1, &[]);
-    let reinforcements = vec![
-        // Commonwealth (enter via Alexandria).
-        (1, UnitSpec::new("Polish (Carpathian) Brigade", allied, cw, UnitType::Infantry, 4, bde, 1, alex_r, alex_c)),
-        (2, UnitSpec::new("7th Royal Tank Regt", allied, br, UnitType::Armor, 3, bde, 1, alex_r, alex_c)),
-        (4, UnitSpec::new("3rd Kings Own Hussars", allied, br, UnitType::Armor, 3, bde, 1, alex_r, alex_c)),
-        (6, UnitSpec::new("6th NZ Brigade", allied, cw, UnitType::Infantry, 4, bde, 1, alex_r, alex_c)),
-        (14, UnitSpec::new("18th Australian Brigade", allied, cw, UnitType::Infantry, 4, bde, 1, alex_r, alex_c)),
-        (15, UnitSpec::new("2nd Armoured Division", allied, br, UnitType::Armor, 8, div, 2, alex_r, alex_c)),
-        (20, UnitSpec::new("22nd Guards Brigade", allied, br, UnitType::Infantry, 4, bde, 1, alex_r, alex_c)),
-        (20, UnitSpec::new("9th Australian Division", allied, cw, UnitType::Infantry, 6, div, 1, alex_r, alex_c)),
-        // Italian (enter via Benghazi).
-        (12, UnitSpec::new("60th Sabratha Division", axis, ita, UnitType::Infantry, 5, div, -1, ben_r, ben_c)),
-    ];
-
-    Scenario {
-        id: "compass-full".to_string(),
-        name: "Italian Campaign (full map)".to_string(),
-        turn_horizon: 20,
-        start_year: 1940,
-        start_month: 9,
-        map: theatre.map,
-        units,
-        reinforcements,
-        // §60's lorry tables have not been read; the engine's own allowance stands.
-        trucks: Vec::new(),
-    }
+    (theatre, units)
 }
 
 impl Scenario {
@@ -763,6 +787,7 @@ pub fn desert_fox_scenario() -> Scenario {
         units,
         reinforcements,
         trucks,
+        rules: CampaignRules::default(),
     }
 }
 
@@ -899,6 +924,7 @@ pub fn crusader_scenario() -> Scenario {
         units,
         reinforcements: Vec::new(),
         trucks,
+        rules: CampaignRules::default(),
     }
 }
 
@@ -910,7 +936,30 @@ pub fn crusader_scenario() -> Scenario {
 /// occupying at least one hex of Alexandria — so Alexandria's two printed hexes
 /// are the objectives. The engine scores objective control, not the printed
 /// TOE-point tiebreak that decides a tactical victory.
+///
+/// Superseded by `last-chance` and `long-retreat`, which are the two scenarios
+/// the group actually prints. It stays loadable because games were recorded on it.
 pub fn el_alamein_scenario() -> Scenario {
+    let (mut theatre, units, trucks) = alamein_base();
+    theatre.objective('E', 36, 13, "Alexandria");
+    theatre.objective('E', 37, 14, "Alexandria");
+
+    Scenario {
+        id: "el-alamein".to_string(),
+        name: "El Alamein (§63, The Last Chance)".to_string(),
+        turn_horizon: 10,
+        start_year: 1942,
+        start_month: 10,
+        map: theatre.map,
+        units,
+        reinforcements: Vec::new(),
+        trucks,
+        rules: CampaignRules::default(),
+    }
+}
+
+/// §63's ports, formations and lorries, shared by every scenario of the group.
+fn alamein_base() -> (Theatre, Vec<UnitSpec>, Vec<(Side, u32)>) {
     let mut theatre = Theatre::new();
     theatre.port('A', 48, 27, Side::Axis, "Benghazi", 500);
     theatre.port('B', 59, 25, Side::Axis, "Derna", 100);
@@ -928,9 +977,6 @@ pub fn el_alamein_scenario() -> Scenario {
     theatre.port('D', 33, 28, Side::Axis, "Ghazal dump", 100);
     theatre.port('D', 28, 30, Side::Axis, "Map D dump", 100);
     theatre.port('D', 24, 30, Side::Axis, "Map D dump", 100);
-
-    theatre.objective('E', 36, 13, "Alexandria");
-    theatre.objective('E', 37, 14, "Alexandria");
 
     let (al, ax) = (Side::Allied, Side::Axis);
     let (br, cw, ger, ita) = (
@@ -1008,17 +1054,7 @@ pub fn el_alamein_scenario() -> Scenario {
     // §63.34 and §63.44: the printed lorry counts, light + medium + heavy.
     let trucks = vec![(Side::Allied, 200 + 725 + 225), (Side::Axis, 115 + 350 + 75 + 50 + 100)];
 
-    Scenario {
-        id: "el-alamein".to_string(),
-        name: "El Alamein (§63, The Last Chance)".to_string(),
-        turn_horizon: 10,
-        start_year: 1942,
-        start_month: 10,
-        map: theatre.map,
-        units,
-        reinforcements: Vec::new(),
-        trucks,
-    }
+    (theatre, units, trucks)
 }
 
 impl Scenario {
@@ -1033,12 +1069,28 @@ impl Scenario {
             "desert-fox" => Some(desert_fox_scenario()),
             "crusader" => Some(crusader_scenario()),
             "el-alamein" => Some(el_alamein_scenario()),
+            "graziani" => Some(graziani_scenario()),
+            "last-chance" => Some(last_chance_scenario()),
+            "long-retreat" => Some(long_retreat_scenario()),
+            "campaign" => Some(campaign_scenario()),
+            "campaign-rommel" => Some(campaign_rommel_scenario()),
             _ => None,
         }
     }
 
-    /// The ids [`Scenario::by_id`] knows.
+    /// The scenarios on offer: the teaching game, then the rulebook's own in the
+    /// order it prints them. [`Scenario::by_id`] also knows the retired `el-alamein`.
     pub fn ids() -> &'static [&'static str] {
-        &["compass", "compass-full", "desert-fox", "crusader", "el-alamein"]
+        &[
+            "compass",
+            "graziani",
+            "compass-full",
+            "desert-fox",
+            "crusader",
+            "last-chance",
+            "long-retreat",
+            "campaign",
+            "campaign-rommel",
+        ]
     }
 }

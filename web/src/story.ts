@@ -185,6 +185,12 @@ export function applyEvent(
       unit.eliminated = true;
       return was;
     }
+    case 'withdrawal': {
+      const unit = units.get(event.unit!);
+      if (!unit) return null;
+      units.delete(unit.id);
+      return { unit, hex: unit.hex };
+    }
     case 'reinforcement': {
       if (event.unit == null || !event.hex) return null;
       const unit: BroadcastUnit = {

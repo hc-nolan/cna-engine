@@ -34,7 +34,9 @@ implemented.
 | Rear-area reinforcements on schedule | faithful | Reinforcement schedule is scenario data |
 | Fog-of-war: side intel + detection + air recon | faithful | Per-role *observation partition*; one Agent per side acts for all roles |
 | Team play (5v5) | faithful | Five roles per side (`Role::controls`), role-scoped observations, `run_streaming_team` loop |
-| Victory: objective control at horizon / elimination | reconstructed | Scenario-defined; CNA's own scenarios vary |
+| Victory: §60.81, §63.91–92, §64.71–73 conditions | faithful | `graziani`, `last-chance`, `long-retreat`, `campaign`, `campaign-rommel` |
+| Victory: objective control at horizon / elimination | reconstructed | The other scenarios; §61.8 and §62.8 are not implemented |
+| Campaign arrivals and withdrawals (§64) | partial | Printed schedules, one counter per formation; no replacement points or voluntary withdrawal |
 
 ## Not yet implemented (later phases)
 

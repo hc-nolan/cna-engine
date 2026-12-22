@@ -5,7 +5,7 @@
 
 use cna_engine::action::Action;
 use cna_engine::fog::Observation;
-use cna_engine::scenario::compass_scenario;
+use cna_engine::scenario::{campaign_rommel_scenario, campaign_scenario, Scenario};
 use cna_engine::side::Side;
 use cna_engine::state::GameState;
 use cna_engine::unit::SupplyStatus;
@@ -25,8 +25,15 @@ fn fed_units(obs: &Observation) -> (usize, usize) {
 
 #[test]
 fn a_full_campaign_runs_to_the_last_turn() {
-    let mut scenario = compass_scenario();
-    scenario.turn_horizon = CAMPAIGN_TURNS;
+    runs_to_the_last_turn(campaign_scenario(), CAMPAIGN_TURNS);
+}
+
+#[test]
+fn the_campaign_from_rommel_runs_to_the_last_turn() {
+    runs_to_the_last_turn(campaign_rommel_scenario(), 86);
+}
+
+fn runs_to_the_last_turn(scenario: Scenario, turns: u32) {
     let mut state = GameState::new(scenario, 41);
 
     while !state.game_over {
@@ -48,7 +55,7 @@ fn a_full_campaign_runs_to_the_last_turn() {
         state.apply(side, &Action::EndTurn).expect("endTurn is always legal");
     }
 
-    assert_eq!(state.turn, CAMPAIGN_TURNS, "campaign ended early");
+    assert_eq!(state.turn, turns, "campaign ended early");
     assert!(state.game_over, "game should be over at the horizon");
 
     // Nothing about the losses should be total: a campaign that annihilates a

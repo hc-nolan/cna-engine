@@ -68,5 +68,8 @@ test('totals, chart and result wording', () => {
   assert.equal(heldArea(c, 'Axis', 1), 'M0 0V1H1V0Z');
   assert.equal(resultText('Axis', 'Elimination', 0, 0), 'wins by elimination');
   assert.equal(resultText('Axis', 'ObjectiveControl', 2, 0), 'wins 2 to 0');
+  assert.equal(resultText('Axis', 'Points', 320, 110), 'wins 320 to 110');
+  assert.equal(resultText('Allied', 'Automatic', 40, 90), 'wins outright');
+  assert.equal(resultText('Axis', 'Conditions', 3, 0), 'wins on the victory conditions');
   assert.ok(weekStory(c, 3).title);
 });

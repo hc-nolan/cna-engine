@@ -115,6 +115,21 @@ pub enum Event {
         strength: u8,
         hex: Hex,
     },
+    /// A formation recalled from the theatre by the high command.
+    Withdrawal {
+        turn: u32,
+        unit: UnitId,
+        name: String,
+        side: Side,
+    },
+    /// A supply depot taken by the side standing on it.
+    DepotCaptured {
+        turn: u32,
+        hex: Hex,
+        name: String,
+        /// The new owner.
+        side: Side,
+    },
     IllegalAction {
         turn: u32,
         side: Side,

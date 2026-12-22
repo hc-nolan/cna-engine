@@ -15,7 +15,7 @@ how the offset was found: printed "28" is leaf `0078`).
 
 | printed page | leaf | what is on it |
 |---|---|---|
-| 28 | 78 | §60.44 initial supply status (Compass, already encoded) |
+| 25–28 | 75–78 | §60 The Italians: deployments, §60.44 supply, §60.8 victory |
 | 29 | 79 | §61.31 Commonwealth land forces deployment (Desert Fox) |
 | 30 | 80 | §61.41 Axis land forces deployment |
 | 31 | 81 | §62.31 Commonwealth deployment (Crusader) |
@@ -24,7 +24,7 @@ how the offset was found: printed "28" is leaf `0078`).
 | 34 | 84 | §63.31 Commonwealth deployment continued |
 | 35 | 85 | §63.4 Axis forces |
 | 36 | 86 | §63.41 Axis deployment, §63.43 air |
-| 38 | 88 | §64 the Campaign |
+| 38 | 88 | §64 the Campaign: spans, withdrawal rules, §64.7 victory |
 
 ## Game-Turn is a week
 
@@ -41,6 +41,26 @@ GT1 = Sep III 1940, and 26 weeks later is March 1941, which is when Rommel's fir
 offensive actually began. The engine already models a week as three Operations
 Stages, so a scenario's horizon is its printed turn span and nothing else.
 
+## The scenario set
+
+Every scenario the rulebook prints is playable, under these ids:
+
+| id | print | turns | how it is won |
+|---|---|---|---|
+| `graziani` | §60 Graziani's Offensive, GT1–6 | 6 | §60.81's ladder of tactical, decisive and strategic conditions |
+| `compass-full` | §60 The Italians, GT1–20 | 20 | objective count |
+| `desert-fox` | §61 The Desert Fox, GT26–38 | 13 | objective count |
+| `crusader` | §62 Operation Crusader, GT57–65 | 8 | objective count |
+| `last-chance` | §63 The Last Chance, GT102 | 1 | §63.91: the Axis breaks through to Alexandria or does not |
+| `long-retreat` | §63 The Long Retreat, GT102–111 | 10 | §63.92: Axis points for what it still holds |
+| `campaign` | §64 the Campaign, GT1–111 | 111 | §64.73's points, or an automatic victory (§64.71–72) |
+| `campaign-rommel` | §64 from Rommel's arrival, GT26–111 | 86 | as `campaign` |
+
+`compass` is a short teaching cut of §60 and is not in the print. `el-alamein` is the
+old single reading of §63; `last-chance` and `long-retreat` replace it. It is no longer
+listed, but it still loads, so its recorded games replay. There is no Gazala: the
+rulebook prints no such scenario.
+
 ## What each scenario needs before it can be played
 
 1. The deployment read off the image: name, hex (`sheet cc rr`), and the counters
@@ -54,8 +74,7 @@ Stages, so a scenario's horizon is its printed turn span and nothing else.
 
 ## What is encoded, and what is not
 
-All three groups are in `crates/engine/src/scenario.rs` as `desert-fox`, `crusader`
-and `el-alamein`, read off leaves 79–86 (and the reinforcement schedule on leaf 144,
+§61 to §63's deployments are in `crates/engine/src/scenario.rs`, read off leaves 79–86 (and the reinforcement schedule on leaf 144,
 which is where §61's German land forces actually come from). How they were reduced to
 this engine, and where they still are not the print:
 
@@ -87,9 +106,41 @@ this engine, and where they still are not the print:
   supply route ("≤ 60 truck CP" for the Commonwealth, "≤ 90" for the Axis), and terrain
   costs are the ones movement already uses. Ground near a depot (16 CP) is fed without
   spending a lorry; past that, each unit drawing supply costs a truck point.
-- **Victory is objective control at the horizon.** The engine scores who holds more of
-  the named objectives; it does not implement §61.8's four-step ladder, §62.8's point
-  differential, or §63.9's TOE-point tiebreak.
+- **Three scenarios are still won on objective count at the horizon**: `compass-full`,
+  `desert-fox` and `crusader`. They do not implement §61.8's ladder or §62.8's point
+  differential, and were left alone so the games already recorded on them replay.
+
+## How the campaign is encoded
+
+`crates/engine/src/scenario/campaign.rs` holds the tables and
+`crates/engine/src/campaign.rs` the rules that read them.
+
+- **§64 prints no deployment.** `campaign` opens on §60's and `campaign-rommel` on
+  §61's. `campaign` adds the smaller §60 garrisons `compass-full` leaves out, because
+  Giarabub and Fort Maddalena are named in the victory conditions.
+- **Arrivals and withdrawals follow the printed schedules**, folded to one counter per
+  formation as above. Commonwealth formations enter at the Delta, Axis ones at Ras el
+  Ali, the on-map stand-in for Tripoli, which cannot be captured. A name that appears
+  twice is a formation that left and came back.
+- **A withdrawal whose formation is not in play does nothing.** This happens where §60,
+  §61 and the schedule name the same troops differently; the test
+  `every_withdrawal_names_a_formation_that_serves` lists each case.
+- **Captured ports change hands**, so a side can supply itself forward.
+- **The coast is opened by hand** in the five scenarios won by the printed conditions
+  (`Theatre::open_the_coast`). The terrain transcription makes sea of Tobruk, Derna,
+  Benghazi and Alexandria, so nobody could stand there to win, and leaves Alexandria
+  behind swamp. Those towns are made land and the coast road is carried across the
+  swamp. This is an engine judgement, not a reading of the print.
+
+Left out, or uncertain in the print:
+
+- replacement points and voluntary withdrawals (§64), headquarters-only entries, the
+  32nd Army Tank Brigade's return at GT76, and 42 and 44 RTR;
+- the 22nd Armoured Brigade is `3/20` in the OA sheets and `2/51` in the schedule; the
+  22nd Guards Brigade is `3/20` in the OA sheets and `3/21` in the schedule;
+- no return for the 5th Indian Brigade was found;
+- the Axis schedule around GT34–35 and GT74–82 was read from a poor part of the scan
+  and should be checked again.
 
 ## Known gaps in the transcription, 2026-12
 
@@ -100,5 +151,7 @@ cannot move at all, so it is refused every order it is given. A coastal `?` is n
 Sea only when most of what is known about it is Sea, which fixed the refusals but not
 the coast: the Delta around Alexandria is still a strip of islands, and two units
 (the 2nd NZ Division and the Polish Brigade, both supplied through Alexandria) are
-out of reach of their depot. The fix is to re-read sheets D–E of the terrain
+out of reach of their depot. In `compass-full`, `desert-fox` and `crusader` it also
+means that Tobruk, and in `desert-fox` Benghazi, are objectives on sea hexes that no
+unit can enter, so neither side can score them. The fix is to re-read sheets D–E of the terrain
 transcription against the page images, not to tune supply again.
