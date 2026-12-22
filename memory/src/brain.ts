@@ -286,7 +286,7 @@ export class Brain {
     // 4. vectors over derived knowledge, when an embedder is configured
     if (useGraph && this.#embedder && input.query && input.query.trim().length > 2) {
       try {
-        const [vector] = await this.#embedder.embed([input.query]);
+        const [vector] = await this.#embedder.embed([input.query], 'query');
         const rows = [
           ...this.store.all<VectorRow>(
             `MATCH (f:Fact)

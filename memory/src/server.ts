@@ -169,6 +169,8 @@ export async function embedderFromEnv(): Promise<Embedder | undefined> {
       dim: Number(process.env.MEMORY_EMBED_DIM ?? 1024),
       apiKey: secret('MEMORY_EMBED_KEY'),
       relevanceFloor: parseFloor(process.env.MEMORY_EMBED_FLOOR),
+      // A single-quoted .env value keeps `\n` as two characters.
+      queryPrefix: process.env.MEMORY_EMBED_QUERY_PREFIX?.replaceAll('\\n', '\n'),
     });
   }
   throw new Error(`unknown MEMORY_EMBED ${kind} (use none|hash|local|openai)`);
