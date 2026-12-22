@@ -273,6 +273,10 @@ pub struct Map {
     pub hexes: Vec<MapHex>,
     pub depots: Vec<Hex>,
     pub objectives: Vec<Hex>,
+    /// Hexes a road or railway crosses. Overlays base terrain: a swamp hex on a
+    /// road is enterable (§8.37), everything else moves at the road cost.
+    #[serde(default)]
+    pub roads: Vec<Hex>,
 }
 
 impl Map {
@@ -296,6 +300,49 @@ impl Map {
     pub fn in_bounds(&self, hex: Hex) -> bool {
         let (row, col) = hex.to_offset();
         row >= 0 && row < self.rows && col >= 0 && col < self.cols
+    }
+
+    /// Whether a road or railway crosses this hex (a transport overlay on top of
+    /// the base terrain).
+    pub fn has_road(&self, hex: Hex) -> bool {
+        self.roads.contains(&hex)
+    }
+
+    /// Record that a road or railway crosses this hex.
+    pub fn add_road(&mut self, hex: Hex) {
+        if !self.roads.contains(&hex) {
+            self.roads.push(hex);
+        }
+    }
+
+    /// The CP a unit spends to *enter* `hex`. One per-hex terrain plus the §8.37
+    /// exception: a swamp hex crossed by a road or railway is entered at the road
+    /// cost instead of being impassable.
+    pub fn entry_cost(&self, hex: Hex, motorized: bool) -> u8 {
+        let terrain = self.get(hex).map(|m| m.terrain).unwrap_or(Terrain::Sea);
+        match terrain {
+            Terrain::Swamp if self.has_road(hex) => 1, // road/rail cost
+            _ => terrain.move_cost(motorized),
+        }
+    }
+
+    /// Whether a land unit can enter this hex at all, cost aside: not sea, and
+    /// swamp only along a road or railway (\u00a78.37).
+    pub fn enterable(&self, hex: Hex) -> bool {
+        match self.get(hex).map(|m| m.terrain) {
+            Some(Terrain::Sea) => false,
+            Some(Terrain::Swamp) => self.has_road(hex),
+            Some(_) => true,
+            None => false,
+        }
+    }
+
+    /// Whether a unit can *stand* here (arrive, deploy, hold a port or depot):
+    /// passable and not swamp, whatever road runs through it.
+    pub fn standable(&self, hex: Hex) -> bool {
+        self.get(hex)
+            .map(|m| m.terrain.passable() && m.terrain != Terrain::Swamp)
+            .unwrap_or(false)
     }
 
     /// Compact serialized terrain: one string per offset row, one char per hex.
@@ -327,6 +374,7 @@ impl Map {
             hexes,
             depots: Vec::new(),
             objectives: Vec::new(),
+            roads: Vec::new(),
         }
     }
 
@@ -450,5 +498,33 @@ impl Map {
                     .unwrap_or(false)
             })
             .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn swamp_entry_requires_a_road() {
+        let mut map = Map::new_grid(3, 3);
+        let swamp = Hex::from_offset(1, 1);
+        map.set_terrain(1, 1, Terrain::Swamp);
+
+        // Without a road the swamp is impassable by cost (\u00a78.37).
+        assert_eq!(map.entry_cost(swamp, false), u8::MAX);
+        assert_eq!(map.entry_cost(swamp, true), u8::MAX);
+
+        // A road crossing it opens it at the road cost, for foot and motor alike.
+        map.add_road(swamp);
+        assert!(map.has_road(swamp));
+        assert_eq!(map.entry_cost(swamp, false), 1);
+        assert_eq!(map.entry_cost(swamp, true), 1);
+
+        // The overlay leaves ordinary terrain's cost untouched.
+        let clear = Hex::from_offset(0, 1);
+        map.set_terrain(0, 1, Terrain::Clear);
+        assert_eq!(map.entry_cost(clear, false), Terrain::Clear.move_cost(false));
+        assert_eq!(map.entry_cost(clear, true), Terrain::Clear.move_cost(true));
     }
 }

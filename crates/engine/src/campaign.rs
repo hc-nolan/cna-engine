@@ -6,7 +6,7 @@
 //! says nothing here plays — and a recorded game replays — exactly as before.
 
 use crate::events::Event;
-use crate::map::{Hex, Terrain};
+use crate::map::Hex;
 use crate::side::Side;
 use crate::state::GameState;
 use crate::unit::{Organization, SupplyStatus, Unit, UnitType};
@@ -387,10 +387,16 @@ impl GameState {
             .filter(|u| !u.eliminated())
             .filter_map(|u| u.hex)
             .collect();
-        let passable = |h: Hex| {
-            self.map
-                .get(h)
-                .is_some_and(|c| c.terrain.passable() && c.terrain != Terrain::Swamp)
+        let passable = |h: Hex| self.map.standable(h);
+        // A unit must be able to march off: at least two free enterable
+        // neighbours, so the other arrivals of the same week cannot seal it in
+        // the way a one-hex causeway or a coastal nub would.
+        let has_exit = |hex: Hex| {
+            hex.neighbors()
+                .iter()
+                .filter(|&&n| self.map.enterable(n) && !taken.contains(&n))
+                .count()
+                >= 2
         };
         // Free ground joined to `from`, counted only as far as it takes to know
         // that a unit there is not in a pocket.
@@ -414,7 +420,7 @@ impl GameState {
         let mut queue = std::collections::VecDeque::from([entry]);
         while let Some(hex) = queue.pop_front() {
             if !taken.contains(&hex) {
-                if has_room(hex) {
+                if has_room(hex) && has_exit(hex) {
                     return hex;
                 }
                 shut_in = shut_in.or(Some(hex));
@@ -825,7 +831,7 @@ mod tests {
             for &hex in &state.map.depots {
                 let cell = state.map.get(hex).unwrap();
                 assert!(
-                    cell.terrain.passable() && cell.terrain != Terrain::Swamp,
+                    state.map.standable(hex),
                     "{id}: {:?} is on {:?}",
                     cell.site,
                     cell.terrain
@@ -868,9 +874,7 @@ mod tests {
                 for (_, name, hex) in landed {
                     let free =
                         hex.neighbors().into_iter().any(|n| {
-                            state.map.get(n).is_some_and(|c| {
-                                c.terrain.passable() && c.terrain != Terrain::Swamp
-                            }) && !state
+                            state.map.enterable(n) && !state
                                 .units
                                 .values()
                                 .any(|u| !u.eliminated() && u.hex == Some(n))
@@ -966,10 +970,7 @@ mod tests {
             let mut queue = vec![start];
             while let Some(hex) = queue.pop() {
                 for next in hex.neighbors() {
-                    let walkable = state
-                        .map
-                        .get(next)
-                        .is_some_and(|c| c.terrain.passable() && c.terrain != Terrain::Swamp);
+                    let walkable = state.map.enterable(next);
                     if walkable && seen.insert(next) {
                         queue.push(next);
                     }
