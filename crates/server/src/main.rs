@@ -1,10 +1,12 @@
 //! Live-spectate server: runs games headlessly and streams their event log and
 //! state over WebSocket; also replays completed games and serves the React UI.
 
+mod tournament;
+
 use axum::{
     extract::{
         ws::{Message, WebSocket, WebSocketUpgrade},
-        Path, State,
+        Path, Query, State,
     },
     http::StatusCode,
     response::{Html, IntoResponse, Response},
@@ -15,20 +17,22 @@ use cna_engine::{
     compass_scenario, default_scenario, fog::DepotView, Event, GameState, Hex, Map, Side, Unit,
 };
 use cna_models::{
-    build_agent, run_session_id, run_streaming_with_control, Agent, AgentConfig, Decision,
-    MemoryAgent, MemoryClient, MemorySession, Participant, Provider, RecallMode, TurnGate,
+    build_agent, build_watched_agent, run_session_id, run_streaming_with_control, Agent, AgentConfig,
+    Decision, GameUsage, MemoryAgent, MemoryClient, MemorySession, Participant, Price, Provider,
+    RecallMode, Thought, TurnGate, Watcher,
 };
 use cna_models::memory::post_league;
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io::Write;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use tokio::sync::{broadcast, mpsc, Notify};
 use tower_http::services::{ServeDir, ServeFile};
+use tournament::{Entrant, GameStatus, Tournament};
 
 const EVENT_PACE_MS: u64 = 20;
 /// Continuous Play still pauses a beat at stage and week boundaries, so a fast
@@ -101,6 +105,19 @@ enum WsMessage {
         events: Vec<Event>,
         decisions: Vec<Decision>,
     },
+    /// A piece of what a model is thinking or answering, as it arrives.
+    Thought {
+        seq: u64,
+        side: Side,
+        turn: u32,
+        part: ThoughtPart,
+    },
+    /// The latest model calls so far, for a spectator joining a live game.
+    Transcript {
+        calls: Vec<ModelCall>,
+    },
+    /// What each side's model calls have used so far.
+    Usage(GameUsage),
     Error {
         message: String,
     },
@@ -594,9 +611,20 @@ fn build_seated_agent(
     session: &str,
     memory_url: &str,
     recorders: &mut Vec<Arc<MemorySession>>,
+    thoughts: &mpsc::UnboundedSender<(Side, Thought)>,
+    meter: &Arc<Meter>,
 ) -> Result<(Arc<dyn Agent>, AgentConfig), String> {
     let config = player.agent_config()?;
-    let inner: Arc<dyn Agent> = Arc::from(build_agent(&config));
+    let thoughts = thoughts.clone();
+    let meter = meter.clone();
+    let watcher: Watcher = Arc::new(move |thought| {
+        // Counted here and not in the relay, so the record has the last call.
+        if let Thought::Done { usage, ms } = &thought {
+            meter.add(side, *usage, *ms);
+        }
+        let _ = thoughts.send((side, thought));
+    });
+    let inner: Arc<dyn Agent> = Arc::from(build_watched_agent(&config, Some(watcher)));
     if let Some(memory_player) = player.memory.as_deref() {
         let mode = player.memory_mode();
         if mode.enabled() {
@@ -733,6 +761,7 @@ impl GameControl {
         let (turn, stage) = inner.waiting.unwrap_or(inner.last);
         inner.step = Some(StepRequest { size, turn, stage });
         drop(inner);
+        self.broadcast_status();
         self.notify.notify_one();
     }
 
@@ -826,6 +855,154 @@ struct GameEntry {
     latest: Mutex<Option<WsMessage>>,
     history: Mutex<(Vec<Event>, Vec<Decision>)>,
     control: Arc<GameControl>,
+    transcript: Mutex<Transcript>,
+    meter: Arc<Meter>,
+}
+
+/// Counts what the models use, at the prices known when the game started.
+#[derive(Default)]
+struct Meter {
+    usage: Mutex<GameUsage>,
+    allied_price: OnceLock<Price>,
+    axis_price: OnceLock<Price>,
+}
+
+impl Meter {
+    fn price(&self, side: Side) -> &OnceLock<Price> {
+        match side {
+            Side::Allied => &self.allied_price,
+            Side::Axis => &self.axis_price,
+        }
+    }
+
+    fn add(&self, side: Side, usage: Option<cna_models::Usage>, ms: u64) {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
+        self.usage.lock().seat(side).add(usage, ms, self.price(side).get(), now);
+    }
+
+    /// Ask a seat's gateway what its model costs. Most do not say, and the game
+    /// goes on without it.
+    async fn learn_price(&self, side: Side, config: &AgentConfig) {
+        if !matches!(config.provider, Provider::OpenAi | Provider::OpenAiCompatible) {
+            return;
+        }
+        let key = config.api_key.clone().or_else(|| env_api_key("OPENAI_API_KEY"));
+        let listing =
+            fetch_model_listing(config.base_url.as_deref(), &config.headers, key.as_deref(), PRICE_TIMEOUT_SECS).await;
+        if let Some(price) = listing.ok().and_then(|l| Price::from_listing(&l, &config.model)) {
+            let _ = self.price(side).set(price);
+        }
+    }
+}
+
+/// What the models were asked and answered lately, for the live page.
+#[derive(Default)]
+struct Transcript {
+    calls: Vec<ModelCall>,
+    /// The number of the last part added, so a spectator who joins mid-answer
+    /// gets every part once.
+    seq: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+struct ModelCall {
+    side: Side,
+    turn: u32,
+    parts: Vec<ThoughtPart>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+struct ThoughtPart {
+    kind: ThoughtKind,
+    text: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+enum ThoughtKind {
+    /// A new call. The text is what the request added to the observation.
+    Asked,
+    Thinking,
+    Reply,
+    Retrying,
+    Failed,
+}
+
+/// Calls kept for each side, for a spectator who joins later.
+const TRANSCRIPT_CALLS: usize = 8;
+/// How long a game waits to learn its prices before it starts without them.
+const PRICE_TIMEOUT_SECS: u64 = 5;
+/// Tokens arrive far faster than a page needs to redraw.
+const THOUGHT_PACE_MS: u64 = 150;
+
+impl Transcript {
+    /// Add a batch of thoughts, joining neighbours of one kind, and return the
+    /// messages that bring a spectator up to date.
+    fn add(&mut self, batch: impl IntoIterator<Item = (Side, Thought)>) -> Vec<WsMessage> {
+        let mut joined: Vec<(Side, u32, ThoughtPart)> = Vec::new();
+        for (side, thought) in batch {
+            let (turn, kind, text) = match thought {
+                Thought::Asked { turn, added } => (turn, ThoughtKind::Asked, added.unwrap_or_default()),
+                Thought::Thinking(text) => (0, ThoughtKind::Thinking, text),
+                Thought::Reply(text) => (0, ThoughtKind::Reply, text),
+                Thought::Retrying(text) => (0, ThoughtKind::Retrying, text),
+                Thought::Failed(text) => (0, ThoughtKind::Failed, text),
+                Thought::Done { .. } => continue,
+            };
+            match joined.last_mut() {
+                Some((last_side, _, last))
+                    if *last_side == side
+                        && last.kind == kind
+                        && matches!(kind, ThoughtKind::Thinking | ThoughtKind::Reply) =>
+                {
+                    last.text.push_str(&text)
+                }
+                _ => joined.push((side, turn, ThoughtPart { kind, text })),
+            }
+        }
+        let mut messages = Vec::new();
+        for (side, turn, part) in joined {
+            if part.kind == ThoughtKind::Asked {
+                if self.calls.iter().filter(|c| c.side == side).count() == TRANSCRIPT_CALLS {
+                    let oldest = self.calls.iter().position(|c| c.side == side);
+                    self.calls.remove(oldest.unwrap_or(0));
+                }
+                self.calls.push(ModelCall { side, turn, parts: Vec::new() });
+            }
+            let Some(call) = self.calls.iter_mut().rev().find(|c| c.side == side) else {
+                continue;
+            };
+            match call.parts.last_mut() {
+                Some(last) if last.kind == part.kind => last.text.push_str(&part.text),
+                _ => call.parts.push(part.clone()),
+            }
+            self.seq += 1;
+            messages.push(WsMessage::Thought { seq: self.seq, side, turn: call.turn, part });
+        }
+        messages
+    }
+}
+
+/// Pass the models' thoughts to the spectators, a few times a second. They skip
+/// the paced event queue: a plan's text comes before the moves it orders.
+async fn relay_thoughts(entry: Arc<GameEntry>, mut rx: mpsc::UnboundedReceiver<(Side, Thought)>) {
+    let mut batch = Vec::new();
+    while rx.recv_many(&mut batch, 4096).await > 0 {
+        let counted = batch.iter().any(|(_, t)| matches!(t, Thought::Done { .. }));
+        {
+            let mut transcript = entry.transcript.lock();
+            for message in transcript.add(batch.drain(..)) {
+                let _ = entry.tx.send(message);
+            }
+        }
+        if counted {
+            let usage = entry.meter.usage.lock().clone();
+            let _ = entry.tx.send(WsMessage::Usage(usage));
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(THOUGHT_PACE_MS)).await;
+    }
 }
 
 #[derive(Clone)]
@@ -834,7 +1011,15 @@ struct AppState {
     next_id: Arc<AtomicU64>,
     roster_lock: Arc<Mutex<()>>,
     provider_lock: Arc<Mutex<()>>,
+    replay_cache: ReplayCache,
+    tournaments: Arc<Mutex<Vec<Tournament>>>,
+    /// Tournaments with a runner task, and whether it was told to stop.
+    runners: Arc<Mutex<HashMap<u64, bool>>>,
 }
+
+/// Replay facts by file name, kept while the file's time and size are unchanged:
+/// a record is megabytes and the list is asked for often.
+type ReplayCache = Arc<Mutex<HashMap<String, (std::time::SystemTime, u64, Value)>>>;
 
 fn depots_of(map: &Map) -> Vec<DepotView> {
     let mut out = Vec::new();
@@ -1081,11 +1266,31 @@ async fn start_game(
             "pick two different players for the two sides",
         ));
     }
+    let launched = launch_game(&app, &allied_def, &axis_def, request.seed, request.turns)
+        .map_err(|error| game_error(StatusCode::BAD_REQUEST, error))?;
+    Ok(Json(launched.body))
+}
 
+struct LaunchedGame {
+    id: u64,
+    control: Arc<GameControl>,
+    /// Ends once the game's record is on disk.
+    task: tokio::task::JoinHandle<()>,
+    body: Value,
+}
+
+/// Seat two players and start their game, paused at week 1.
+fn launch_game(
+    app: &AppState,
+    allied_def: &PlayerDef,
+    axis_def: &PlayerDef,
+    seed: Option<u64>,
+    turns: Option<u32>,
+) -> Result<LaunchedGame, String> {
     let id = app.next_id.fetch_add(1, Ordering::SeqCst);
-    let seed = request.seed.unwrap_or_else(|| id.wrapping_add(1000));
+    let seed = seed.unwrap_or_else(|| id.wrapping_add(1000));
     let mut scenario = compass_scenario();
-    scenario.turn_horizon = request.turns.unwrap_or(FULL_CAMPAIGN_TURNS);
+    scenario.turn_horizon = turns.unwrap_or(FULL_CAMPAIGN_TURNS);
     let state = GameState::new(scenario, seed);
     let started_ms = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -1094,12 +1299,12 @@ async fn start_game(
     let session = run_session_id(&state.scenario_name, seed, started_ms);
     let memory_url = memory_url();
     let mut recorders: Vec<Arc<MemorySession>> = Vec::new();
+    let (thought_tx, thought_rx) = mpsc::unbounded_channel();
+    let meter = Arc::new(Meter::default());
     let (allied, allied_cfg) =
-        build_seated_agent(&allied_def, Side::Allied, &session, &memory_url, &mut recorders)
-            .map_err(|error| game_error(StatusCode::BAD_REQUEST, error))?;
+        build_seated_agent(allied_def, Side::Allied, &session, &memory_url, &mut recorders, &thought_tx, &meter)?;
     let (axis, axis_cfg) =
-        build_seated_agent(&axis_def, Side::Axis, &session, &memory_url, &mut recorders)
-            .map_err(|error| game_error(StatusCode::BAD_REQUEST, error))?;
+        build_seated_agent(axis_def, Side::Axis, &session, &memory_url, &mut recorders, &thought_tx, &meter)?;
     let allied_name = allied_cfg.name.clone();
     let axis_name = axis_cfg.name.clone();
     let allied_seat = Participant::from_config(&allied_cfg);
@@ -1118,7 +1323,12 @@ async fn start_game(
         latest: Mutex::new(None),
         history: Mutex::new((Vec::new(), Vec::new())),
         control: control.clone(),
+        transcript: Mutex::new(Transcript::default()),
+        meter: meter.clone(),
     });
+    // The agents hold the only senders, so this ends with the game.
+    drop(thought_tx);
+    tokio::spawn(relay_thoughts(entry.clone(), thought_rx));
     app.games.lock().insert(id, entry.clone());
 
     // Paced event fan-out: driver -> mpsc -> (delay) -> broadcast. Control
@@ -1145,7 +1355,13 @@ async fn start_game(
     let scenario_name = state.scenario_name.clone();
     let horizon = state.turn_horizon;
     let session_id = session.clone();
-    tokio::spawn(async move {
+    let task_control = control.clone();
+    let task = tokio::spawn(async move {
+        let control = task_control;
+        tokio::join!(
+            meter.learn_price(Side::Allied, &allied_cfg),
+            meter.learn_price(Side::Axis, &axis_cfg),
+        );
         let gate: Option<Arc<dyn TurnGate>> = Some(control.clone() as Arc<dyn TurnGate>);
         let result = run_streaming_with_control(
             state,
@@ -1182,6 +1398,7 @@ async fn start_game(
         // Persist the finished game, so a live game is watchable again later.
         let mut record = result.into_record(allied_seat, axis_seat);
         record.session = Some(session_id);
+        record.usage = Some(meter.usage.lock().clone());
         if let Ok(json) = serde_json::to_string_pretty(&record) {
             let dir = games_dir();
             std::fs::create_dir_all(&dir).ok();
@@ -1201,12 +1418,262 @@ async fn start_game(
         }
     });
 
-    Ok(Json(json!({
-        "id": id,
-        "scenario": scenario_name,
-        "horizon": horizon,
-        "session": session,
-    })))
+    Ok(LaunchedGame {
+        id,
+        control,
+        task,
+        body: json!({
+            "id": id,
+            "scenario": scenario_name,
+            "horizon": horizon,
+            "session": session,
+        }),
+    })
+}
+
+// ---- tournaments ----
+
+fn tournaments_dir() -> PathBuf {
+    games_dir().join("tournaments")
+}
+
+#[derive(Debug, Deserialize)]
+struct CreateTournamentRequest {
+    players: Vec<String>,
+    both_sides: bool,
+    keep_memory: bool,
+}
+
+/// One tournament for the UI: its games, plus the week each live one has reached.
+fn tournament_json(app: &AppState, tournament: &Tournament) -> Value {
+    let mut out = json!(tournament);
+    let games = app.games.lock();
+    for (index, game) in tournament.games.iter().enumerate() {
+        let entry = game.game_id.and_then(|id| games.get(&id));
+        if let (GameStatus::Live, Some(entry)) = (game.status, entry) {
+            out["games"][index]["turns"] = json!(entry.control.status().turn);
+        }
+    }
+    drop(games);
+    let runner = app.runners.lock().get(&tournament.id).copied();
+    out["running"] = json!(runner.is_some());
+    out["stopping"] = json!(runner == Some(true));
+    out["finished"] = json!(tournament.finished());
+    out
+}
+
+async fn list_tournaments(State(app): State<AppState>) -> Json<Value> {
+    let tournaments = app.tournaments.lock().clone();
+    let list: Vec<Value> = tournaments
+        .iter()
+        .map(|tournament| tournament_json(&app, tournament))
+        .collect();
+    Json(json!(list))
+}
+
+async fn create_tournament(
+    State(app): State<AppState>,
+    Json(request): Json<CreateTournamentRequest>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let bad = |message: String| game_error(StatusCode::BAD_REQUEST, message);
+    let roster = load_players();
+    let mut seen = HashSet::new();
+    let mut players = Vec::new();
+    for id in &request.players {
+        if !seen.insert(id.clone()) {
+            return Err(bad(format!("player {id} is listed twice")));
+        }
+        let player = roster
+            .iter()
+            .find(|player| player.id == *id)
+            .ok_or_else(|| bad(format!("unknown player: {id}")))?;
+        players.push(Entrant {
+            id: player.id.clone(),
+            name: player.display_name(),
+            model: player.model.clone(),
+            memory: player
+                .memory
+                .as_ref()
+                .filter(|_| player.memory_mode().enabled())
+                .map(|_| player.memory_mode().name().to_string()),
+        });
+    }
+    if players.len() < 2 {
+        return Err(bad("pick at least 2 players".to_string()));
+    }
+    let created_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0);
+    let tournament = {
+        let mut tournaments = app.tournaments.lock();
+        let id = tournaments.last().map_or(1, |last| last.id + 1);
+        claim_runner(&app, id)?;
+        let tournament = Tournament {
+            id,
+            name: format!("Round robin {id}"),
+            created_ms,
+            both_sides: request.both_sides,
+            keep_memory: request.keep_memory,
+            games: tournament::schedule(players.len(), request.both_sides),
+            players,
+        };
+        if let Err(error) = tournament.save(&tournaments_dir()) {
+            app.runners.lock().remove(&id);
+            return Err(game_error(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                format!("could not save the tournament: {error}"),
+            ));
+        }
+        tournaments.push(tournament.clone());
+        tournament
+    };
+    tokio::spawn(run_tournament(app.clone(), tournament.id));
+    Ok(Json(tournament_json(&app, &tournament)))
+}
+
+/// One tournament runs at a time, so two of them never share a player.
+fn claim_runner(app: &AppState, id: u64) -> Result<(), (StatusCode, Json<Value>)> {
+    let mut runners = app.runners.lock();
+    if !runners.is_empty() {
+        return Err(game_error(
+            StatusCode::CONFLICT,
+            "another tournament is still running",
+        ));
+    }
+    runners.insert(id, false);
+    Ok(())
+}
+
+/// Start no more games. The ones being played finish and count.
+async fn stop_tournament(
+    Path(id): Path<u64>,
+    State(app): State<AppState>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    match app.runners.lock().get_mut(&id) {
+        Some(stop) => {
+            *stop = true;
+            Ok(Json(json!({ "ok": true })))
+        }
+        None => Err(game_error(StatusCode::CONFLICT, "that tournament is not running")),
+    }
+}
+
+async fn resume_tournament(
+    Path(id): Path<u64>,
+    State(app): State<AppState>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    // Told to stop but still finishing its games: just carry on.
+    if let Some(stop) = app.runners.lock().get_mut(&id) {
+        *stop = false;
+        return Ok(Json(json!({ "ok": true })));
+    }
+    match app.tournaments.lock().iter().find(|t| t.id == id) {
+        None => return Err(game_error(StatusCode::NOT_FOUND, "no such tournament")),
+        Some(t) if t.finished() => {
+            return Err(game_error(StatusCode::CONFLICT, "that tournament is finished"))
+        }
+        Some(_) => {}
+    }
+    claim_runner(&app, id)?;
+    tokio::spawn(run_tournament(app.clone(), id));
+    Ok(Json(json!({ "ok": true })))
+}
+
+/// Change one tournament and write it down.
+fn update_tournament<T>(
+    app: &AppState,
+    id: u64,
+    change: impl FnOnce(&mut Tournament) -> T,
+) -> Option<T> {
+    let mut tournaments = app.tournaments.lock();
+    let tournament = tournaments.iter_mut().find(|t| t.id == id)?;
+    let out = change(tournament);
+    if let Err(error) = tournament.save(&tournaments_dir()) {
+        eprintln!("[tournament {id}] could not save: {error}");
+    }
+    Some(out)
+}
+
+async fn run_tournament(app: AppState, id: u64) {
+    let mut playing = tokio::task::JoinSet::new();
+    loop {
+        // Fill every free slot, unless the viewer asked to stop.
+        while app.runners.lock().get(&id) == Some(&false) {
+            let picked = update_tournament(&app, id, |t| {
+                let index = t.next_game()?;
+                t.games[index].status = GameStatus::Live;
+                Some((index, t.clone()))
+            })
+            .flatten();
+            let Some((index, tournament)) = picked else { break };
+            match launch_pairing(&app, &tournament, index) {
+                Ok(game) => {
+                    update_tournament(&app, id, |t| t.games[index].game_id = Some(game.id));
+                    game.control.play();
+                    playing.spawn(async move { (index, game.id, game.task.await.is_ok()) });
+                }
+                Err(error) => {
+                    update_tournament(&app, id, |t| {
+                        t.games[index].status = GameStatus::Failed;
+                        t.games[index].error = Some(error);
+                    });
+                }
+            }
+        }
+        let Some(finished) = playing.join_next().await else {
+            // Nothing is being played. Leave only if a resume did not just
+            // clear the stop flag: checked and removed under one lock.
+            let more = app
+                .tournaments
+                .lock()
+                .iter()
+                .any(|t| t.id == id && t.next_game().is_some());
+            let mut runners = app.runners.lock();
+            if more && runners.get(&id) == Some(&false) {
+                continue;
+            }
+            runners.remove(&id);
+            return;
+        };
+        let Ok((index, game_id, ok)) = finished else { continue };
+        let file = format!("live_{game_id}.json");
+        let facts = ok.then(|| replay_facts(&app.replay_cache, &file)).flatten();
+        update_tournament(&app, id, |t| {
+            let game = &mut t.games[index];
+            let Some(facts) = facts else {
+                game.status = GameStatus::Failed;
+                game.error = Some("the game ended without a record".to_string());
+                return;
+            };
+            game.status = GameStatus::Done;
+            game.winner = serde_json::from_value(facts["winner"].clone()).unwrap_or(None);
+            game.axis_score = facts["axis_score"].as_i64().unwrap_or(0);
+            game.allied_score = facts["allied_score"].as_i64().unwrap_or(0);
+            game.turns = facts["turns"].as_u64().unwrap_or(0);
+            game.file = Some(file);
+        });
+    }
+}
+
+fn launch_pairing(
+    app: &AppState,
+    tournament: &Tournament,
+    index: usize,
+) -> Result<LaunchedGame, String> {
+    let roster = load_players();
+    let seat = |player: usize| -> Result<PlayerDef, String> {
+        let id = &tournament.players[player].id;
+        let mut def = roster
+            .iter()
+            .find(|def| def.id == *id)
+            .cloned()
+            .ok_or_else(|| format!("player {id} is no longer on the roster"))?;
+        def.memory = def.memory.map(|memory| tournament.memory_for(&memory));
+        Ok(def)
+    };
+    let pairing = &tournament.games[index];
+    launch_game(app, &seat(pairing.allied)?, &seat(pairing.axis)?, None, None)
 }
 
 async fn create_player(
@@ -1231,6 +1698,15 @@ async fn create_player(
         return Err(game_error(
             StatusCode::CONFLICT,
             format!("player {} already exists", player.id),
+        ));
+    }
+    // Results are kept by name, so two players can't share one.
+    let shown = |p: &PlayerDef| p.name.clone().unwrap_or_else(|| p.id.clone());
+    let name = shown(&player);
+    if players.iter().any(|existing| shown(existing) == name) {
+        return Err(game_error(
+            StatusCode::CONFLICT,
+            format!("there is already a player called {name}"),
         ));
     }
     let id = player.id.clone();
@@ -1430,21 +1906,35 @@ async fn fetch_openai_models(
     profile: &ProviderProfile,
     api_key: Option<&str>,
 ) -> Result<Vec<String>, String> {
-    let base_url = profile
-        .base_url
-        .as_deref()
+    let listing =
+        fetch_model_listing(profile.base_url.as_deref(), &profile.headers, api_key, 20).await?;
+    let models = model_ids(&listing);
+    if models.is_empty() {
+        return Err("provider returned no models".into());
+    }
+    Ok(models)
+}
+
+/// A gateway's `/models` answer, as it came.
+async fn fetch_model_listing(
+    base_url: Option<&str>,
+    headers: &HashMap<String, String>,
+    api_key: Option<&str>,
+    timeout_secs: u64,
+) -> Result<Value, String> {
+    let base_url = base_url
         .unwrap_or("https://api.openai.com/v1")
         .trim_end_matches('/');
     let url = format!("{base_url}/models");
     let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(20))
+        .timeout(std::time::Duration::from_secs(timeout_secs))
         .build()
         .map_err(|e| e.to_string())?;
     let mut request = client.get(&url);
     if let Some(key) = api_key.filter(|key| !key.trim().is_empty()) {
         request = request.bearer_auth(key);
     }
-    for (name, value) in &profile.headers {
+    for (name, value) in headers {
         request = request.header(name.as_str(), value.as_str());
     }
     let response = request
@@ -1459,13 +1949,7 @@ async fn fetch_openai_models(
     if !status.is_success() {
         return Err(format!("provider returned {status}: {}", snippet(&text)));
     }
-    let value: Value = serde_json::from_str(&text)
-        .map_err(|e| format!("provider returned invalid JSON: {e}"))?;
-    let models = model_ids(&value);
-    if models.is_empty() {
-        return Err("provider returned no models".into());
-    }
-    Ok(models)
+    serde_json::from_str(&text).map_err(|e| format!("provider returned invalid JSON: {e}"))
 }
 
 async fn fetch_anthropic_models(
@@ -1704,6 +2188,20 @@ async fn serve_game(mut socket: WebSocket, entry: Arc<GameEntry>) {
     if socket.send(to_text(&control)).await.is_err() {
         return;
     }
+    let (calls, seen_thoughts) = {
+        let transcript = entry.transcript.lock();
+        (transcript.calls.clone(), transcript.seq)
+    };
+    if !calls.is_empty() {
+        let transcript = WsMessage::Transcript { calls };
+        if socket.send(to_text(&transcript)).await.is_err() {
+            return;
+        }
+    }
+    let usage = entry.meter.usage.lock().clone();
+    if socket.send(to_text(&WsMessage::Usage(usage))).await.is_err() {
+        return;
+    }
     while let Ok(mut msg) = rx.recv().await {
         // The paced fan-out may still hold messages whose events/decisions were
         // already in `history`; drop those so a mid-game spectator never applies
@@ -1720,6 +2218,7 @@ async fn serve_game(mut socket: WebSocket, entry: Arc<GameEntry>) {
                     *start = Some(history_events);
                 }
             }
+            WsMessage::Thought { seq, .. } if *seq <= seen_thoughts => continue,
             WsMessage::Decision { decision } => {
                 if (decision.seq as usize) < history_decisions {
                     continue;
@@ -1782,17 +2281,147 @@ async fn replay_record(Path(file): Path<String>) -> Response {
     }
 }
 
-async fn list_replays() -> Json<Value> {
+/// What a list of finished games shows about one record, without its events.
+fn record_facts(record: &Value) -> Value {
+    let outcome = record["events"]
+        .as_array()
+        .and_then(|events| events.iter().rev().find(|event| event["type"] == "gameOver"))
+        .map(|event| event["outcome"].clone())
+        .unwrap_or(Value::Null);
+    let seat = |key: &str, side: &str| {
+        let memory = record["memory"]
+            .as_array()
+            .and_then(|all| all.iter().find(|memory| memory["side"] == side))
+            .map(|memory| memory["mode"].clone())
+            .unwrap_or(Value::Null);
+        json!({
+            "name": seat_name(&record[key]),
+            "model": record[key]["config"]["model"],
+            "memory": memory,
+            "usage": record["usage"][key],
+        })
+    };
+    let orders = |side: &str| -> usize {
+        let count = |value: &Value| value.as_array().map_or(0, Vec::len);
+        record["decisions"].as_array().map_or(0, |decisions| {
+            decisions
+                .iter()
+                .filter(|decision| decision["side"] == side)
+                .map(|decision| count(&decision["accepted"]) + count(&decision["rejected"]))
+                .sum()
+        })
+    };
+    json!({
+        "allied": seat("allied", "Allied"),
+        "axis": seat("axis", "Axis"),
+        "winner": record["winner"],
+        "reason": outcome["reason"],
+        "allied_score": outcome["allied_score"].as_i64().unwrap_or(0),
+        "axis_score": outcome["axis_score"].as_i64().unwrap_or(0),
+        "turns": record["turns"],
+        "horizon": record["horizon"],
+        "illegal_allied": record["illegal_allied"],
+        "illegal_axis": record["illegal_axis"],
+        "orders_allied": orders("Allied"),
+        "orders_axis": orders("Axis"),
+    })
+}
+
+fn replay_facts(cache: &ReplayCache, file: &str) -> Option<Value> {
+    let path = replay_path(file)?;
+    let meta = std::fs::metadata(&path).ok()?;
+    let modified = meta.modified().ok()?;
+    if let Some((time, size, facts)) = cache.lock().get(file) {
+        if *time == modified && *size == meta.len() {
+            return Some(facts.clone());
+        }
+    }
+    let record: Value = serde_json::from_str(&std::fs::read_to_string(&path).ok()?).ok()?;
+    let mut facts = record_facts(&record);
+    facts["file"] = json!(file);
+    facts["finished_ms"] = json!(modified
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0));
+    cache
+        .lock()
+        .insert(file.to_string(), (modified, meta.len(), facts.clone()));
+    Some(facts)
+}
+
+/// Finished games, oldest first: the order ratings are worked out in.
+async fn list_replays(State(app): State<AppState>) -> Json<Value> {
     let mut out = Vec::new();
     if let Ok(entries) = std::fs::read_dir(games_dir()) {
         for e in entries.flatten() {
             let name = e.file_name().to_string_lossy().to_string();
             if name.ends_with(".json") {
-                out.push(json!({ "file": name }));
+                out.extend(replay_facts(&app.replay_cache, &name));
             }
         }
     }
+    out.sort_by_key(|facts| facts["finished_ms"].as_u64());
     Json(json!(out))
+}
+
+/// The board a record was played on, as it stood before week 1.
+fn replay_snapshot(record: &Value) -> WsMessage {
+    // Reconstruct the scenario the record was played on: replaying a campaign
+    // over the 12-turn demo map draws the wrong theatre, the wrong objectives and
+    // the wrong names, and a scoreboard built on it would be arithmetic about a
+    // game that was never played.
+    let scenario = record["scenario_id"]
+        .as_str()
+        .and_then(cna_engine::Scenario::by_id)
+        .unwrap_or_else(default_scenario);
+    WsMessage::Snapshot {
+        scenario: scenario.name.clone(),
+        // The record's own horizon, when it has one: a scenario's default can be
+        // overridden at play time (`--turns 111`), and the replay's week counter
+        // is about the game that was played, not the scenario's average.
+        horizon: record["horizon"]
+            .as_u64()
+            .map(|h| h as u32)
+            .unwrap_or(scenario.turn_horizon),
+        map: scenario.map.clone(),
+        objectives: scenario.map.objectives.clone(),
+        depots: depots_of(&scenario.map),
+        allied: seat_name(&record["allied"]),
+        axis: seat_name(&record["axis"]),
+        turn: 0,
+        stage: 1,
+        active: Side::Allied,
+        winner: None,
+        game_over: false,
+        units: scenario.initial_units(),
+    }
+}
+
+#[derive(Deserialize)]
+struct BoardQuery {
+    file: Option<String>,
+}
+
+/// The opening board: of a saved record with `?file=`, otherwise of the campaign
+/// a new game would start. Pages that draw the map without a live stream use it.
+async fn board(Query(query): Query<BoardQuery>) -> Response {
+    let Some(file) = query.file else {
+        let mut scenario = compass_scenario();
+        scenario.turn_horizon = FULL_CAMPAIGN_TURNS;
+        let state = GameState::new(scenario, 0);
+        return Json(json!(snapshot(&state, "", ""))).into_response();
+    };
+    let record = replay_path(&file)
+        .and_then(|path| std::fs::read_to_string(path).ok())
+        .and_then(|text| serde_json::from_str::<Value>(&text).ok());
+    match record {
+        Some(record) => Json(json!(replay_snapshot(&record))).into_response(),
+        None => (
+            StatusCode::NOT_FOUND,
+            Json(json!({"error": "replay not found"})),
+        )
+            .into_response(),
+    }
 }
 
 async fn replay_ws(
@@ -1825,35 +2454,7 @@ async fn serve_replay(mut socket: WebSocket, file: String) {
         return;
     };
 
-    // Reconstruct the scenario the record was played on: replaying a campaign
-    // over the 12-turn demo map draws the wrong theatre, the wrong objectives and
-    // the wrong names, and a scoreboard built on it would be arithmetic about a
-    // game that was never played.
-    let scenario = record["scenario_id"]
-        .as_str()
-        .and_then(cna_engine::Scenario::by_id)
-        .unwrap_or_else(default_scenario);
-    let snap = WsMessage::Snapshot {
-        scenario: scenario.name.clone(),
-        // The record's own horizon, when it has one: a scenario's default can be
-        // overridden at play time (`--turns 111`), and the replay's week counter
-        // is about the game that was played, not the scenario's average.
-        horizon: record["horizon"]
-            .as_u64()
-            .map(|h| h as u32)
-            .unwrap_or(scenario.turn_horizon),
-        map: scenario.map.clone(),
-        objectives: scenario.map.objectives.clone(),
-        depots: depots_of(&scenario.map),
-        allied: seat_name(&record["allied"]),
-        axis: seat_name(&record["axis"]),
-        turn: 0,
-        stage: 1,
-        active: Side::Allied,
-        winner: None,
-        game_over: false,
-        units: scenario.initial_units(),
-    };
+    let snap = replay_snapshot(&record);
     if socket.send(to_text(&snap)).await.is_err() {
         return;
     }
@@ -1924,6 +2525,9 @@ async fn main() {
         next_id: Arc::new(AtomicU64::new(next_game_id_in(&games_dir()))),
         roster_lock: Arc::new(Mutex::new(())),
         provider_lock: Arc::new(Mutex::new(())),
+        replay_cache: Arc::new(Mutex::new(HashMap::new())),
+        tournaments: Arc::new(Mutex::new(tournament::load_all(&tournaments_dir()))),
+        runners: Arc::new(Mutex::new(HashMap::new())),
     };
 
     let app = Router::new()
@@ -1941,6 +2545,10 @@ async fn main() {
         .route("/api/games/:id/play", post(play_game))
         .route("/api/games/:id/pause", post(pause_game))
         .route("/api/games/:id/step", post(step_game))
+        .route("/api/tournaments", get(list_tournaments).post(create_tournament))
+        .route("/api/tournaments/:id/stop", post(stop_tournament))
+        .route("/api/tournaments/:id/resume", post(resume_tournament))
+        .route("/api/board", get(board))
         .route("/api/replays", get(list_replays))
         .route("/api/replay/:file", get(replay_record))
         .route("/api/analyze/:file", get(analyze))
@@ -1959,9 +2567,9 @@ async fn main() {
 #[cfg(test)]
 mod tests {
     use super::{
-        next_game_id_in, normalize_player, replay_path, GameControl, PlayerDef, StepSize,
+        next_game_id_in, normalize_player, replay_path, GameControl, PlayerDef, Side, StepSize,
     };
-    use cna_models::TurnGate;
+    use cna_models::{Thought, TurnGate};
     use std::sync::Arc;
     use std::time::Duration;
 
@@ -2086,6 +2694,34 @@ mod tests {
         .unwrap();
         assert!(!task.is_finished());
         task.abort();
+    }
+
+    #[test]
+    fn a_transcript_joins_pieces_and_keeps_calls_apart() {
+        let asked = |turn| Thought::Asked { turn, added: None };
+        let mut transcript = super::Transcript::default();
+        let sent = transcript.add([
+            (Side::Axis, asked(1)),
+            (Side::Axis, Thought::Thinking("Tob".into())),
+            (Side::Axis, Thought::Thinking("ruk".into())),
+        ]);
+        assert_eq!(sent.len(), 2);
+        transcript.add([
+            (Side::Axis, Thought::Thinking(" first".into())),
+            (Side::Axis, Thought::Reply("[]".into())),
+            (Side::Allied, asked(1)),
+        ]);
+        assert_eq!(transcript.seq, 5);
+        assert_eq!(transcript.calls.len(), 2);
+        let texts: Vec<_> = transcript.calls[0].parts.iter().map(|p| p.text.as_str()).collect();
+        assert_eq!(texts, ["", "Tobruk first", "[]"]);
+        for turn in 2..40 {
+            transcript.add([(Side::Axis, asked(turn))]);
+        }
+        assert_eq!(transcript.calls.len(), super::TRANSCRIPT_CALLS + 1, "each side keeps its own");
+        transcript.add([(Side::Allied, Thought::Reply("hold".into()))]);
+        assert_eq!(transcript.calls[0].parts.last().unwrap().text, "hold");
+        assert_eq!(transcript.calls.last().unwrap().turn, 39);
     }
 
     #[test]
