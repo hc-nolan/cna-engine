@@ -94,6 +94,8 @@ export interface RecordDecision {
   rejected?: RejectedAction[];
   ended_turn?: boolean;
   implicit?: boolean;
+  /** Why the model gave no plan, when it gave none. */
+  model_error?: string;
 }
 
 export interface RecordFile {

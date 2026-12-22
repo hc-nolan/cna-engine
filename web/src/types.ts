@@ -158,6 +158,37 @@ export interface ControlInfo {
   finished: boolean;
 }
 
+/** A piece of a model call. `asked` opens a call; its text is what the request added to the map. */
+export interface ThoughtPart {
+  kind: 'asked' | 'thinking' | 'reply' | 'retrying' | 'failed';
+  text: string;
+}
+export interface ModelCall {
+  side: Side;
+  turn: number;
+  parts: ThoughtPart[];
+}
+
+/** What one side's model has used so far. A turn here is one request to the model. */
+export interface SeatUsage {
+  agentTurns: number;
+  /** Includes the cached ones. */
+  inputTokens: number;
+  cachedTokens: number;
+  /** Includes the reasoning ones. */
+  outputTokens: number;
+  reasoningTokens: number;
+  /** Time spent waiting on the model. */
+  modelMs: number;
+  /** Left out when some call had no known price. */
+  costUsd?: number | null;
+  /** Some of the cost comes from list prices, not from what was charged. */
+  estimated: boolean;
+  /** Calls the provider gave no token count for. */
+  uncounted: number;
+  unpriced: number;
+}
+
 export type WsMessage =
   | {
       type: 'snapshot';
@@ -186,6 +217,9 @@ export type WsMessage =
   | { type: 'control'; turn: number; stage: number; waiting: boolean; running: boolean; finished: boolean }
   | { type: 'decision'; decision: import('./story.ts').RecordDecision }
   | { type: 'history'; events: Event[]; decisions: Array<import('./story.ts').RecordDecision> }
+  | { type: 'thought'; seq: number; side: Side; turn: number; part: ThoughtPart }
+  | { type: 'transcript'; calls: ModelCall[] }
+  | { type: 'usage'; allied: SeatUsage; axis: SeatUsage }
   | { type: 'error'; message: string };
 
 export interface GameSummary {
