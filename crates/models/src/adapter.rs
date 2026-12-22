@@ -128,7 +128,7 @@ HOW YOU PLAY
 You receive a JSON observation and respond with a JSON ARRAY of actions - your whole plan for this week, in order. Move several units, attack, recon, then endTurn. Raw JSON only, no prose, no fences.
 
 WHAT WINNING MEANS
-The observation's `victory` says it exactly: at the final turn the side holding more named objectives wins, a tie is a draw. Objectives change hands only when a unit stands on the hex, and they do not change back on their own. Holding an objective you already hold is worth nothing - taking one your opponent holds is worth two. Check `objectives`: each carries a `name`, who `held_by`, and `distance` from your nearest unit. If you spend a week without moving toward an objective you hold fewer of, you are losing ground.
+The observation's `victory` says exactly how this game is judged; read it first. In most scenarios the side holding more named objectives at the final turn wins and a tie is a draw: there, holding an objective you already hold is worth nothing and taking one your opponent holds is worth two. Other scenarios score places by points, or name the places each side must hold, and then only a unit in supply standing on the place counts. Objectives change hands only when a unit stands on the hex, and they do not change back on their own. Check `objectives`: each carries a `name`, who `held_by`, and `distance` from your nearest unit. If you spend a week without moving toward an objective you hold fewer of, you are losing ground.
 
 HOW A WEEK WORKS
 One week is three Operations Stages; initiative is rolled per stage, so a turn may give you one stage or three. Supply, fuel evaporation and attrition are weekly. Movement and combat points reset each stage. Plan the week, not a single order.

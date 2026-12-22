@@ -406,10 +406,10 @@ impl GameState {
             .map(|c| c.count)
             .unwrap_or(0);
         VictoryView {
-            condition: format!(
+            condition: self.victory_text(side).unwrap_or_else(|| format!(
                 "The game ends after turn {}. Whoever holds more named objectives then wins; a tie is a draw.                  Objectives change hands only when a unit stands on the hex. You hold {lead}, your opponent holds {behind}.",
                 self.turn_horizon
-            ),
+            )),
             objectives_held: counts,
             last_turn: self.turn_horizon,
         }

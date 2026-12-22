@@ -35,7 +35,8 @@ cargo run -p cna-bench -- --config agents.json --games 4 --seed 7
 ```
 
 The benchmark reports Elo and how often each player gave an illegal order. Records are saved in
-`games/`. `--list-scenarios` lists the five scenarios and `--scenario <id>` picks one. Most of them
+`games/`. `--list-scenarios` lists the scenarios (every one the rulebook prints, up to the
+111-week campaign) and `--scenario <id>` picks one. Most of them
 favour one side, so treat Elo with caution; `scripts/scenario-balance.sh` shows by how much.
 
 ## Memory

@@ -7,6 +7,7 @@
 //! submitting side's fog-of-war view.
 
 pub mod action;
+pub mod campaign;
 pub mod charts;
 pub mod events;
 pub mod fog;
@@ -23,8 +24,8 @@ pub use action::{Action, ActionError, ActionErrorKind};
 pub use events::{Event, EventLog};
 pub use fog::{Observation, Role, RoleView};
 pub use map::{Hex, Map, MapHex, Site, Terrain};
-pub use scenario::{compass_scenario, default_scenario, full_map, Scenario};
+pub use scenario::{campaign_scenario, compass_scenario, default_scenario, full_map, Scenario};
 pub use side::{Nationality, Side};
 pub use state::{GameState, Phase};
 pub use unit::{SupplyStatus, Unit, UnitId, UnitType};
-pub use victory::{Outcome, VictoryReason};
+pub use victory::{Grade, Outcome, VictoryReason};

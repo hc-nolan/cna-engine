@@ -40,7 +40,16 @@ fn every_scenario_builds() {
 /// every existing record depends on — so it is exempt, not fixed under us.
 #[test]
 fn transcribed_scenarios_put_one_unit_in_a_hex() {
-    for id in ["desert-fox", "crusader", "el-alamein"] {
+    for id in [
+        "graziani",
+        "desert-fox",
+        "crusader",
+        "el-alamein",
+        "last-chance",
+        "long-retreat",
+        "campaign",
+        "campaign-rommel",
+    ] {
         let scenario = Scenario::by_id(id).unwrap();
         let mut seen = HashSet::new();
         for unit in &scenario.units {
@@ -103,5 +112,23 @@ fn no_unit_starts_the_game_without_a_legal_move() {
                 unit.contact
             );
         }
+    }
+}
+
+/// The printed lengths: GT1-6, GT1-20, GT26-38, GT57-65, GT102, GT102-111, and the
+/// two campaigns that both stop at GT111.
+#[test]
+fn printed_scenarios_run_their_printed_length() {
+    for (id, turns) in [
+        ("graziani", 6),
+        ("compass-full", 20),
+        ("desert-fox", 13),
+        ("crusader", 8),
+        ("last-chance", 1),
+        ("long-retreat", 10),
+        ("campaign", 111),
+        ("campaign-rommel", 86),
+    ] {
+        assert_eq!(Scenario::by_id(id).unwrap().turn_horizon, turns, "{id}");
     }
 }

@@ -82,6 +82,12 @@ pub fn summarize(events: &[Event]) -> GameSummary {
                 s.reinforcements.push(name.clone());
                 s.timeline.push(format!("+ {name} arrives"));
             }
+            Event::Withdrawal { name, .. } => {
+                s.timeline.push(format!("- {name} withdrawn from the theatre"));
+            }
+            Event::DepotCaptured { name, side, .. } => {
+                s.timeline.push(format!("⚑ {side} captures {name}"));
+            }
             Event::IllegalAction { side, .. } => match side {
                 Side::Allied => s.illegal_allied += 1,
                 Side::Axis => s.illegal_axis += 1,

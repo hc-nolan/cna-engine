@@ -1,6 +1,7 @@
 //! Game state and turn sequencing. The engine owns all mutation; agents only
 //! submit [`Action`]s via [`GameState::apply`].
 
+use crate::campaign::CampaignRules;
 use crate::events::{Event, EventLog};
 use crate::map::{Hex, Map};
 use crate::rng::Rng;
@@ -55,6 +56,12 @@ pub struct GameState {
     /// The standing intent each unit is executing, as the side that owns it wrote
     /// it. Ordered by unit id so the observation is byte-identical across runs.
     pub(crate) plans: BTreeMap<UnitId, Plan>,
+    /// The scenario's own rules beyond the engine's defaults.
+    #[serde(default)]
+    pub(crate) rules: CampaignRules,
+    /// Consecutive stage ends at which the Axis held every Delta city hex.
+    #[serde(default)]
+    pub(crate) city_stages: u8,
 }
 
 /// A unit's standing intent. It is the model's own sentence about what it is doing,
@@ -164,6 +171,8 @@ impl GameState {
             truck_pool: pool,
             reinforcements: scenario.reinforcements,
             plans: BTreeMap::new(),
+            rules: scenario.rules,
+            city_stages: 0,
         };
 
         state.log.push(Event::GameStart {
@@ -188,6 +197,7 @@ impl GameState {
     /// Start a new Game-Turn (week): reinforcements, initiative, weekly supply and
     /// attrition for both sides, then the first Operations Stage.
     pub(crate) fn begin_week(&mut self) {
+        self.withdraw_formations();
         self.place_reinforcements();
         self.stage = 1;
         self.first_this_turn = self.roll_first();
@@ -238,7 +248,12 @@ impl GameState {
         if self.check_elimination() {
             return;
         }
+        self.capture_depots();
         if self.active == self.first_this_turn.other() {
+            if let Some(outcome) = self.automatic_victory() {
+                self.finish(outcome);
+                return;
+            }
             // Both sides have acted this Operations Stage.
             if self.stage >= 3 {
                 if self.turn >= self.turn_horizon {
@@ -272,7 +287,7 @@ impl GameState {
         self.reinforcements = remaining;
 
         for spec in to_place {
-            let hex = Hex::from_offset(spec.row, spec.col);
+            let hex = self.arrival_hex(Hex::from_offset(spec.row, spec.col));
             let id = self.next_unit_id;
             self.next_unit_id += 1;
             let unit = Unit::new(
@@ -370,7 +385,7 @@ impl GameState {
     /// side's haul budget. Multi-source Dijkstra over passable ground; the map is
     /// a few thousand hexes, so this is cheaper than it looks and it is computed
     /// once per supply phase, not per unit.
-    fn truck_reach(&self, depot: Hex, budget: u32) -> HashMap<Hex, u32> {
+    pub(crate) fn truck_reach(&self, depot: Hex, budget: u32) -> HashMap<Hex, u32> {
         use std::cmp::Reverse;
         use std::collections::BinaryHeap;
         let mut best: HashMap<Hex, u32> = HashMap::from([(depot, 0)]);
@@ -640,12 +655,14 @@ impl GameState {
             .units
             .values()
             .filter(|u| !u.eliminated() && u.side == Side::Allied)
-            .count();
+            .count()
+            + self.still_to_come(Side::Allied);
         let axis = self
             .units
             .values()
             .filter(|u| !u.eliminated() && u.side == Side::Axis)
-            .count();
+            .count()
+            + self.still_to_come(Side::Axis);
 
         if allied == 0 && axis == 0 {
             self.finish(Outcome {
@@ -653,6 +670,7 @@ impl GameState {
                 reason: VictoryReason::Draw,
                 allied_score: 0,
                 axis_score: 0,
+                grade: None,
             });
             return true;
         }
@@ -662,6 +680,7 @@ impl GameState {
                 reason: VictoryReason::Elimination,
                 allied_score: 0,
                 axis_score: self.objectives_controlled(Side::Axis),
+                grade: None,
             });
             return true;
         }
@@ -671,10 +690,21 @@ impl GameState {
                 reason: VictoryReason::Elimination,
                 allied_score: self.objectives_controlled(Side::Allied),
                 axis_score: 0,
+                grade: None,
             });
             return true;
         }
         false
+    }
+
+    /// Formations still at sea that will land before the game ends. In an open theatre
+    /// they keep a side in the war; the shorter scenarios end when the last unit
+    /// on the map is gone.
+    fn still_to_come(&self, side: Side) -> usize {
+        if !self.rules.open_theatre {
+            return 0;
+        }
+        self.reinforcements.iter().filter(|(turn, spec)| spec.side == side && *turn <= self.turn_horizon).count()
     }
 
     pub fn objectives_controlled(&self, side: Side) -> i32 {
@@ -694,6 +724,10 @@ impl GameState {
     }
 
     fn resolve_horizon(&mut self) {
+        if let Some(outcome) = self.judge() {
+            self.finish(outcome);
+            return;
+        }
         let allied = self.objectives_controlled(Side::Allied);
         let axis = self.objectives_controlled(Side::Axis);
         let (winner, reason) = if allied > axis {
@@ -708,6 +742,7 @@ impl GameState {
             reason,
             allied_score: allied,
             axis_score: axis,
+            grade: None,
         });
     }
 
@@ -722,9 +757,7 @@ impl GameState {
                 reason: outcome.reason,
             });
         }
-        self.log.push(Event::GameOver {
-            outcome: outcome.clone(),
-        });
+        self.log.push(Event::GameOver { outcome });
     }
 
     pub fn is_over(&self) -> bool {
@@ -822,6 +855,18 @@ impl GameState {
         }
 
         out.push_str(&format!("reinforcements={}\n", self.reinforcements.len()));
+        // Only where the state exists, so the older scenarios' digests stand.
+        if self.rules.automatic.is_some() {
+            out.push_str(&format!("city_stages={}\n", self.city_stages));
+        }
+        if self.rules.open_theatre {
+            for side in [Side::Allied, Side::Axis] {
+                let mut depots: Vec<(i16, i16)> =
+                    self.map.depots_of(side).iter().map(|h| (h.r, h.q)).collect();
+                depots.sort_unstable();
+                out.push_str(&format!("depots={side:?}|{depots:?}\n"));
+            }
+        }
         out
     }
 }

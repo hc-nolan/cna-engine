@@ -427,6 +427,17 @@ impl Map {
         hex
     }
 
+    /// Hand a depot to `side`, keeping its name and capacity. Returns the name.
+    pub fn set_depot_side(&mut self, hex: Hex, side: Side) -> Option<String> {
+        match self.get_mut(hex)?.site.as_mut()? {
+            Site::Depot { side: owner, name, .. } | Site::DepotObjective { side: owner, name, .. } => {
+                *owner = side;
+                Some(name.clone())
+            }
+            Site::Objective { .. } => None,
+        }
+    }
+
     pub fn depots_of(&self, side: Side) -> Vec<Hex> {
         self.depots
             .iter()

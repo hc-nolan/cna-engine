@@ -552,6 +552,28 @@ pub fn render_event(event: &Event) -> Option<MemoryEvent> {
             Some(side.to_string()),
             format!("Game-Turn {turn}: {name} (unit {unit}, {side}) was eliminated"),
         ),
+        Event::Withdrawal {
+            turn,
+            unit,
+            name,
+            side,
+        } => (
+            "withdrawal",
+            Some(*turn),
+            Some(side.to_string()),
+            format!("Game-Turn {turn}: {name} (unit {unit}, {side}) was withdrawn from the theatre"),
+        ),
+        Event::DepotCaptured {
+            turn,
+            hex,
+            name,
+            side,
+        } => (
+            "depot-captured",
+            Some(*turn),
+            Some(side.to_string()),
+            format!("Game-Turn {turn}: {side} captured the depot {name} at {}", render_hex(*hex)),
+        ),
         Event::Victory { turn, side, reason } => (
             "victory",
             Some(*turn),
@@ -682,7 +704,9 @@ fn entities_of(event: &Event) -> Vec<String> {
             out.extend([unit(*attacker), unit(*defender)]);
         }
         Event::Retreat { unit: u, from, to, .. } => out.extend([unit(*u), hex(*from), hex(*to)]),
+        Event::DepotCaptured { hex: h, .. } => out.push(hex(*h)),
         Event::Elimination { unit: u, .. }
+        | Event::Withdrawal { unit: u, .. }
         | Event::Supply { unit: u, .. }
         | Event::Pasta { unit: u, .. } => out.push(unit(*u)),
         Event::AirRecon { squadron, target, .. } => out.extend([unit(*squadron), hex(*target)]),
@@ -756,6 +780,9 @@ fn render_reason(reason: cna_engine::VictoryReason) -> &'static str {
         cna_engine::VictoryReason::Elimination => "elimination",
         cna_engine::VictoryReason::ObjectiveControl => "objective control",
         cna_engine::VictoryReason::Draw => "a draw",
+        cna_engine::VictoryReason::Points => "victory points",
+        cna_engine::VictoryReason::Conditions => "the scenario's victory conditions",
+        cna_engine::VictoryReason::Automatic => "automatic victory",
     }
 }
 
@@ -773,6 +800,8 @@ fn event_belongs_to(event: &Event, side: Side, state: &GameState) -> bool {
     }
     match event {
         Event::GameStart { .. } | Event::Victory { .. } | Event::GameOver { .. } => true,
+        // Whoever lost the port knows it as well as whoever took it.
+        Event::DepotCaptured { .. } => true,
         // Tonnage delivered is Axis logistics, and the Allied player does not get
         // to read the enemy's supply columns for free.
         Event::Convoy { .. } => side == Side::Axis,
@@ -782,6 +811,7 @@ fn event_belongs_to(event: &Event, side: Side, state: &GameState) -> bool {
         | Event::Supply { side: s, .. }
         | Event::Evaporation { side: s, .. }
         | Event::Elimination { side: s, .. }
+        | Event::Withdrawal { side: s, .. }
         | Event::Reinforcement { side: s, .. }
         | Event::IllegalAction { side: s, .. } => *s == side,
         Event::Move { unit, .. } | Event::Retreat { unit, .. } | Event::Pasta { unit, .. } => {

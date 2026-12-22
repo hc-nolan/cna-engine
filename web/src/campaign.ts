@@ -439,6 +439,9 @@ export function sideTotals(campaign: Campaign, side: Side): SideTotals {
 export function resultText(winner: Side | null, reason: string | undefined, winnerScore: number, loserScore: number): string {
   if (!winner) return `drew ${winnerScore} to ${loserScore}`;
   if (reason === 'Elimination') return 'wins by elimination';
+  if (reason === 'Automatic') return 'wins outright';
+  // Conditions are met or not; the scores behind them are grades, not a tally.
+  if (reason === 'Conditions') return 'wins on the victory conditions';
   return `wins ${Math.max(winnerScore, loserScore)} to ${Math.min(winnerScore, loserScore)}`;
 }
 
