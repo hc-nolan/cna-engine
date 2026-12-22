@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { Brain } from '../src/brain.ts';
-import { hashingEmbedder } from '../src/embed.ts';
+import { hashingEmbedder, openAiEmbedder } from '../src/embed.ts';
 import { fakeLlm } from '../src/llm.ts';
 import { Store } from '../src/store.ts';
 
@@ -252,6 +252,23 @@ test('a neighbour below the embedder floor is not about the query', async () => 
     brain.close();
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('the built-in embedder floors are on the scale the store scores with', async () => {
+  // The store scores (1 + cosine) / 2. A floor written as a cosine is below every
+  // score, so it filters nothing and an unrelated question returns every fact.
+  const dir = mkdtempSync(join(tmpdir(), 'memory-'));
+  const brain = Brain.open({ root: dir, player: 'axis-01', embedder: hashingEmbedder() });
+  try {
+    await brain.note({ sessionId: 's', text: 'Fuel evaporates at nine percent weekly', slot: 'fuel', entities: ['fuel'] });
+    const far = await brain.recall({ query: 'which garrison held Tobruk' });
+    assert.ok(!far.pointers.some((p) => p.via === 'vector'), 'no shared words, so not a neighbour');
+  } finally {
+    brain.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+  assert.ok(openAiEmbedder({ baseUrl: 'http://x', model: 'm', dim: 4 }).relevanceFloor > 0.5);
+  assert.equal(openAiEmbedder({ baseUrl: 'http://x', model: 'm', dim: 4, relevanceFloor: 0.72 }).relevanceFloor, 0.72);
 });
 
 test('opening a store does not rewrite it', async () => {

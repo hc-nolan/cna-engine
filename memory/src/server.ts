@@ -140,6 +140,13 @@ function listPlayers(): string[] {
 /** One brain per player, opened on first use. */
 const brains = new Map<string, Brain>();
 
+export function parseFloor(value: string | undefined): number | undefined {
+  if (!value) return undefined;
+  const floor = Number(value);
+  if (!(floor >= 0 && floor <= 1)) throw new Error(`MEMORY_EMBED_FLOOR must be between 0 and 1, got ${value}`);
+  return floor;
+}
+
 export async function embedderFromEnv(): Promise<Embedder | undefined> {
   const kind = (process.env.MEMORY_EMBED ?? 'none').toLowerCase();
   if (kind === 'none' || kind === 'off') return undefined;
@@ -161,9 +168,10 @@ export async function embedderFromEnv(): Promise<Embedder | undefined> {
       model,
       dim: Number(process.env.MEMORY_EMBED_DIM ?? 1024),
       apiKey: secret('MEMORY_EMBED_KEY'),
+      relevanceFloor: parseFloor(process.env.MEMORY_EMBED_FLOOR),
     });
   }
-  throw new Error(`unknown MEMORY_EMBED ${kind} (use none|hash|openai)`);
+  throw new Error(`unknown MEMORY_EMBED ${kind} (use none|hash|local|openai)`);
 }
 
 export function llmFromEnv(): Llm | undefined {

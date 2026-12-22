@@ -156,6 +156,8 @@ asserts both halves of that claim.
 | --- | --- |
 | `MEMORY_ROOT` | where player brains live (`players/`, a directory per player) |
 | `MEMORY_EMBED` | `none` \| `hash` \| `local` \| `openai` — `local` is bge-small-en-v1.5 in-process, 384d, ~6 ms per text |
+| `MEMORY_EMBED_URL` / `_MODEL` / `_DIM` / `_KEY` | `openai` only: any OpenAI-compatible embeddings endpoint, Ollama included |
+| `MEMORY_EMBED_FLOOR` | `openai` only: minimum score (0–1, unrelated text is at least ~0.5) for a fact or procedure to be recalled; default `0.65`, `0.72` suits `bge-m3` |
 | `MEMORY_LLM_URL` / `_MODEL` / `_KEY` | any OpenAI-compatible endpoint for `reflect` |
 | `MEMORY_LLM_KEY_FILE` | path to a file holding the key (nothing on a command line) |
 | `MEMORY_URL` | when set, the CLI and MCP server act as clients of a running daemon |
