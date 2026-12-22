@@ -271,6 +271,28 @@ test('the built-in embedder floors are on the scale the store scores with', asyn
   assert.equal(openAiEmbedder({ baseUrl: 'http://x', model: 'm', dim: 4, relevanceFloor: 0.72 }).relevanceFloor, 0.72);
 });
 
+test('the query prefix goes on what is searched for, not on what is stored', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'memory-'));
+  const sent: string[] = [];
+  t.mock.method(globalThis, 'fetch', async (_url: string, init: { body: string }) => {
+    const { input } = JSON.parse(init.body) as { input: string[] };
+    sent.push(...input);
+    return Response.json({ data: input.map((_, index) => ({ index, embedding: [1, 0, 0, 0] })) });
+  });
+  const embedder = openAiEmbedder({ baseUrl: 'http://x', model: 'm', dim: 4, queryPrefix: 'Query:' });
+  const brain = Brain.open({ root: dir, player: 'axis-01', embedder });
+  try {
+    await brain.note({ sessionId: 's', text: 'Fuel evaporates', slot: 'fuel', entities: ['fuel'] });
+    await brain.recall({ query: 'petrol losses' });
+    assert.ok(sent.includes('Fuel evaporates'), 'a note is embedded as it is');
+    assert.ok(sent.includes('Query:petrol losses'), 'a query carries the prefix');
+    assert.equal(sent.filter((text) => text.startsWith('Query:')).length, 1);
+  } finally {
+    brain.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('opening a store does not rewrite it', async () => {
   // The committed brain ships in the repository, so a `serve` or an inspector
   // visit must be a read: `git status` showing a modified store is a judge's

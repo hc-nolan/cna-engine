@@ -25,7 +25,8 @@ export interface Embedder {
    * "nearest" into "related".
    */
   readonly relevanceFloor: number;
-  embed(texts: string[]): Promise<number[][]>;
+  /** `as` matters to models that expect a search query to be marked as one. */
+  embed(texts: string[], as?: 'document' | 'query'): Promise<number[][]>;
 }
 
 export interface OpenAiEmbedderOptions {
@@ -36,6 +37,11 @@ export interface OpenAiEmbedderOptions {
   timeoutMs?: number;
   /** Overrides `DEFAULT_OPENAI_FLOOR`; the right value depends on the model. */
   relevanceFloor?: number;
+  /**
+   * Put before a query and never before stored text, for a model trained that way
+   * (qwen3-embedding). It is not part of the id: stored vectors do not depend on it.
+   */
+  queryPrefix?: string;
 }
 
 /** Cosine 0.3, which is what text-embedding-3-small needs to stop returning everything. */
@@ -51,15 +57,16 @@ export function openAiEmbedder(options: OpenAiEmbedderOptions): Embedder {
     id: `openai:${options.model}:${options.dim}`,
     dim: options.dim,
     relevanceFloor: options.relevanceFloor ?? DEFAULT_OPENAI_FLOOR,
-    async embed(texts: string[]): Promise<number[][]> {
+    async embed(texts: string[], as: 'document' | 'query' = 'document'): Promise<number[][]> {
       if (texts.length === 0) return [];
+      const input = as === 'query' && options.queryPrefix ? texts.map((text) => options.queryPrefix + text) : texts;
       const response = await fetch(`${base}/embeddings`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
           ...(options.apiKey ? { authorization: `Bearer ${options.apiKey}` } : {}),
         },
-        body: JSON.stringify({ model: options.model, input: texts }),
+        body: JSON.stringify({ model: options.model, input }),
         signal: AbortSignal.timeout(timeout),
       });
       if (!response.ok) {
