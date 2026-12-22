@@ -462,11 +462,10 @@ impl GameState {
                 }
             }
             for next in hex.neighbors() {
-                let Some(cell) = self.map.get(next) else { continue };
-                if !cell.terrain.passable() || self.occupied_by_any(next) {
+                if !self.map.enterable(next) || self.occupied_by_any(next) {
                     continue;
                 }
-                let total = cp + cell.terrain.move_cost(mobile) as u32;
+                let total = cp + self.map.entry_cost(next, mobile) as u32;
                 if total > budget {
                     continue;
                 }
@@ -631,13 +630,10 @@ impl GameState {
         best.insert(start, (0, vec![start]));
         while let Some((hex, cp, path)) = queue.pop_front() {
             for next in hex.neighbors() {
-                let Some(cell) = self.map.get(next) else {
-                    continue;
-                };
-                if !cell.terrain.passable() || self.occupied_by_any(next) {
+                if !self.map.enterable(next) || self.occupied_by_any(next) {
                     continue;
                 }
-                let total = cp + cell.terrain.move_cost(motorized) as u32;
+                let total = cp + self.map.entry_cost(next, motorized) as u32;
                 if total > budget {
                     continue;
                 }

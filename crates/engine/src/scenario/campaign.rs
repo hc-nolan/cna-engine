@@ -31,7 +31,7 @@ const EL_AGHEILA: Printed = ('A', 18, 16);
 const MARBLE_ARCH: Printed = ('A', 21, 9);
 const MERSA_BREGA: Printed = ('A', 20, 21);
 /// One of §61.44's Axis dumps, where `desert_fox_base` puts it.
-const AXIS_DUMP: Printed = ('A', 23, 10);
+const AXIS_DUMP: Printed = ('A', 21, 10);
 /// The nearest on-map port to the off-map Tripoli box (see `desert_fox_scenario`).
 const TRIPOLI_BASE: Printed = ('A', 20, 10);
 const ALEXANDRIA: [Printed; 2] = [('E', 36, 13), ('E', 37, 14)];
@@ -112,13 +112,9 @@ impl Theatre {
         self.map.set_terrain(row, col, terrain);
     }
 
-    /// Can a unit walk onto this hex? Swamp takes a road.
+    /// Can a unit stand on this hex? Swamp never counts as dry ground, road or no.
     fn dry(&self, hex: Hex) -> bool {
-        self.can_stand(hex, &[])
-            && self
-                .map
-                .get(hex)
-                .is_some_and(|c| c.terrain != Terrain::Swamp)
+        self.map.standable(hex)
     }
 
     /// Everywhere a unit could walk to from `start`.

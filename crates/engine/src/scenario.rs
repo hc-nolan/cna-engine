@@ -245,11 +245,41 @@ fn full_map_cells() -> (Vec<(Hex, Terrain)>, i16, i16) {
     (cells, min_row, min_col)
 }
 
-/// Parse the transcribed CNA map (docs/data/map-terrain.md) into a full `Map`,
-/// resolving ambiguous `?` cells to a neighbor-based placeholder.
+/// The swamp hexes a road or railway crosses (\u00a78.37): a unit enters these at
+/// the road cost instead of being barred by the swamp. Transcribed from the map
+/// image; the rest of the road network is not yet encoded.
+const SWAMP_ROAD_HEXES: &[(char, i16, i16)] = &[
+    ('E', 33, 12),
+    ('E', 34, 12),
+    ('E', 34, 13),
+    ('E', 34, 14),
+    ('E', 39, 21),
+];
+
+/// Mark the road/rail crossings over swamp on the full map. Shares
+/// [`Theatre::at`]'s printed-coordinate conversion.
+fn add_full_map_roads(map: &mut Map, min_row: i16, min_col: i16) {
+    for &(sheet, cc, rr) in SWAMP_ROAD_HEXES {
+        let t = match sheet {
+            'A' => 0,
+            'B' => 33,
+            'C' => 66,
+            'D' => 99,
+            _ => 132,
+        };
+        let (row, col) = Hex::new(cc, rr + t - (cc + 1) / 2).to_offset();
+        map.add_road(Hex::from_offset(row - min_row, col - min_col));
+    }
+}
+
+/// Parse the transcribed CNA map (docs/data/map-terrain.md) into a full `Map`.
+/// Every in-zone hex carries terrain read from the map; swamp hexes crossed by a
+/// road or railway are recorded in [`Map::roads`] so \u00a78.37 lets units enter them.
 pub fn full_map() -> Map {
-    let (cells, _, _) = full_map_cells();
-    Map::from_axial_hexes(cells)
+    let (cells, min_row, min_col) = full_map_cells();
+    let mut map = Map::from_axial_hexes(cells);
+    add_full_map_roads(&mut map, min_row, min_col);
+    map
 }
 
 /// The Italian Campaign / Operation Compass setup on the full transcribed map
@@ -455,8 +485,10 @@ struct Theatre {
 impl Theatre {
     fn new() -> Self {
         let (cells, min_row, min_col) = full_map_cells();
+        let mut map = Map::from_axial_hexes(cells);
+        add_full_map_roads(&mut map, min_row, min_col);
         Theatre {
-            map: Map::from_axial_hexes(cells),
+            map,
             min_row,
             min_col,
         }
@@ -549,12 +581,7 @@ impl Theatre {
 
     /// Can a unit stand on this hex at all?
     fn can_stand(&self, hex: Hex, taken: &[Hex]) -> bool {
-        !taken.contains(&hex)
-            && self
-                .map
-                .get(hex)
-                .map(|mh| mh.terrain.passable())
-                .unwrap_or(false)
+        !taken.contains(&hex) && self.map.standable(hex)
     }
 
     /// Is there anywhere to go from this hex?
@@ -707,7 +734,7 @@ fn desert_fox_base(mut theatre: Theatre) -> DesertFox {
     // Nofilia", and their base is the Tripoli holding box, which is off the map
     // — so the base becomes the nearest on-map port, Ras el Ali.
     theatre.port('A', 20, 10, Side::Axis, "Ras el Ali (Tripoli base)", 100);
-    for (sheet, cc, rr) in [('A', 18, 16), ('A', 23, 10), ('A', 27, 3)] {
+    for (sheet, cc, rr) in [('A', 18, 16), ('A', 21, 10), ('A', 27, 3)] {
         theatre.port(sheet, cc, rr, Side::Axis, "Axis dump", 100);
     }
     // §61.36: the Commonwealth player's nine dumps "may be placed at any of the

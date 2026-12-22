@@ -190,11 +190,13 @@ impl GameState {
                     "path steps must be adjacent",
                 ));
             }
-            let mh = self
-                .map
-                .get(h)
-                .ok_or_else(|| ActionError::new(ActionErrorKind::UnknownHex, "hex out of bounds"))?;
-            if !mh.terrain.passable() {
+            if self.map.get(h).is_none() {
+                return Err(ActionError::new(
+                    ActionErrorKind::UnknownHex,
+                    "hex out of bounds",
+                ));
+            }
+            if !self.map.enterable(h) {
                 return Err(ActionError::new(
                     ActionErrorKind::ImpassableHex,
                     "hex is impassable",
@@ -206,7 +208,7 @@ impl GameState {
                     "hex is occupied",
                 ));
             }
-            cp += mh.terrain.move_cost(motorized) as u32;
+            cp += self.map.entry_cost(h, motorized) as u32;
             prev = h;
         }
         if unit.movement < cp as u8 {
@@ -244,11 +246,7 @@ impl GameState {
         let motorized = self.units[&unit_id].kind.is_mobile();
         let mut cp = 0u32;
         for w in path.windows(2) {
-            cp += self
-                .map
-                .get(w[1])
-                .map(|m| m.terrain.move_cost(motorized) as u32)
-                .unwrap_or(0);
+            cp += self.map.entry_cost(w[1], motorized) as u32;
         }
         let from = path[0];
         let to = *path.last().unwrap();
@@ -514,11 +512,7 @@ impl GameState {
             let candidates: Vec<Hex> = cur
                 .neighbors()
                 .into_iter()
-                .filter(|&h| {
-                    self.map.in_bounds(h)
-                        && self.map.get(h).unwrap().terrain.passable()
-                        && !self.occupied_by_any(h)
-                })
+                .filter(|&h| self.map.enterable(h) && !self.occupied_by_any(h))
                 .collect();
             if candidates.is_empty() {
                 self.eliminate_unit(id, "no retreat path");

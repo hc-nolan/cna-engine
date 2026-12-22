@@ -398,13 +398,10 @@ impl GameState {
                 continue;
             }
             for next in hex.neighbors() {
-                let Some(cell) = self.map.get(next) else {
-                    continue;
-                };
-                if !cell.terrain.passable() {
+                if !self.map.enterable(next) {
                     continue;
                 }
-                let total = cp + u32::from(cell.terrain.move_cost(true));
+                let total = cp + u32::from(self.map.entry_cost(next, true));
                 if total > budget {
                     continue;
                 }

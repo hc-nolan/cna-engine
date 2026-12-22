@@ -42,7 +42,7 @@ implemented.
 
 | Subsystem | Status |
 |---|---|
-| Full ~1,800-counter roster and 9.5-ft map | faithful (full map loaded — 6,711/7,010 hexes — + playable `compass_scenario`; OB 1,162 named counters reconciled; 299 coast hexes + non-combat markers remain as low-value refinement) |
+| Full ~1,800-counter roster and 9.5-ft map | faithful (full map loaded — 7,010/7,010 hexes — + playable `compass_scenario`; OB 1,162 named counters reconciled; non-combat markers remain as low-value refinement) |
 | Physical truck/dump/well/pipeline delivery | partial (per-depot stock, water sources, truck points done; pipeline construction pending) |
 | Dynamic morale check (§17.4 disorganization table) | pending (static per-unit morale −3..+3; shift = difference is wired) |
 | Per-role *agents* (5v5 Elo) | partial (role partition + team loop + `--teams` done; per-role Elo round-robin config pending) |
