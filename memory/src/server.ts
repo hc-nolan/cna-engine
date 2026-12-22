@@ -31,7 +31,7 @@ const DEMO = join(REPO, 'demo');
 const DEMO_RECORD = process.env.MEMORY_DEMO_RECORD ?? join(REPO, 'stores/records/compass-3.json');
 /** Where the demo looks for other games to offer. */
 const DEMO_RECORDS = process.env.MEMORY_DEMO_RECORDS ?? join(REPO, 'stores/records');
-const PORT = Number(process.env.MEMORY_PORT ?? 4319);
+const PORT = Number(process.env.MEMORY_PORT ?? 4321);
 const HOST = process.env.MEMORY_HOST ?? '127.0.0.1';
 
 /**

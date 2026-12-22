@@ -19,7 +19,7 @@ TURNS="${TURNS:-12}"
 ARMS="${ARMS:-none transcript graph both}"
 MODELS="${MODELS:-glm-5.3-flash}"
 SEED_BASE="${SEED_BASE:-100}"
-MEMORY_URL="${MEMORY_URL:-http://127.0.0.1:4319}"
+MEMORY_URL="${MEMORY_URL:-http://127.0.0.1:4321}"
 OUT_ROOT="${OUT_ROOT:-eval/tournament}"
 
 [ -x ./target/release/cna-bench ] || cargo build --release -p cna-bench

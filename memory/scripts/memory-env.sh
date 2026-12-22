@@ -7,7 +7,7 @@
 export MEMORY_ROOT="${MEMORY_ROOT:-$PWD/../players}"
 export MEMORY_EMBED="${MEMORY_EMBED:-local}"
 export MEMORY_HOST="${MEMORY_HOST:-127.0.0.1}"
-export MEMORY_PORT="${MEMORY_PORT:-4319}"
+export MEMORY_PORT="${MEMORY_PORT:-4321}"
 
 if [ -f "$HOME/.config/memory/key" ]; then
   export MEMORY_LLM_KEY_FILE="$HOME/.config/memory/key"

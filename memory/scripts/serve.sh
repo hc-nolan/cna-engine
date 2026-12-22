@@ -13,7 +13,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 export MEMORY_ROOT="${MEMORY_ROOT:-/../players}"
-export MEMORY_PORT="${MEMORY_PORT:-4319}"
+export MEMORY_PORT="${MEMORY_PORT:-4321}"
 export MEMORY_HOST="${MEMORY_HOST:-127.0.0.1}"
 export MEMORY_EMBED="${MEMORY_EMBED:-local}"
 export MEMORY_LLM_URL="${MEMORY_LLM_URL:-https://opencode.ai/zen/go/v1}"

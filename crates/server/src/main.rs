@@ -41,7 +41,7 @@ const PLAY_STAGE_MS: u64 = 100;
 const PLAY_TURN_MS: u64 = 400;
 /// The campaign as shipped: all 111 weeks, not the 20-week demo horizon.
 const FULL_CAMPAIGN_TURNS: u32 = 111;
-const DEFAULT_MEMORY_URL: &str = "http://127.0.0.1:4319";
+const DEFAULT_MEMORY_URL: &str = "http://127.0.0.1:4321";
 
 // ---- WS protocol ----
 

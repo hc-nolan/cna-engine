@@ -27,7 +27,7 @@ const ROOT = process.env.MEMORY_ROOT ?? resolve(import.meta.dirname, '../../play
 const REMOTE = await findDaemon();
 
 async function findDaemon(): Promise<string | undefined> {
-  const candidate = process.env.MEMORY_URL ?? 'http://127.0.0.1:4319';
+  const candidate = process.env.MEMORY_URL ?? 'http://127.0.0.1:4321';
   try {
     const response = await fetch(`${candidate}/health`, { signal: AbortSignal.timeout(400) });
     return response.ok ? candidate : undefined;

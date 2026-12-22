@@ -68,13 +68,13 @@ pnpm install
 node src/cli.ts import-record axis-01 stores/records/compass-3.json   # a real match into L2 + L1
 node src/cli.ts search axis-01 'convoy tons'                          # BM25 with citations
 node src/cli.ts recall axis-01 'my move was refused, what should I check'
-MEMORY_EMBED=local node src/cli.ts serve                              # http://127.0.0.1:4319
+MEMORY_EMBED=local node src/cli.ts serve                              # http://127.0.0.1:4321
 ```
 
 Requires Node 24, which runs TypeScript directly. The `relate` binary arrives with `@relate/relate`
 — no server, no Docker.
 
-Open `http://127.0.0.1:4319/` for the inspector: drag to arrange, scroll to zoom, click any node to
+Open `http://127.0.0.1:4321/` for the inspector: drag to arrange, scroll to zoom, click any node to
 read the events it came from. A superseded belief is drawn struck through, with the `SUPERSEDES`
 edge that closed it:
 

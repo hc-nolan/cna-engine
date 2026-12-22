@@ -4,7 +4,7 @@
 # Game node, and each player is a PLAYED edge into it.
 set -euo pipefail
 
-URL="${MEMORY_URL:-http://127.0.0.1:4319}/v1/league"
+URL="${MEMORY_URL:-http://127.0.0.1:4321}/v1/league"
 
 curl -sf -m 10 "$URL" | node -e '
 let body = "";

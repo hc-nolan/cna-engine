@@ -93,7 +93,7 @@ async function main(): Promise<void> {
   switch (command) {
     case 'serve': {
       const { createMemoryServer } = await import('./server.ts');
-      const port = Number(process.env.MEMORY_PORT ?? 4319);
+      const port = Number(process.env.MEMORY_PORT ?? 4321);
       const host = process.env.MEMORY_HOST ?? '127.0.0.1';
       createMemoryServer().listen(port, host, () => console.log(`memory listening on http://${host}:${port}`));
       return;

@@ -14,7 +14,7 @@
  * knowledge, and with both; accuracy is scored against the record.
  *
  *   node scripts/continuity-probe.ts --record stores/records/campaign-111.json \
- *     --player memory-axis --url http://127.0.0.1:4319
+ *     --player memory-axis --url http://127.0.0.1:4321
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { openAiLlm, type Llm } from '../src/llm.ts';
@@ -301,10 +301,10 @@ if (import.meta.main) {
   const recordPath = args.record;
   const player = args.player;
   if (!recordPath || !player) {
-    console.error('usage: continuity-probe.ts --record <game.json> --player <id> [--url http://127.0.0.1:4319] [--checkpoints 5] [--out file.json]');
+    console.error('usage: continuity-probe.ts --record <game.json> --player <id> [--url http://127.0.0.1:4321] [--checkpoints 5] [--out file.json]');
     process.exit(2);
   }
-  const url = args.url ?? 'http://127.0.0.1:4319';
+  const url = args.url ?? 'http://127.0.0.1:4321';
   const record = JSON.parse(readFileSync(recordPath, 'utf8')) as Record;
   const items = buildItems(record, Number(args.checkpoints ?? 5));
   // The record names its own session; older records only had scenario+seed, and

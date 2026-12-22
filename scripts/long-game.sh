@@ -23,5 +23,5 @@ AGENTS_OUT="$OUT/agents.json" MEMORY_LLM_MODEL="$MODEL" \
 
 echo "long game: $TURNS turns, seed $SEED, $MODEL, prefix $PREFIX -> $OUT"
 ./target/release/cna-bench --games 1 --seed "$SEED" --compass --turns "$TURNS" \
-  --config "$OUT/agents.json" --memory "${MEMORY_URL:-http://127.0.0.1:4319}" \
+  --config "$OUT/agents.json" --memory "${MEMORY_URL:-http://127.0.0.1:4321}" \
   --memory-arm "${ARM:-graph}" --player-prefix "$PREFIX" --out "$OUT"

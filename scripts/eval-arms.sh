@@ -24,7 +24,7 @@ ARMS="${ARMS:-none transcript graph both}"
 GAMES="${GAMES:-3}"
 TURNS="${TURNS:-6}"
 SEED="${SEED:-1}"
-MEMORY="${MEMORY_URL:-http://127.0.0.1:4319}"
+MEMORY="${MEMORY_URL:-http://127.0.0.1:4321}"
 BIN="${BIN:-target/release/cna-bench}"
 
 if [ ! -f agents.json ]; then

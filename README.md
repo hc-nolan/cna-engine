@@ -47,7 +47,7 @@ The service in [`memory/`](memory/) lets a player recall its earlier games
 ```bash
 (cd memory && MEMORY_EMBED=local node src/server.ts) &
 cargo run -p cna-bench -- --config agents.json --compass --turns 12 \
-  --memory http://127.0.0.1:4319 --memory-arm both
+  --memory http://127.0.0.1:4321 --memory-arm both
 ```
 
 ## Docker

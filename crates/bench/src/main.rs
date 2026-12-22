@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 const DEFAULT_GAMES_PER_PAIR: usize = 1;
 const DEFAULT_SEED: u64 = 42;
-const DEFAULT_MEMORY_URL: &str = "http://127.0.0.1:4319";
+const DEFAULT_MEMORY_URL: &str = "http://127.0.0.1:4321";
 
 /// Where memory lives for a run and under which player ids.
 #[derive(Debug, Clone)]
