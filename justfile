@@ -2,8 +2,9 @@
 default:
     @just --list
 
-# Install the web and memory dependencies from their lockfiles.
+# Create .env if there is none, and install the web and memory dependencies.
 setup:
+    [ -f .env ] || cp .env.example .env
     cd web && npm ci --silent
     cd memory && pnpm install --frozen-lockfile --silent
 

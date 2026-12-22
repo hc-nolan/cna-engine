@@ -4,7 +4,7 @@ One brain per **player**. A player is a seat in a game, an agent, or a person â€
 lives at `$MEMORY_ROOT/<player>/` (`players/axis-01/`, `players/allied-british/`).
 
 All endpoints are JSON. Base URL in the harness comes from `--memory <url>`
-(default `http://127.0.0.1:4321`). Times are UTC ISO-8601. Sequence numbers are per session
+(`MEMORY_PORT` in the repository's `.env`). Times are UTC ISO-8601. Sequence numbers are per session
 and monotonic; `(session, seq)` is the identity of an event.
 
 | Method | Path | Purpose |

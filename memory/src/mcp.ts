@@ -11,6 +11,7 @@
  * messages may go to stdout; diagnostics go to stderr.
  */
 
+import './env.ts';
 import { createInterface } from 'node:readline';
 import { resolve } from 'node:path';
 import { Brain } from './brain.ts';
@@ -27,7 +28,8 @@ const ROOT = process.env.MEMORY_ROOT ?? resolve(import.meta.dirname, '../../play
 const REMOTE = await findDaemon();
 
 async function findDaemon(): Promise<string | undefined> {
-  const candidate = process.env.MEMORY_URL ?? 'http://127.0.0.1:4321';
+  const candidate = process.env.MEMORY_URL;
+  if (!candidate) return undefined;
   try {
     const response = await fetch(`${candidate}/health`, { signal: AbortSignal.timeout(400) });
     return response.ok ? candidate : undefined;

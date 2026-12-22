@@ -12,15 +12,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-export MEMORY_ROOT="${MEMORY_ROOT:-/../players}"
-export MEMORY_PORT="${MEMORY_PORT:-4321}"
-export MEMORY_HOST="${MEMORY_HOST:-127.0.0.1}"
+. ../scripts/env.sh
+need MEMORY_PORT
 export MEMORY_EMBED="${MEMORY_EMBED:-local}"
-export MEMORY_LLM_URL="${MEMORY_LLM_URL:-https://opencode.ai/zen/go/v1}"
-export MEMORY_LLM_MODEL="${MEMORY_LLM_MODEL:-glm-5.3-flash}"
-export MEMORY_LLM_KEY_FILE="${MEMORY_LLM_KEY_FILE:-$HOME/.config/memory/key}"
-export MEMORY_LLM_HEADERS="${MEMORY_LLM_HEADERS:-{\"x-opencode-session\":\"memory\"\}}"
-export MEMORY_DEMO_RECORDS="${MEMORY_DEMO_RECORDS:-$PWD/stores/records}"
 
 detach=false
 for arg in "$@"; do
@@ -34,17 +28,16 @@ done
 if $detach; then
   unit="memory-${MEMORY_PORT}"
   systemctl --user stop "$unit" 2>/dev/null || true
-  systemd-run --user --unit="$unit" --collect --working-directory="$PWD" \
-    --setenv=MEMORY_ROOT --setenv=MEMORY_PORT --setenv=MEMORY_HOST --setenv=MEMORY_EMBED \
-    --setenv=MEMORY_LLM_URL --setenv=MEMORY_LLM_MODEL --setenv=MEMORY_LLM_KEY_FILE \
-    --setenv=MEMORY_LLM_HEADERS --setenv=MEMORY_DEMO_RECORDS \
+  setenv=()
+  for name in $(compgen -e MEMORY_); do setenv+=("--setenv=$name"); done
+  systemd-run --user --unit="$unit" --collect --working-directory="$PWD" "${setenv[@]}" \
     /bin/bash -c "node src/server.ts > /tmp/memory-${MEMORY_PORT}.log 2>&1"
   sleep 3
-  if [ "$MEMORY_HOST" = "0.0.0.0" ]; then
+  if [ "${MEMORY_HOST:-}" = "0.0.0.0" ]; then
     ip=$(ip route get 1.1.1.1 2>/dev/null | awk '{print $7; exit}')
     echo "serving on every interface: http://${ip:-<this-host>}:${MEMORY_PORT}/demo/"
   else
-    echo "serving on ${MEMORY_HOST}:${MEMORY_PORT}"
+    echo "serving on ${MEMORY_HOST:-127.0.0.1}:${MEMORY_PORT}"
   fi
   exit 0
 fi

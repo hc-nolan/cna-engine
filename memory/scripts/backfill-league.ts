@@ -8,14 +8,15 @@
  * takes each record's own `memory` block, and posts it. It is idempotent: the
  * league keys a game by its id, so a second run changes nothing.
  *
- *   node scripts/backfill-league.ts [--url http://127.0.0.1:4321]
+ *   node scripts/backfill-league.ts [--url $MEMORY_URL]
  */
+import { required } from '../src/env.ts';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 const args = process.argv.slice(2);
 const at = args.indexOf('--url');
-const url = (at >= 0 ? args[at + 1] : process.env.MEMORY_URL) ?? 'http://127.0.0.1:4321';
+const url = (at >= 0 ? args[at + 1] : undefined) ?? required('MEMORY_URL');
 const dir = process.env.MEMORY_DEMO_RECORDS ?? 'stores/records';
 
 interface Seat {

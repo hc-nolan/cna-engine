@@ -12,7 +12,6 @@ use std::sync::Arc;
 
 const DEFAULT_GAMES_PER_PAIR: usize = 1;
 const DEFAULT_SEED: u64 = 42;
-const DEFAULT_MEMORY_URL: &str = "http://127.0.0.1:4321";
 
 /// Where memory lives for a run and under which player ids.
 #[derive(Debug, Clone)]
@@ -238,7 +237,10 @@ fn parse_args() -> Args {
             "--memory" => {
                 args.memory_url = match rest.peek() {
                     Some(next) if !next.starts_with("--") => rest.next(),
-                    _ => Some(DEFAULT_MEMORY_URL.to_string()),
+                    _ => Some(cna_models::env::required("MEMORY_URL").unwrap_or_else(|error| {
+                        eprintln!("--memory without a URL: {error}");
+                        std::process::exit(2);
+                    })),
                 };
             }
             "--memory-arm" => {
@@ -374,6 +376,7 @@ fn print_balance(scenario: cna_engine::Scenario) {
 
 #[tokio::main]
 async fn main() {
+    cna_models::env::load();
     let args = parse_args();
     let memory = args.memory_url.as_ref().map(|url| {
         Arc::new(MemoryOptions {

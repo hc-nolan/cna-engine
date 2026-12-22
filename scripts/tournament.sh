@@ -13,13 +13,14 @@
 # `scripts/leaderboard.sh` can print the table afterwards.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. scripts/env.sh
+need MEMORY_URL
 
 GAMES="${1:-${GAMES:-3}}"
 TURNS="${TURNS:-12}"
 ARMS="${ARMS:-none transcript graph both}"
-MODELS="${MODELS:-glm-5.3-flash}"
+MODELS="${MODELS:-${MEMORY_LLM_MODEL:?set it in .env, or set MODELS}}"
 SEED_BASE="${SEED_BASE:-100}"
-MEMORY_URL="${MEMORY_URL:-http://127.0.0.1:4321}"
 OUT_ROOT="${OUT_ROOT:-eval/tournament}"
 
 [ -x ./target/release/cna-bench ] || cargo build --release -p cna-bench

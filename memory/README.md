@@ -68,13 +68,14 @@ pnpm install
 node src/cli.ts import-record axis-01 stores/records/compass-3.json   # a real match into L2 + L1
 node src/cli.ts search axis-01 'convoy tons'                          # BM25 with citations
 node src/cli.ts recall axis-01 'my move was refused, what should I check'
-MEMORY_EMBED=local node src/cli.ts serve                              # http://127.0.0.1:4321
+cp ../.env.example ../.env                                            # sets MEMORY_PORT and MEMORY_EMBED
+node src/cli.ts serve                                                 # http://127.0.0.1:$MEMORY_PORT
 ```
 
 Requires Node 24, which runs TypeScript directly. The `relate` binary arrives with `@relate/relate`
 — no server, no Docker.
 
-Open `http://127.0.0.1:4321/` for the inspector: drag to arrange, scroll to zoom, click any node to
+Open `http://127.0.0.1:$MEMORY_PORT/` for the inspector: drag to arrange, scroll to zoom, click any node to
 read the events it came from. A superseded belief is drawn struck through, with the `SUPERSEDES`
 edge that closed it:
 
@@ -141,7 +142,7 @@ HTTP, JSON, one brain per player: [`docs/api.md`](docs/api.md). The MCP server w
 
 Tools: `memory_recall`, `memory_note`, `memory_reflect`, `memory_search`, `memory_stats`. If
 `memory serve` is running the MCP server talks to it; a Relate store takes one writer, so it opens
-the store itself only when no daemon is up. The CLI does the same when `MEMORY_URL` is set.
+the store itself only when no daemon is up. The CLI does the same when `MEMORY_URL` is set in the shell; it ignores the one in `.env`.
 
 **A brain is per player, and it is the player's.** `players/<player>/` holds one graph and one
 transcript log; naming a different player opens a different brain, with no path between them. The

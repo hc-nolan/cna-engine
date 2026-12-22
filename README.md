@@ -13,6 +13,8 @@ that side can observe, and gives orders that the engine checks against the rules
 You need Rust, and Node 24 or later.
 
 ```bash
+cp .env.example .env   # ports, URLs and model settings for this machine
+
 # Benchmark: two mock players, no API key needed
 cargo run -p cna-bench -- --games 2 --seed 42
 
@@ -45,9 +47,9 @@ The service in [`memory/`](memory/) lets a player recall its earlier games
 ([API](memory/docs/api.md)). `--memory-arm` takes `off`, `transcript`, `graph` or `both`.
 
 ```bash
-(cd memory && MEMORY_EMBED=local node src/server.ts) &
+(cd memory && pnpm install && node src/server.ts) &
 cargo run -p cna-bench -- --config agents.json --compass --turns 12 \
-  --memory http://127.0.0.1:4321 --memory-arm both
+  --memory --memory-arm both
 ```
 
 ## Docker
