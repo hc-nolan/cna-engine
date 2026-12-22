@@ -15,7 +15,8 @@ export interface Embedder {
   readonly id: string;
   readonly dim: number;
   /**
-   * Cosine similarity below which a neighbour is not about the query.
+   * Score below which a neighbour is not about the query. The store scores a
+   * neighbour `(1 + cosine) / 2`, so unrelated text is at 0.5 or above, not 0.
    *
    * Models differ in how much affinity they assign to unrelated text: bge-small
    * puts any two sentences of English at ~0.7, so a nearest-neighbour search over
@@ -33,7 +34,12 @@ export interface OpenAiEmbedderOptions {
   model: string;
   dim: number;
   timeoutMs?: number;
+  /** Overrides `DEFAULT_OPENAI_FLOOR`; the right value depends on the model. */
+  relevanceFloor?: number;
 }
+
+/** Cosine 0.3, which is what text-embedding-3-small needs to stop returning everything. */
+const DEFAULT_OPENAI_FLOOR = 0.65;
 
 /** Thrown when the endpoint disagrees with the configured dimension. */
 export class EmbeddingDimError extends Error {}
@@ -44,9 +50,7 @@ export function openAiEmbedder(options: OpenAiEmbedderOptions): Embedder {
   return {
     id: `openai:${options.model}:${options.dim}`,
     dim: options.dim,
-    // Hosted embedding models put unrelated text much lower than bge does; this
-    // is the value text-embedding-3-small needs to stop returning everything.
-    relevanceFloor: 0.3,
+    relevanceFloor: options.relevanceFloor ?? DEFAULT_OPENAI_FLOOR,
     async embed(texts: string[]): Promise<number[][]> {
       if (texts.length === 0) return [];
       const response = await fetch(`${base}/embeddings`, {
@@ -86,8 +90,8 @@ export function hashingEmbedder(dim = 256): Embedder {
   return {
     id: `hash:${dim}`,
     dim,
-    // Random-ish buckets: unrelated text lands near 0.
-    relevanceFloor: 0.12,
+    // Random-ish buckets: unrelated text has a cosine near 0. This is cosine 0.12.
+    relevanceFloor: 0.56,
     async embed(texts: string[]): Promise<number[][]> {
       return texts.map((text) => {
         const vector = new Array<number>(dim).fill(0);
