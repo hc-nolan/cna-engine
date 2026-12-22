@@ -697,13 +697,14 @@ impl GameState {
         false
     }
 
-    /// Formations still at sea. In an open theatre they keep a side in the war;
-    /// the shorter scenarios end when the last unit on the map is gone.
+    /// Formations still at sea that will land before the game ends. In an open theatre
+    /// they keep a side in the war; the shorter scenarios end when the last unit
+    /// on the map is gone.
     fn still_to_come(&self, side: Side) -> usize {
         if !self.rules.open_theatre {
             return 0;
         }
-        self.reinforcements.iter().filter(|(_, spec)| spec.side == side).count()
+        self.reinforcements.iter().filter(|(turn, spec)| spec.side == side && *turn <= self.turn_horizon).count()
     }
 
     pub fn objectives_controlled(&self, side: Side) -> i32 {
@@ -756,9 +757,7 @@ impl GameState {
                 reason: outcome.reason,
             });
         }
-        self.log.push(Event::GameOver {
-            outcome: outcome.clone(),
-        });
+        self.log.push(Event::GameOver { outcome });
     }
 
     pub fn is_over(&self) -> bool {

@@ -130,7 +130,13 @@ this engine, and where they still are not the print:
   (`Theatre::open_the_coast`). The terrain transcription makes sea of Tobruk, Derna,
   Benghazi and Alexandria, so nobody could stand there to win, and leaves Alexandria
   behind swamp. Those towns are made land and the coast road is carried across the
-  swamp. This is an engine judgement, not a reading of the print.
+  swamp. Two dumps that fell on sea hexes (Mersa Brega and the Axis dump at A2310) are
+  land too, so they can be captured. This happens before units are placed, so garrisons
+  start in their own towns. This is an engine judgement, not a reading of the print.
+- **Commonwealth arrivals land just west of Alexandria**, on the nearest open ground. The
+  town is at the end of a causeway one hex wide, where arrivals would shut each other in.
+- **Alexandria and Cairo are each marked once** as objectives. The victory text lists the
+  other hexes that count.
 
 Left out, or uncertain in the print:
 

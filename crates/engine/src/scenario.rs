@@ -257,7 +257,7 @@ pub fn full_map() -> Map {
 /// printed `ccrr` coordinates (docs/data/compass-setup.md, map-features.md).
 /// Unit strengths/morale are placeholders pending full OB wiring.
 pub fn compass_scenario() -> Scenario {
-    let (mut theatre, units) = compass_base();
+    let (mut theatre, units) = compass_base(Theatre::new());
     let (allied, axis) = (Side::Allied, Side::Axis);
     let (br, cw, ita) = (Nationality::British, Nationality::Commonwealth, Nationality::Italian);
     let (div, bde) = (Organization::Division, Organization::Brigade);
@@ -313,9 +313,8 @@ pub fn compass_scenario() -> Scenario {
 }
 
 /// §60's ports and formations, before any scenario decides what they are for.
-fn compass_base() -> (Theatre, Vec<UnitSpec>) {
-    let mut theatre = Theatre::new();
-
+/// Units are settled here, so any change to the ground has to be made first.
+fn compass_base(mut theatre: Theatre) -> (Theatre, Vec<UnitSpec>) {
     let allied = Side::Allied;
     let axis = Side::Axis;
     let br = Nationality::British;
@@ -658,7 +657,45 @@ fn settle(theatre: &Theatre, units: &mut [UnitSpec]) {
 /// the refitting 7th Armoured Division, which §61.38 releases to the player only
 /// once its tanks are repaired, arrives as a reinforcement on GT3 instead.
 pub fn desert_fox_scenario() -> Scenario {
-    let mut theatre = Theatre::new();
+    let DesertFox {
+        mut theatre,
+        units,
+        reinforcements,
+        trucks,
+    } = desert_fox_base(Theatre::new());
+
+    // §61.8: whoever holds Tobruk wins the Race for Tobruk; Bardia is what turns
+    // a win into a decisive one, and Benghazi-Tobruk-Bardia plus two places in
+    // Egypt is the strategic victory. The objective list is that sentence.
+    theatre.objective('C', 48, 7, "Tobruk");
+    theatre.objective('C', 43, 21, "Bardia");
+    theatre.objective('A', 48, 27, "Benghazi");
+    theatre.objective('C', 40, 21, "Sollum");
+    theatre.objective('C', 41, 31, "Sidi Barrani");
+
+    Scenario {
+        id: "desert-fox".to_string(),
+        name: "The Desert Fox (§61)".to_string(),
+        turn_horizon: 13,
+        start_year: 1941,
+        start_month: 3,
+        map: theatre.map,
+        units,
+        reinforcements,
+        trucks,
+        rules: CampaignRules::default(),
+    }
+}
+
+/// §61's ports, formations and lorries, shared with the campaign that opens on them.
+struct DesertFox {
+    theatre: Theatre,
+    units: Vec<UnitSpec>,
+    reinforcements: Vec<(u32, UnitSpec)>,
+    trucks: Vec<(Side, u32)>,
+}
+
+fn desert_fox_base(mut theatre: Theatre) -> DesertFox {
     theatre.port('A', 48, 27, Side::Allied, "Benghazi", 500);
     theatre.port('B', 59, 25, Side::Allied, "Derna", 100);
     theatre.port('C', 48, 7, Side::Allied, "Tobruk", 300);
@@ -694,15 +731,6 @@ pub fn desert_fox_scenario() -> Scenario {
     ] {
         theatre.port(sheet, cc, rr, Side::Allied, name, 100);
     }
-
-    // §61.8: whoever holds Tobruk wins the Race for Tobruk; Bardia is what turns
-    // a win into a decisive one, and Benghazi-Tobruk-Bardia plus two places in
-    // Egypt is the strategic victory. The objective list is that sentence.
-    theatre.objective('C', 48, 7, "Tobruk");
-    theatre.objective('C', 43, 21, "Bardia");
-    theatre.objective('A', 48, 27, "Benghazi");
-    theatre.objective('C', 40, 21, "Sollum");
-    theatre.objective('C', 41, 31, "Sidi Barrani");
 
     let (al, ax) = (Side::Allied, Side::Axis);
     let (br, cw, ger, ita) = (
@@ -777,17 +805,11 @@ pub fn desert_fox_scenario() -> Scenario {
     // and second/third line (the German first-line lorries come with their units).
     let trucks = vec![(Side::Allied, 45 + 100 + 25 + 25 + 175 + 35), (Side::Axis, 45 + 220 + 50 + 95 + 280 + 50)];
 
-    Scenario {
-        id: "desert-fox".to_string(),
-        name: "The Desert Fox (§61)".to_string(),
-        turn_horizon: 13,
-        start_year: 1941,
-        start_month: 3,
-        map: theatre.map,
+    DesertFox {
+        theatre,
         units,
         reinforcements,
         trucks,
-        rules: CampaignRules::default(),
     }
 }
 
@@ -940,7 +962,7 @@ pub fn crusader_scenario() -> Scenario {
 /// Superseded by `last-chance` and `long-retreat`, which are the two scenarios
 /// the group actually prints. It stays loadable because games were recorded on it.
 pub fn el_alamein_scenario() -> Scenario {
-    let (mut theatre, units, trucks) = alamein_base();
+    let (mut theatre, units, trucks) = alamein_base(Theatre::new());
     theatre.objective('E', 36, 13, "Alexandria");
     theatre.objective('E', 37, 14, "Alexandria");
 
@@ -959,8 +981,7 @@ pub fn el_alamein_scenario() -> Scenario {
 }
 
 /// §63's ports, formations and lorries, shared by every scenario of the group.
-fn alamein_base() -> (Theatre, Vec<UnitSpec>, Vec<(Side, u32)>) {
-    let mut theatre = Theatre::new();
+fn alamein_base(mut theatre: Theatre) -> (Theatre, Vec<UnitSpec>, Vec<(Side, u32)>) {
     theatre.port('A', 48, 27, Side::Axis, "Benghazi", 500);
     theatre.port('B', 59, 25, Side::Axis, "Derna", 100);
     theatre.port('C', 48, 7, Side::Axis, "Tobruk", 300);

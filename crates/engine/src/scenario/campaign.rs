@@ -29,6 +29,9 @@ const DERNA: Printed = ('B', 59, 25);
 const JALO: Printed = ('B', 5, 13);
 const EL_AGHEILA: Printed = ('A', 18, 16);
 const MARBLE_ARCH: Printed = ('A', 21, 9);
+const MERSA_BREGA: Printed = ('A', 20, 21);
+/// One of §61.44's Axis dumps, where `desert_fox_base` puts it.
+const AXIS_DUMP: Printed = ('A', 23, 10);
 /// The nearest on-map port to the off-map Tripoli box (see `desert_fox_scenario`).
 const TRIPOLI_BASE: Printed = ('A', 20, 10);
 const ALEXANDRIA: [Printed; 2] = [('E', 36, 13), ('E', 37, 14)];
@@ -41,6 +44,15 @@ const CAIRO: [Printed; 5] = [
 ];
 
 impl Theatre {
+    /// The map these scenarios are played on. The ground is opened before any
+    /// unit is placed: a garrison settled on the closed map is pushed off its own
+    /// port, and stays off it.
+    fn opened() -> Self {
+        let mut theatre = Theatre::new();
+        theatre.open_the_coast();
+        theatre
+    }
+
     fn hex(&self, (sheet, cc, rr): Printed) -> Hex {
         let (row, col) = self.at(sheet, cc, rr);
         Hex::from_offset(row, col)
@@ -61,7 +73,8 @@ impl Theatre {
     /// hexes to sea and leaves Alexandria behind a strip of swamp, which §8.37
     /// opens only to the coast road the engine does not draw. These scenarios are
     /// won by standing in those towns, so the towns are land and the road is
-    /// carried across. Older scenarios keep the map their records were made on.
+    /// carried across. Two dumps on sea hexes are opened as well, because a dump
+    /// nobody can stand on can never be captured. Older scenarios keep the map their records were made on.
     fn open_the_coast(&mut self) {
         let ports = [
             TOBRUK,
@@ -73,7 +86,7 @@ impl Theatre {
             DERNA,
             EL_AGHEILA,
         ];
-        let more = [MARBLE_ARCH, TRIPOLI_BASE];
+        let more = [MARBLE_ARCH, TRIPOLI_BASE, MERSA_BREGA, AXIS_DUMP];
         for printed in ports.into_iter().chain(more).chain(ALEXANDRIA).chain(CAIRO) {
             let hex = self.hex(printed);
             if self.map.get(hex).is_some_and(|c| !c.terrain.passable()) {
@@ -99,17 +112,22 @@ impl Theatre {
         self.map.set_terrain(row, col, terrain);
     }
 
-    /// Everywhere a unit could walk to from `start`. Swamp takes a road.
+    /// Can a unit walk onto this hex? Swamp takes a road.
+    fn dry(&self, hex: Hex) -> bool {
+        self.can_stand(hex, &[])
+            && self
+                .map
+                .get(hex)
+                .is_some_and(|c| c.terrain != Terrain::Swamp)
+    }
+
+    /// Everywhere a unit could walk to from `start`.
     fn mainland(&self, start: Hex) -> HashSet<Hex> {
         let mut seen = HashSet::from([start]);
         let mut queue = vec![start];
         while let Some(hex) = queue.pop() {
             for next in hex.neighbors() {
-                let swamp = self
-                    .map
-                    .get(next)
-                    .is_some_and(|c| c.terrain == Terrain::Swamp);
-                if !swamp && self.can_stand(next, &[]) && seen.insert(next) {
+                if self.dry(next) && seen.insert(next) {
                     queue.push(next);
                 }
             }
@@ -130,12 +148,27 @@ impl Theatre {
             .collect()
     }
 
-    /// Where Commonwealth arrivals land: the ground nearest Alexandria that joins
-    /// up with the desert.
+    /// Put one mark on each Delta city. Marking all seven hexes would make the
+    /// Delta most of the objective list, under names that repeat; the conditions
+    /// that turn on the other hexes name them in the victory text.
+    fn mark_cities(&mut self) {
+        let mut marked = "";
+        for (name, printed) in self.reachable_cities() {
+            if name != marked {
+                self.mark(name, printed);
+                marked = name;
+            }
+        }
+    }
+
+    /// Where Commonwealth arrivals land: the open ground nearest Alexandria that
+    /// joins up with the desert. Open, because the town itself is at the end of a
+    /// causeway one hex wide, where each arrival would shut in the one before.
     fn delta_entry(&self) -> Hex {
         let port = self.hex(ALEXANDRIA[0]);
         self.mainland(self.hex(MATRUH))
             .into_iter()
+            .filter(|h| h.neighbors().iter().filter(|&&n| self.dry(n)).count() >= 4)
             .min_by_key(|h| (h.distance(port), h.to_offset()))
             .expect("Mersa Matruh is on the map")
     }
@@ -391,8 +424,7 @@ type Garrison = (
 /// smaller printed garrisons it leaves out. They matter here because Giarabub and
 /// Fort Maddalena are named in the victory conditions.
 fn september_1940() -> (Theatre, Vec<UnitSpec>, Vec<(Side, u32)>) {
-    let (mut theatre, mut units) = compass_base();
-    theatre.open_the_coast();
+    let (mut theatre, mut units) = compass_base(Theatre::opened());
     // Everything the Axis is sent lands at Tripoli, which is off this map.
     let (sheet, cc, rr) = TRIPOLI_BASE;
     theatre.port(sheet, cc, rr, Side::Axis, "Ras el Ali (Tripoli base)", 100);
@@ -485,9 +517,7 @@ pub fn graziani_scenario() -> Scenario {
     ] {
         theatre.mark(name, printed);
     }
-    for (name, printed) in theatre.reachable_cities() {
-        theatre.mark(name, printed);
-    }
+    theatre.mark_cities();
 
     let delta: Vec<Printed> = ALEXANDRIA.iter().chain(&CAIRO).copied().collect();
     let sollum = || theatre.place("Sollum", &[SOLLUM]);
@@ -587,11 +617,12 @@ fn campaign_rules(theatre: &mut Theatre, first: u32, last: u32) -> CampaignRules
             allied,
         });
     }
-    let mut cities = Vec::new();
-    for (name, printed) in theatre.reachable_cities() {
-        theatre.mark(name, printed);
-        cities.push(theatre.hex(printed));
-    }
+    theatre.mark_cities();
+    let cities = theatre
+        .reachable_cities()
+        .into_iter()
+        .map(|(_, printed)| theatre.hex(printed))
+        .collect();
     CampaignRules {
         ending: Ending::Points {
             places,
@@ -630,18 +661,15 @@ pub fn campaign_scenario() -> Scenario {
 /// §64's shorter campaign: from Rommel's arrival (GT26) to GT111, on §61's
 /// deployment.
 pub fn campaign_rommel_scenario() -> Scenario {
-    let start = desert_fox_scenario();
-    let mut theatre = Theatre {
-        map: start.map,
-        ..Theatre::new()
-    };
-    // §61.8's objectives give way to §64.73's.
-    theatre.map.clear_objectives();
-    theatre.open_the_coast();
+    let DesertFox {
+        mut theatre,
+        units,
+        reinforcements: refitting,
+        trucks,
+    } = desert_fox_base(Theatre::opened());
     let rules = campaign_rules(&mut theatre, 26, 111);
     let (row, col) = theatre.delta_entry().to_offset();
-    let mut reinforcements: Vec<(u32, UnitSpec)> = start
-        .reinforcements
+    let mut reinforcements: Vec<(u32, UnitSpec)> = refitting
         .into_iter()
         .map(|(turn, spec)| (turn, UnitSpec { row, col, ..spec }))
         .collect();
@@ -653,20 +681,17 @@ pub fn campaign_rommel_scenario() -> Scenario {
         start_year: 1941,
         start_month: 3,
         map: theatre.map,
-        units: start.units,
+        units,
         reinforcements,
-        trucks: start.trucks,
+        trucks,
         rules,
     }
 }
 
 /// §63.91 The Last Chance: one week, GT102, to break through to Alexandria.
 pub fn last_chance_scenario() -> Scenario {
-    let (mut theatre, units, trucks) = alamein_base();
-    theatre.open_the_coast();
-    for printed in ALEXANDRIA {
-        theatre.mark("Alexandria", printed);
-    }
+    let (mut theatre, units, trucks) = alamein_base(Theatre::opened());
+    theatre.mark("Alexandria", ALEXANDRIA[0]);
     let rules = CampaignRules {
         ending: Ending::Breakthrough {
             city: ALEXANDRIA.iter().map(|&p| theatre.hex(p)).collect(),
@@ -692,8 +717,7 @@ pub fn last_chance_scenario() -> Scenario {
 /// §63.92 The Long Retreat: GT102 to GT111. The Axis cannot win the battle, only
 /// decide how much of Libya it still holds at the end.
 pub fn long_retreat_scenario() -> Scenario {
-    let (mut theatre, units, trucks) = alamein_base();
-    theatre.open_the_coast();
+    let (mut theatre, units, trucks) = alamein_base(Theatre::opened());
     // Somewhere to fall back on: without the Tripoli base nothing west of
     // Benghazi could be held in supply, and §63.92 scores two places there.
     let (sheet, cc, rr) = TRIPOLI_BASE;

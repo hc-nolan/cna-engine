@@ -94,6 +94,8 @@ pub struct Automatic {
 const STAGES_PER_TURN: u8 = 3;
 /// §64.72: the truck CP an Axis unit must trace within to count as supplied.
 const CUT_OFF_CP: u32 = 60;
+/// How many free hexes have to join up before an arrival counts as able to leave.
+const OPEN_GROUND: usize = 12;
 
 /// The printed map sheet (A = 0 … E = 4) a normalized hex belongs to.
 fn sheet_of(hex: Hex, origin: (i16, i16)) -> i16 {
@@ -196,6 +198,12 @@ impl GameState {
             Ending::Majority => None,
             Ending::Points { axis_only, .. } => {
                 let (axis, allied) = self.place_points()?;
+                // With no place held there is no score to win by.
+                let reason = if *axis_only && axis == 0 {
+                    VictoryReason::Conditions
+                } else {
+                    VictoryReason::Points
+                };
                 let (winner, grade) = if *axis_only {
                     let grade = retreat_grade(axis);
                     (
@@ -208,13 +216,7 @@ impl GameState {
                         Some(ratio_grade(axis.max(allied), axis.min(allied))),
                     )
                 };
-                Some(outcome(
-                    winner,
-                    VictoryReason::Points,
-                    grade,
-                    allied as i32,
-                    axis as i32,
-                ))
+                Some(outcome(winner, reason, grade, allied as i32, axis as i32))
             }
             Ending::Levels(levels) => {
                 let axis = self.best_level(Side::Axis, levels);
@@ -321,6 +323,26 @@ impl GameState {
                     name: w.name,
                     side: w.side,
                 });
+                self.release_from_contact(w.side.other());
+            }
+        }
+    }
+
+    /// An engaged unit may only attack, so one whose last neighbour has been
+    /// recalled could neither fight nor move. It is no longer engaged.
+    fn release_from_contact(&mut self, side: Side) {
+        let enemies: HashSet<Hex> = self
+            .ground_units(side.other())
+            .filter_map(|u| u.hex)
+            .collect();
+        for unit in self.units.values_mut() {
+            if unit.side == side
+                && unit.contact
+                && !unit
+                    .hex
+                    .is_some_and(|h| h.neighbors().iter().any(|n| enemies.contains(n)))
+            {
+                unit.contact = false;
             }
         }
     }
@@ -353,7 +375,8 @@ impl GameState {
 
     /// Where an arrival can stand: its entry hex, or the nearest free ground that
     /// is connected to it. Connected, because along the Delta the next hex over
-    /// is often an island no unit can leave.
+    /// is often an island no unit can leave. Ground shut in by the units already
+    /// standing around it is used only when there is nothing better.
     pub(crate) fn arrival_hex(&self, entry: Hex) -> Hex {
         if !self.rules.open_theatre {
             return entry;
@@ -369,11 +392,32 @@ impl GameState {
                 .get(h)
                 .is_some_and(|c| c.terrain.passable() && c.terrain != Terrain::Swamp)
         };
+        // Free ground joined to `from`, counted only as far as it takes to know
+        // that a unit there is not in a pocket.
+        let has_room = |from: Hex| {
+            let mut seen = HashSet::from([from]);
+            let mut queue = vec![from];
+            while let Some(hex) = queue.pop() {
+                if seen.len() > OPEN_GROUND {
+                    return true;
+                }
+                for next in hex.neighbors() {
+                    if passable(next) && !taken.contains(&next) && seen.insert(next) {
+                        queue.push(next);
+                    }
+                }
+            }
+            false
+        };
+        let mut shut_in = None;
         let mut seen = HashSet::from([entry]);
         let mut queue = std::collections::VecDeque::from([entry]);
         while let Some(hex) = queue.pop_front() {
             if !taken.contains(&hex) {
-                return hex;
+                if has_room(hex) {
+                    return hex;
+                }
+                shut_in = shut_in.or(Some(hex));
             }
             for next in hex.neighbors() {
                 if passable(next) && seen.insert(next) {
@@ -381,16 +425,27 @@ impl GameState {
                 }
             }
         }
-        entry
+        shut_in.unwrap_or(entry)
     }
 
     /// The scenario's victory conditions as the commander on `side` reads them.
     /// None when the plain objective count applies.
     pub(crate) fn victory_text(&self, side: Side) -> Option<String> {
+        let at = |hexes: &[Hex]| {
+            hexes
+                .iter()
+                .map(|h| format!("{},{}", h.q, h.r))
+                .collect::<Vec<_>>()
+                .join("; ")
+        };
+        // Only one hex of a place is marked on the map, so the rest are given here.
         let list = |places: &[Place]| {
             places
                 .iter()
-                .map(|p| p.name.as_str())
+                .map(|p| match p.hexes.len() {
+                    1 => p.name.clone(),
+                    _ => format!("{} (hexes {})", p.name, at(&p.hexes)),
+                })
                 .collect::<Vec<_>>()
                 .join(", ")
         };
@@ -440,18 +495,19 @@ impl GameState {
                     ladder(side.other()),
                 )
             }
-            Ending::Breakthrough { origin, .. } => {
+            Ending::Breakthrough { origin, city } => {
                 let (axis, allied) = self.beyond_the_line(*origin);
+                let city = at(city);
                 format!(
-                    "The game ends after turn {}. The Axis wins a strategic victory if a brigade or larger stands in Alexandria then, supplied or not. Otherwise compare Axis strength east of the map D/E boundary with Commonwealth strength west of it: the larger wins a tactical victory, equal is a draw. It stands at {axis} Axis to {allied} Commonwealth.",
+                    "The game ends after turn {}. The Axis wins a strategic victory if a brigade or larger stands in Alexandria (hexes {city}) then, supplied or not. Otherwise compare Axis strength east of the map D/E boundary with Commonwealth strength west of it: the larger wins a tactical victory, equal is a draw. It stands at {axis} Axis to {allied} Commonwealth.",
                     self.turn_horizon,
                 )
             }
         };
         if let Some(auto) = &self.rules.automatic {
             text.push_str(&format!(
-                " The Axis wins at once by holding all of Alexandria and Cairo ({} hexes) with units in supply for a full week. From turn {} the Commonwealth wins at once if no Axis ground unit is within supply reach of an Axis depot.",
-                auto.cities.len(),
+                " The Axis wins at once by holding all of Alexandria and Cairo (hexes {}) with units in supply for a full week. From turn {} the Commonwealth wins at once if no Axis ground unit is within supply reach of an Axis depot.",
+                at(&auto.cities),
                 auto.cut_off_from,
             ));
         }
@@ -487,15 +543,17 @@ mod tests {
         GameState::new(Scenario::by_id(id).unwrap(), 7)
     }
 
-    /// Clear the board, then stand one supplied unit of `side` on each hex.
+    /// Clear the board, then stand one supplied unit of `side` on each hex, largest
+    /// formations first: a battalion does not count as a foothold.
     fn garrison(state: &mut GameState, side: Side, hexes: &[Hex]) {
-        let ids: Vec<_> = state
+        let mut ids: Vec<_> = state
             .units
             .values()
             .filter(|u| u.side == side && u.kind != UnitType::Air)
-            .map(|u| u.id)
+            .map(|u| (u.organization != Organization::Division, u.id))
             .collect();
-        for (i, id) in ids.into_iter().enumerate() {
+        ids.sort_unstable();
+        for (i, (_, id)) in ids.into_iter().enumerate() {
             let unit = state.units.get_mut(&id).unwrap();
             unit.hex = hexes.get(i).copied();
             unit.supply = SupplyStatus::InSupply;
@@ -578,7 +636,10 @@ mod tests {
         let (tobruk, benghazi) = (place(&state, "Tobruk"), place(&state, "Benghazi"));
         garrison(&mut state, Side::Allied, &[tobruk]);
         garrison(&mut state, Side::Axis, &[]);
-        assert_eq!(state.judge().unwrap().winner, Some(Side::Allied));
+        let verdict = state.judge().unwrap();
+        assert_eq!(verdict.winner, Some(Side::Allied));
+        // Points would read as a win by 0 to 0.
+        assert_eq!(verdict.reason, VictoryReason::Conditions);
         garrison(&mut state, Side::Allied, &[]);
         garrison(&mut state, Side::Axis, &[tobruk, benghazi]);
         let verdict = state.judge().unwrap();
@@ -726,6 +787,153 @@ mod tests {
             };
             assert_eq!(unknown, expected, "{id}");
         }
+    }
+
+    const PRINTED: [&str; 5] = [
+        "graziani",
+        "last-chance",
+        "long-retreat",
+        "campaign",
+        "campaign-rommel",
+    ];
+
+    /// Units settled before the coast was opened stood beside their own ports.
+    #[test]
+    fn garrisons_open_on_the_ports_they_are_printed_in() {
+        for (id, name, port) in [
+            ("graziani", "Tobruk Garrison", "Tobruk"),
+            ("campaign", "Tobruk Garrison", "Tobruk"),
+            ("campaign", "Derna Garrison", "Derna"),
+            ("campaign", "Benghazi Garrison", "Benghazi"),
+            (
+                "campaign-rommel",
+                "Tobruk Fortress (26th Aus Bde)",
+                "Tobruk",
+            ),
+        ] {
+            let state = game(id);
+            let unit = state.units.values().find(|u| u.name == name).unwrap();
+            assert_eq!(unit.hex, Some(place(&state, port)), "{id}: {name}");
+        }
+    }
+
+    /// A depot nobody can stand on supplies its first owner for the whole war.
+    #[test]
+    fn every_depot_stands_on_ground_a_unit_can_take() {
+        for id in PRINTED {
+            let state = game(id);
+            for &hex in &state.map.depots {
+                let cell = state.map.get(hex).unwrap();
+                assert!(
+                    cell.terrain.passable() && cell.terrain != Terrain::Swamp,
+                    "{id}: {:?} is on {:?}",
+                    cell.site,
+                    cell.terrain
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn objectives_have_names_of_their_own() {
+        for id in PRINTED {
+            let state = game(id);
+            let mut seen = HashSet::new();
+            for &hex in &state.map.objectives {
+                let name = state.map.get(hex).unwrap().name.clone();
+                assert!(seen.insert(name.clone()), "{id}: {name:?} is marked twice");
+            }
+        }
+    }
+
+    /// The opening garrisons never move, and each week's arrivals march off after
+    /// they land. None may come ashore with nowhere to go.
+    #[test]
+    fn arrivals_can_leave_the_hex_they_land_on() {
+        for id in ["campaign", "campaign-rommel"] {
+            let mut state = game(id);
+            let garrisons: HashSet<_> = state.units.keys().copied().collect();
+            for _ in 0..40 * 2 * STAGES_PER_TURN as usize {
+                if state.game_over {
+                    break;
+                }
+                let side = state.active;
+                state.apply(side, &Action::EndTurn).unwrap();
+                let landed: Vec<_> = state
+                    .units
+                    .values()
+                    .filter(|u| !garrisons.contains(&u.id))
+                    .map(|u| (u.id, u.name.clone(), u.hex.unwrap()))
+                    .collect();
+                for (_, name, hex) in landed {
+                    let free =
+                        hex.neighbors().into_iter().any(|n| {
+                            state.map.get(n).is_some_and(|c| {
+                                c.terrain.passable() && c.terrain != Terrain::Swamp
+                            }) && !state
+                                .units
+                                .values()
+                                .any(|u| !u.eliminated() && u.hex == Some(n))
+                        });
+                    assert!(
+                        free,
+                        "{id}: {name} is shut in at {hex:?}, turn {}",
+                        state.turn
+                    );
+                }
+                state.units.retain(|id, _| garrisons.contains(id));
+            }
+            assert!(state.turn > 20, "{id} stopped at turn {}", state.turn);
+        }
+    }
+
+    #[test]
+    fn a_recall_frees_the_enemy_it_was_engaged_with() {
+        let mut state = game("campaign");
+        let tobruk = place(&state, "Tobruk");
+        garrison(&mut state, Side::Allied, &[]);
+        garrison(&mut state, Side::Axis, &[tobruk]);
+        let beside = tobruk.neighbors()[0];
+        let recalled = state
+            .units
+            .values()
+            .find(|u| u.name == "4th Indian Division")
+            .unwrap()
+            .id;
+        let stays = state
+            .units
+            .values()
+            .find(|u| u.name == "7th Armoured Division")
+            .unwrap()
+            .id;
+        let axis = state
+            .units
+            .values()
+            .find(|u| u.side == Side::Axis && u.hex == Some(tobruk))
+            .unwrap()
+            .id;
+        state.units.get_mut(&recalled).unwrap().hex = Some(beside);
+        state.units.get_mut(&axis).unwrap().contact = true;
+        state.turn = 15;
+
+        let mut held = state.clone();
+        held.units.get_mut(&stays).unwrap().hex = Some(tobruk.neighbors()[1]);
+        held.withdraw_formations();
+        assert!(held.units[&axis].contact, "another enemy is still there");
+
+        state.withdraw_formations();
+        assert!(!state.units.contains_key(&recalled));
+        assert!(!state.units[&axis].contact);
+    }
+
+    #[test]
+    fn formations_due_after_the_last_turn_do_not_keep_a_side_alive() {
+        let mut scenario = Scenario::by_id("campaign").unwrap();
+        scenario.turn_horizon = 1;
+        scenario.reinforcements.retain(|(turn, _)| *turn > 1);
+        let mut state = GameState::new(scenario, 7);
+        state.units.retain(|_, u| u.side == Side::Axis);
+        assert!(state.check_elimination(), "nobody else lands in time");
     }
 
     /// The transcription drew Tobruk, Benghazi and Alexandria as sea or island. A
