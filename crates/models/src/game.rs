@@ -136,6 +136,7 @@ impl RunResult {
             session: None,
             final_state_hash,
             memory: self.memory,
+            usage: None,
         }
     }
 }

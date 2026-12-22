@@ -1,5 +1,6 @@
 //! The [`Agent`] trait and provider registry.
 
+use crate::watch::Watcher;
 use async_trait::async_trait;
 use cna_engine::{Action, ActionError, Observation};
 use serde::{Deserialize, Serialize};
@@ -24,9 +25,9 @@ pub struct AgentConfig {
     /// parsed, so leave room for the whole array.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_tokens: Option<u32>,
-    /// Ask for JSON mode. Some OpenAI-compatible gateways stall on
-    /// `response_format: json_object`; the prompts already demand raw JSON and
-    /// the parser tolerates prose, so this can be turned off per agent.
+    /// Ask for JSON mode; off unless set. Some OpenAI-compatible gateways stall
+    /// on `response_format: json_object`, and it only allows an object, so the
+    /// plan is then asked for as `{"actions": [...]}` rather than an array.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub json_mode: Option<bool>,
     /// How much thinking a reasoning model is allowed to do before answering.
@@ -105,12 +106,18 @@ pub trait Agent: Send + Sync {
 }
 
 pub fn build_agent(config: &AgentConfig) -> Box<dyn Agent> {
+    build_watched_agent(config, None)
+}
+
+/// [`build_agent`], with someone watching: the model's plans are streamed and
+/// each piece of reasoning and reply goes to `watcher` as it arrives.
+pub fn build_watched_agent(config: &AgentConfig, watcher: Option<Watcher>) -> Box<dyn Agent> {
     match config.provider {
         Provider::Mock => Box::new(crate::mock::MockAgent::new(config.name.clone())),
         Provider::OpenAi | Provider::OpenAiCompatible => {
-            Box::new(crate::openai::OpenAiAgent::new(config))
+            Box::new(crate::openai::OpenAiAgent::new(config).watched(watcher))
         }
-        Provider::Anthropic => Box::new(crate::anthropic::AnthropicAgent::new(config)),
+        Provider::Anthropic => Box::new(crate::anthropic::AnthropicAgent::new(config).watched(watcher)),
     }
 }
 

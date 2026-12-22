@@ -151,6 +151,9 @@ pub struct GameRecord {
     /// empty recall block every turn looks exactly like a useless memory.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub memory: Vec<crate::memory::PlayerMemory>,
+    /// What each player's model calls used. Absent when nobody counted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub usage: Option<crate::usage::GameUsage>,
 }
 
 impl GameRecord {
