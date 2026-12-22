@@ -1,4 +1,4 @@
-//! HTTP client for the memory service (`docs/api.md`), the prompt-context
+//! HTTP client for the memory service (`memory/docs/api.md`), the prompt-context
 //! wrapper around an [`Agent`], and the per-player session recorder the game loop
 //! feeds.
 //!
