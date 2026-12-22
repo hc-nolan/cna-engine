@@ -13,6 +13,7 @@
  * The model's job is to narrate a paragraph that a reader could check against
  * the table above it, not to invent a war.
  */
+import '../src/env.ts';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { openAiLlm, type Llm } from '../src/llm.ts';
 import { secret } from '../src/config.ts';

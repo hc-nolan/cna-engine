@@ -2,6 +2,7 @@
 
 pub mod adapter;
 pub mod anthropic;
+pub mod env;
 pub mod game;
 pub mod memory;
 pub mod mock;

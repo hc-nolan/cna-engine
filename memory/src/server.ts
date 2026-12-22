@@ -6,6 +6,7 @@
  * Set MEMORY_HOST=0.0.0.0 deliberately when a container needs it.
  */
 
+import { required } from './env.ts';
 import { randomUUID } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
@@ -31,7 +32,6 @@ const DEMO = join(REPO, 'demo');
 const DEMO_RECORD = process.env.MEMORY_DEMO_RECORD ?? join(REPO, 'stores/records/compass-3.json');
 /** Where the demo looks for other games to offer. */
 const DEMO_RECORDS = process.env.MEMORY_DEMO_RECORDS ?? join(REPO, 'stores/records');
-const PORT = Number(process.env.MEMORY_PORT ?? 4319);
 const HOST = process.env.MEMORY_HOST ?? '127.0.0.1';
 
 /**
@@ -515,6 +515,7 @@ function numberOr(value: unknown): number | undefined {
 }
 
 if (import.meta.main) {
+  const PORT = Number(required('MEMORY_PORT'));
   createMemoryServer().listen(PORT, HOST, () => {
     console.log(`memory listening on http://${HOST}:${PORT} (root ${ROOT}, embedder ${EMBEDDER?.id ?? 'none'}, llm ${LLM?.id ?? 'none'})`);
   });

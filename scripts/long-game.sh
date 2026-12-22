@@ -8,11 +8,13 @@
 # /tmp/long.log for progress.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. scripts/env.sh
+need MEMORY_URL
 
 TURNS="${1:-111}"
 SEED="${2:-7}"
 PREFIX="${3:-long-}"
-MODEL="${4:-${MEMORY_LLM_MODEL:-glm-5.3-flash}}"
+MODEL="${4:-${MEMORY_LLM_MODEL:?set it in .env, or pass a model}}"
 OUT="${OUT:-/tmp/long}"
 
 [ -x ./target/release/cna-bench ] || cargo build --release -p cna-bench
@@ -23,5 +25,5 @@ AGENTS_OUT="$OUT/agents.json" MEMORY_LLM_MODEL="$MODEL" \
 
 echo "long game: $TURNS turns, seed $SEED, $MODEL, prefix $PREFIX -> $OUT"
 ./target/release/cna-bench --games 1 --seed "$SEED" --compass --turns "$TURNS" \
-  --config "$OUT/agents.json" --memory "${MEMORY_URL:-http://127.0.0.1:4319}" \
+  --config "$OUT/agents.json" --memory "$MEMORY_URL" \
   --memory-arm "${ARM:-graph}" --player-prefix "$PREFIX" --out "$OUT"

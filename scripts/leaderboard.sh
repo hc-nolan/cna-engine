@@ -3,8 +3,10 @@
 # store, not from files in this repository: every finished game was posted as a
 # Game node, and each player is a PLAYED edge into it.
 set -euo pipefail
+. "$(dirname "$0")/env.sh"
+need MEMORY_URL
 
-URL="${MEMORY_URL:-http://127.0.0.1:4319}/v1/league"
+URL="$MEMORY_URL/v1/league"
 
 curl -sf -m 10 "$URL" | node -e '
 let body = "";

@@ -13,6 +13,7 @@
  *   memory serve
  */
 
+import { callerMemoryUrl, required } from './env.ts';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Brain } from './brain.ts';
@@ -51,10 +52,10 @@ const openBrains: Brain[] = [];
 /**
  * A brain is either in this process or behind a daemon. A Relate store takes one
  * writer, so when `memory serve` is running everything else must be a client of
- * it; MEMORY_URL says which. Without it the CLI owns the store itself.
+ * it; MEMORY_URL in the caller's environment says which. Without it the CLI owns the store itself.
  */
 async function open(player: string): Promise<Memory> {
-  const url = process.env.MEMORY_URL;
+  const url = callerMemoryUrl;
   if (url) return new MemoryHttp(url, player);
   const brain = Brain.open({ root: ROOT, player, embedder: await embedderFromEnv(), llm: llmFromEnv() });
   openBrains.push(brain);
@@ -93,7 +94,7 @@ async function main(): Promise<void> {
   switch (command) {
     case 'serve': {
       const { createMemoryServer } = await import('./server.ts');
-      const port = Number(process.env.MEMORY_PORT ?? 4319);
+      const port = Number(required('MEMORY_PORT'));
       const host = process.env.MEMORY_HOST ?? '127.0.0.1';
       createMemoryServer().listen(port, host, () => console.log(`memory listening on http://${host}:${port}`));
       return;

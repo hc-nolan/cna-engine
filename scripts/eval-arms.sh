@@ -19,12 +19,14 @@
 #   ARMS="none both" scripts/eval-arms.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. scripts/env.sh
 
 ARMS="${ARMS:-none transcript graph both}"
 GAMES="${GAMES:-3}"
 TURNS="${TURNS:-6}"
 SEED="${SEED:-1}"
-MEMORY="${MEMORY_URL:-http://127.0.0.1:4319}"
+[ "$ARMS" = "none" ] || need MEMORY_URL
+MEMORY="${MEMORY_URL:-}"
 BIN="${BIN:-target/release/cna-bench}"
 
 if [ ! -f agents.json ]; then

@@ -6,10 +6,12 @@
 #   scripts/agents-deepseek.sh allied axis
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. scripts/env.sh
+need MEMORY_LLM_URL MEMORY_LLM_MODEL MEMORY_LLM_KEY_FILE
 
-KEY_FILE="${MEMORY_LLM_KEY_FILE:-$HOME/.config/memory/key}"
-BASE_URL="${MEMORY_LLM_URL:-https://opencode.ai/zen/go/v1}"
-MODEL="${MEMORY_LLM_MODEL:-deepseek-v4.1-flash}"
+KEY_FILE="${MEMORY_LLM_KEY_FILE/#\~/$HOME}"
+BASE_URL="$MEMORY_LLM_URL"
+MODEL="$MEMORY_LLM_MODEL"
 ALLIED_NAME="${1:-deepseek-allied}"
 AXIS_NAME="${2:-deepseek-axis}"
 

@@ -41,7 +41,6 @@ const PLAY_STAGE_MS: u64 = 100;
 const PLAY_TURN_MS: u64 = 400;
 /// The campaign as shipped: all 111 weeks, not the 20-week demo horizon.
 const FULL_CAMPAIGN_TURNS: u32 = 111;
-const DEFAULT_MEMORY_URL: &str = "http://127.0.0.1:4319";
 
 // ---- WS protocol ----
 
@@ -600,8 +599,8 @@ fn write_players(players: &[PlayerDef]) -> Result<(), String> {
         .map_err(|e| format!("cannot replace roster {}: {e}", path.display()))
 }
 
-fn memory_url() -> String {
-    std::env::var("MEMORY_URL").unwrap_or_else(|_| DEFAULT_MEMORY_URL.to_string())
+fn memory_url() -> Option<String> {
+    cna_models::env::optional("MEMORY_URL")
 }
 
 /// Build one seat's agent, wrapping it in the player's memory when configured.
@@ -609,7 +608,7 @@ fn build_seated_agent(
     player: &PlayerDef,
     side: Side,
     session: &str,
-    memory_url: &str,
+    memory_url: Option<&str>,
     recorders: &mut Vec<Arc<MemorySession>>,
     thoughts: &mpsc::UnboundedSender<(Side, Thought)>,
     meter: &Arc<Meter>,
@@ -628,6 +627,9 @@ fn build_seated_agent(
     if let Some(memory_player) = player.memory.as_deref() {
         let mode = player.memory_mode();
         if mode.enabled() {
+            let memory_url = memory_url.ok_or_else(|| {
+                format!("{memory_player} plays with memory, but MEMORY_URL is not set; add it to .env (see .env.example)")
+            })?;
             let client = Arc::new(MemoryClient::new(memory_url, memory_player, mode));
             recorders.push(Arc::new(MemorySession::new(
                 client.clone(),
@@ -1164,7 +1166,7 @@ struct StepGameRequest {
 /// The selectable players and what their memories hold.
 async fn list_players() -> Json<Value> {
     let players = load_players();
-    let url = memory_url();
+    let url = memory_url().unwrap_or_default();
     let http = reqwest::Client::builder()
         .timeout(std::time::Duration::from_millis(1200))
         .build()
@@ -1302,9 +1304,9 @@ fn launch_game(
     let (thought_tx, thought_rx) = mpsc::unbounded_channel();
     let meter = Arc::new(Meter::default());
     let (allied, allied_cfg) =
-        build_seated_agent(allied_def, Side::Allied, &session, &memory_url, &mut recorders, &thought_tx, &meter)?;
+        build_seated_agent(allied_def, Side::Allied, &session, memory_url.as_deref(), &mut recorders, &thought_tx, &meter)?;
     let (axis, axis_cfg) =
-        build_seated_agent(axis_def, Side::Axis, &session, &memory_url, &mut recorders, &thought_tx, &meter)?;
+        build_seated_agent(axis_def, Side::Axis, &session, memory_url.as_deref(), &mut recorders, &thought_tx, &meter)?;
     let allied_name = allied_cfg.name.clone();
     let axis_name = axis_cfg.name.clone();
     let allied_seat = Participant::from_config(&allied_cfg);
@@ -1414,7 +1416,7 @@ fn launch_game(
             illegal_axis: stats.illegal_axis,
         });
         if used_memory {
-            post_league(Some(&memory_url), &record).await;
+            post_league(memory_url.as_deref(), &record).await;
         }
     });
 
@@ -2520,6 +2522,11 @@ fn next_game_id_in(dir: &std::path::Path) -> u64 {
 
 #[tokio::main]
 async fn main() {
+    cna_models::env::load();
+    let addr = cna_models::env::required("CNA_ADDR").unwrap_or_else(|error| {
+        eprintln!("{error}");
+        std::process::exit(2);
+    });
     let app_state = AppState {
         games: Arc::new(Mutex::new(HashMap::new())),
         next_id: Arc::new(AtomicU64::new(next_game_id_in(&games_dir()))),
@@ -2558,7 +2565,6 @@ async fn main() {
         .fallback_service(ServeFile::new("web/dist/index.html"))
         .with_state(app_state);
 
-    let addr = std::env::var("CNA_ADDR").unwrap_or_else(|_| "127.0.0.1:8080".to_string());
     let listener = tokio::net::TcpListener::bind(&addr).await.unwrap();
     println!("CNA server listening on http://{addr}");
     axum::serve(listener, app).await.unwrap();

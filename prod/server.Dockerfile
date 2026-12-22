@@ -21,8 +21,7 @@ COPY --from=server /src/target/release/cna-server /usr/local/bin/cna-server
 COPY --from=web /src/web/dist ./web/dist
 ENV CNA_ADDR=0.0.0.0:8080 \
     CNA_GAMES_DIR=/data/games \
-    PLAYERS_CONFIG=/data/players.json \
-    MEMORY_URL=http://memory:4319
+    PLAYERS_CONFIG=/data/players.json
 USER 1000:1000
 EXPOSE 8080
 CMD ["cna-server"]

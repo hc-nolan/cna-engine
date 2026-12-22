@@ -14,9 +14,11 @@
  * knowledge, and with both; accuracy is scored against the record.
  *
  *   node scripts/continuity-probe.ts --record stores/records/campaign-111.json \
- *     --player memory-axis --url http://127.0.0.1:4319
+ *     --player memory-axis
  */
+import { required } from '../src/env.ts';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { secret } from '../src/config.ts';
 import { openAiLlm, type Llm } from '../src/llm.ts';
 
 type Side = 'Allied' | 'Axis';
@@ -301,10 +303,10 @@ if (import.meta.main) {
   const recordPath = args.record;
   const player = args.player;
   if (!recordPath || !player) {
-    console.error('usage: continuity-probe.ts --record <game.json> --player <id> [--url http://127.0.0.1:4319] [--checkpoints 5] [--out file.json]');
+    console.error('usage: continuity-probe.ts --record <game.json> --player <id> [--url $MEMORY_URL] [--checkpoints 5] [--out file.json]');
     process.exit(2);
   }
-  const url = args.url ?? 'http://127.0.0.1:4319';
+  const url = args.url ?? required('MEMORY_URL');
   const record = JSON.parse(readFileSync(recordPath, 'utf8')) as Record;
   const items = buildItems(record, Number(args.checkpoints ?? 5));
   // The record names its own session; older records only had scenario+seed, and
@@ -318,16 +320,11 @@ if (import.meta.main) {
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '')}--${record.seed}`;
 
-  const baseUrl = process.env.MEMORY_LLM_URL;
-  const model = process.env.MEMORY_LLM_MODEL ?? 'glm-5.3-flash';
-  const keyFile = process.env.MEMORY_LLM_KEY_FILE;
-  if (!baseUrl || !keyFile) {
-    console.error('MEMORY_LLM_URL and MEMORY_LLM_KEY_FILE must be set (same as the service)');
-    process.exit(2);
-  }
+  const baseUrl = required('MEMORY_LLM_URL');
+  const model = required('MEMORY_LLM_MODEL');
   const llm = openAiLlm({
     baseUrl,
-    apiKey: readFileSync(keyFile, 'utf8').trim(),
+    apiKey: secret('MEMORY_LLM_KEY'),
     model,
     temperature: 0,
     maxTokens: 2000,
