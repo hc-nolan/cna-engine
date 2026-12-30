@@ -1039,12 +1039,15 @@ pub fn crusader_scenario() -> Scenario {
             Deployed { name: "Trento Division", side: ax, nationality: ita, kind: mot, strength: 6, organization: div, morale: -1, sheet: 'C', cc: 46, rr: 6 },
             Deployed { name: "Bologna Division", side: ax, nationality: ita, kind: inf, strength: 5, organization: div, morale: -1, sheet: 'C', cc: 46, rr: 8 },
                         Deployed { name: "15th Panzer Division", side: ax, nationality: ger, kind: arm, strength: 8, organization: div, morale: 2, sheet: 'C', cc: 46, rr: 13 },
+                        Deployed { name: "200th Rifle Regt", side: ax, nationality: ger, kind: mot, strength: 4, organization: bde, morale: 2, sheet: 'C', cc: 46, rr: 10 },
             Deployed { name: "Brescia Division", side: ax, nationality: ita, kind: inf, strength: 5, organization: div, morale: -1, sheet: 'C', cc: 48, rr: 4 },
             // "Divided approximately equally amongst B4432, C4303 and C4102" —
             // one division, one counter, so it stands at the middle of the three.
             Deployed { name: "Trieste Division", side: ax, nationality: ita, kind: mot, strength: 6, organization: div, morale: -1, sheet: 'C', cc: 43, rr: 3 },
             // The triangle C3916 — Sidi Omar (C3618) — C3922.
             Deployed { name: "Savona Division", side: ax, nationality: ita, kind: inf, strength: 5, organization: div, morale: -1, sheet: 'C', cc: 36, rr: 18 },
+            // §62.41: I/104 sets up with Savona in the triangle around Sidi Omar.
+            Deployed { name: "I/104 Schutzen Bn", side: ax, nationality: ger, kind: mot, strength: 2, organization: bn, morale: 2, sheet: 'C', cc: 36, rr: 18 },
             Deployed { name: "Bardia Garrison", side: ax, nationality: ita, kind: inf, strength: 4, organization: bde, morale: -1, sheet: 'C', cc: 43, rr: 21 },
         ],
     );
