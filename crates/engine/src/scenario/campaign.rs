@@ -666,16 +666,7 @@ pub fn campaign_rommel_scenario() -> Scenario {
         reinforcements: refitting,
         trucks,
     } = desert_fox_base(Theatre::opened());
-    let mut rules = campaign_rules(&mut theatre, 26, 111);
-    // The Flying Column arrives at GT95 in the same OB row as the motor company
-    // deployed in §61; the company leaves before the column lands so the row is
-    // never held twice.
-    rules.withdrawals.push(Withdrawal {
-        turn: 95 - 26 + 1,
-        side: Side::Allied,
-        name: "1st Free French Motor Coy".to_string(),
-    });
-    rules.withdrawals.sort_by_key(|w| w.turn);
+    let rules = campaign_rules(&mut theatre, 26, 111);
     let (row, col) = theatre.delta_entry().to_offset();
     let mut reinforcements: Vec<(u32, UnitSpec)> = refitting
         .into_iter()

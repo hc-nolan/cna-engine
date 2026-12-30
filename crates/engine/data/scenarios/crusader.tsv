@@ -3,7 +3,9 @@
 # TOE is empty when the element is at the strength elements.tsv gives it.
 # A counter with no element has no roster and is rated from its peers.
 # An element also listed by an earlier counter leaves that counter when this one arrives.
-1	Allied	32nd Army Tank Bde		
+1	Allied	32nd Army Tank Bde	32nd Army Tank Bde HQ	
+1	Allied	32nd Army Tank Bde	4th Royal Tank Regt	
+1	Allied	32nd Army Tank Bde	7th Royal Tank Regt	4
 1	Allied	Polish Carpathian Bde	Polish Brigade HQ	
 1	Allied	Polish Carpathian Bde	1st Polish Bn	
 1	Allied	Polish Carpathian Bde	2nd Polish Bn	
@@ -111,7 +113,9 @@
 1	Allied	1st South African Bde	Royal Natal Carbineers	
 1	Allied	1st South African Bde	1st Transvaal Scot	
 1	Allied	1st South African Bde	DEO Rifles	
-1	Allied	22nd Guards Bde		
+1	Allied	22nd Guards Bde	1st Tower Hamlet Rifles	
+1	Allied	22nd Guards Bde	3rd Coldstream Guards	
+1	Allied	22nd Guards Bde	51st Field Artillery Regt	
 1	Allied	5th South African Bde	5th S. African Bde HQ	
 1	Allied	5th South African Bde	South Africa Irish	
 1	Allied	5th South African Bde	2nd Regt Botha	
