@@ -487,65 +487,67 @@ OA/counter identity source: [n159](https://archive.org/download/campaign-for-nor
 | 214 Artillery Regt | Artillery | — | kk | D | 6; 3 | 6 × 75/18 Gun-Howitzer; 3 × 100/17 Howitzer | 9+3 | 1; 1 | 0; 0 | 6; 8 | 0; 0 | —; — | —; — | −2 | — | 15 | 15; 15 | 1; 1 |
 | 203 Engineer Bn | Engineer | — | bbb | D | (1) | — | (1) | 0 | (1) | — | — | — | — | −2 | — | 25 | — | ? |
 
-### 61 Sirte Division — counter-sheet identities; OA sheet absent from this scan
+### 61st Sirte Division
 
-OA/counter identity source: [n90](https://archive.org/download/campaign-for-north-africa/page/n90.jpg).
-
-| Unit | Type | Parent | ID | Arrives | TOE | Weapon components (same order as numeric vectors) | Max TOE | Assault off | Assault def | Barrage | Anti-armor | AA | Armor | Morale basic | Morale arrival | CPA profile | CPA weapon | Fuel rate |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 61 Sirte Div HQ | HQ | — | ? | 3/10 | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
-| 69 Infantry Regt HQ | HQ | 61 | ? | 3/10 | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
-| I/69 Infantry Bn | Infantry | 69 | ? | 3/10 | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
-| II/69 Infantry Bn | Infantry | 69 | ? | 3/10 | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
-| III/69 Infantry Bn | Infantry | 69 | ? | 3/10 | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
-| 70 Infantry Regt HQ | HQ | 61 | ? | 3/10 | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
-| I/70 Infantry Bn | Infantry | 70 | ? | 3/10 | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
-| II/70 Infantry Bn | Infantry | 70 | ? | 3/10 | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
-| III/70 Infantry Bn | Infantry | 70 | ? | 3/10 | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
-| 61 Machinegun Bn | MG | 61 | ? | 3/10 | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
-| 61 Anti-tank Coy | AT | 61 | ? | 3/10 | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
-| 43 Artillery Regt | Artillery | 61 | ? | 3/10 | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
-| 61 Brs | Recce | 61 | ? | 3/10 | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
-
-### 62 Marmarica Division — counter-sheet identities; OA sheet absent from this scan
-
-OA/counter identity source: [n90](https://archive.org/download/campaign-for-north-africa/page/n90.jpg).
+Source: page 4 of SPI's [September 1979 errata](https://www.spigames.net/db_pages/ERR_CampaignforNorthAfrica.pdf), which supplies this sheet; ratings from [n171](https://archive.org/download/campaign-for-north-africa/page/n171.jpg).
 
 | Unit | Type | Parent | ID | Arrives | TOE | Weapon components (same order as numeric vectors) | Max TOE | Assault off | Assault def | Barrage | Anti-armor | AA | Armor | Morale basic | Morale arrival | CPA profile | CPA weapon | Fuel rate |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 62 Marmarica Div HQ | HQ | — | ? | D | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
-| 115 Infantry Regt HQ | HQ | 62 | ? | D | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
-| I/115 Infantry Bn | Infantry | 115 | ? | D | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
-| II/115 Infantry Bn | Infantry | 115 | ? | D | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
-| III/115 Infantry Bn | Infantry | 115 | ? | D | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
-| 116 Infantry Regt HQ | HQ | 62 | ? | D | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
-| I/116 Infantry Bn | Infantry | 116 | ? | D | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
-| II/116 Infantry Bn | Infantry | 116 | ? | D | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
-| III/116 Infantry Bn | Infantry | 116 | ? | D | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
-| 62 Machinegun Bn | MG | 62 | ? | D | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
-| 62 Anti-tank Coy | AT | 62 | ? | D | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
-| 44 Artillery Regt | Artillery | 62 | ? | D | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
-| 62 Brs | Recce | 62 | ? | D | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
+| 61 Sirte Div HQ | HQ | — | b | 3/10 | (1) | — | (1) | 0 | (1) | — | — | — | — | −1 | — | 30 | — | ? |
+| 69 Infantry Regt HQ | HQ | 61 | h | 3/10 | 1 | 1 × 65/17 Gun | 1 | 1 | 1 | 5 | 0 | — | — | −1 | — | 20* | 15 | 1 |
+| I/69 Infantry Bn | Infantry | 69 | u | 3/10 | 7 | — | 7 | 1 | 1 | — | — | — | — | −1 | — | 10 | — | ? |
+| II/69 Infantry Bn | Infantry | 69 | u | 3/10 | 7 | — | 7 | 1 | 1 | — | — | — | — | −1 | — | 10 | — | ? |
+| III/69 Infantry Bn | Infantry | 69 | u | 3/10 | 7 | — | 7 | 1 | 1 | — | — | — | — | −1 | — | 10 | — | ? |
+| 70 Infantry Regt HQ | HQ | 61 | h | 3/10 | 1 | 1 × 65/17 Gun | 1 | 1 | 1 | 5 | 0 | — | — | −1 | — | 20* | 15 | 1 |
+| I/70 Infantry Bn | Infantry | 70 | u | 3/10 | 7 | — | 7 | 1 | 1 | — | — | — | — | −1 | — | 10 | — | ? |
+| II/70 Infantry Bn | Infantry | 70 | u | 3/10 | 7 | — | 7 | 1 | 1 | — | — | — | — | −1 | — | 10 | — | ? |
+| III/70 Infantry Bn | Infantry | 70 | u | 3/10 | 7 | — | 7 | 1 | 1 | — | — | — | — | −1 | — | 10 | — | ? |
+| 61 Machinegun Bn | MG | 61 | bb | 3/10 | 2 | — | 2 | 5 | 7 | — | — | — | — | −1 | — | 8 | — | ? |
+| 61 Anti-tank Coy | AT | 61 | rr | 3/10 | 2 | 2 × 47/32 Mod. 37 | 2 | 1 | 1 | — | 4 | — | — | −1 | — | 15 | 15 | 1 |
+| 43 Artillery Regt | Artillery | 61 | kk | 3/10 | 6; 3; 6 | 6 × 75/27 Gun (pre-GT63); 3 × 100/17 Howitzer; 6 × Light AA (20mm M/35 Breda) | 9+3 | 1; 1; (1) | 1; 0; (1) | 6; 8; — | 0; 0; 2 | —; —; 1 | —; —; — | −1 | — | 15 | 15; 15; 15 | 1; 1; 1 |
+| 61 Engineer Bn | Engineer | 61 | bbb | 3/10 | (1) | — | (1) | 0 | (1) | — | — | — | — | −1 | — | 25 | — | ? |
+| 61 Brs | Recce | 61 | aaa | 3/10 | 1 | — | 1 | 4 | 3 | — | — | — | — | −1 | — | 25 | — | ? |
 
-### 63 Cirene Division — counter-sheet identities; OA sheet absent from this scan
+### 62nd Marmarica Division
 
-OA/counter identity source: [n90](https://archive.org/download/campaign-for-north-africa/page/n90.jpg).
+Source: page 4 of SPI's [September 1979 errata](https://www.spigames.net/db_pages/ERR_CampaignforNorthAfrica.pdf), which supplies this sheet; ratings from [n171](https://archive.org/download/campaign-for-north-africa/page/n171.jpg).
 
 | Unit | Type | Parent | ID | Arrives | TOE | Weapon components (same order as numeric vectors) | Max TOE | Assault off | Assault def | Barrage | Anti-armor | AA | Armor | Morale basic | Morale arrival | CPA profile | CPA weapon | Fuel rate |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 63 Cirene Div HQ | HQ | — | ? | D | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
-| 157 Infantry Regt HQ | HQ | 63 | ? | D | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
-| I/157 Infantry Bn | Infantry | 157 | ? | D | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
-| II/157 Infantry Bn | Infantry | 157 | ? | D | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
-| III/157 Infantry Bn | Infantry | 157 | ? | D | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
-| 158 Infantry Regt HQ | HQ | 63 | ? | D | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
-| I/158 Infantry Bn | Infantry | 158 | ? | D | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
-| II/158 Infantry Bn | Infantry | 158 | ? | D | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
-| III/158 Infantry Bn | Infantry | 158 | ? | D | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
-| 63 Machinegun Bn | MG | 63 | ? | D | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
-| 63 Anti-tank Coy | AT | 63 | ? | D | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
-| 45 Artillery Regt | Artillery | 63 | ? | D | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
-| 63 Brs | Recce | 63 | ? | D | ? | — | ? | ? | ? | ? | ? | ? | ? | ? | — | ? | — | ? |
+| 62 Marmarica Div HQ | HQ | — | b | D | (1) | — | (1) | 0 | (1) | — | — | — | — | −1 | — | 30 | — | ? |
+| 115 Infantry Regt HQ | HQ | 62 | h | D | 1 | 1 × 65/17 Gun | 1 | 1 | 1 | 5 | 0 | — | — | −1 | — | 20* | 15 | 1 |
+| I/115 Infantry Bn | Infantry | 115 | u | D | 7 | — | 7 | 1 | 1 | — | — | — | — | −1 | — | 10 | — | ? |
+| II/115 Infantry Bn | Infantry | 115 | u | D | 7 | — | 7 | 1 | 1 | — | — | — | — | −1 | — | 10 | — | ? |
+| III/115 Infantry Bn | Infantry | 115 | u | D | 7 | — | 7 | 1 | 1 | — | — | — | — | −1 | — | 10 | — | ? |
+| 116 Infantry Regt HQ | HQ | 62 | h | D | 1 | 1 × 65/17 Gun | 1 | 1 | 1 | 5 | 0 | — | — | −1 | — | 20* | 15 | 1 |
+| I/116 Infantry Bn | Infantry | 116 | u | D | 7 | — | 7 | 1 | 1 | — | — | — | — | −1 | — | 10 | — | ? |
+| II/116 Infantry Bn | Infantry | 116 | u | D | 7 | — | 7 | 1 | 1 | — | — | — | — | −1 | — | 10 | — | ? |
+| III/116 Infantry Bn | Infantry | 116 | u | D | 7 | — | 7 | 1 | 1 | — | — | — | — | −1 | — | 10 | — | ? |
+| 62 Machinegun Bn | MG | 62 | bb | D | 2 | — | 2 | 5 | 7 | — | — | — | — | −1 | — | 8 | — | ? |
+| 62 Anti-tank Coy | AT | 62 | rr | D | 2 | 2 × 47/32 Mod. 37 | 2 | 1 | 1 | — | 4 | — | — | −1 | — | 15 | 15 | 1 |
+| 44 Artillery Regt | Artillery | 62 | kk | D | 6; 3; 3 | 6 × 75/27 Gun (pre-GT63); 3 × 105/28 Gun; 3 × Light AA (20mm M/35 Breda) | 9+3 | 1; 1; (1) | 1; 1; (1) | 6; 9; — | 0; 1; 2 | —; —; 1 | —; —; — | −1 | — | 15 | 15; 15; 15 | 1; 1; 1 |
+| 62 Engineer Bn | Engineer | 62 | bbb | D | (1) | — | (1) | 0 | (1) | — | — | — | — | −1 | — | 25 | — | ? |
+
+### 63rd Cirene Division
+
+Source: page 4 of SPI's [September 1979 errata](https://www.spigames.net/db_pages/ERR_CampaignforNorthAfrica.pdf), which supplies this sheet; ratings from [n171](https://archive.org/download/campaign-for-north-africa/page/n171.jpg).
+
+| Unit | Type | Parent | ID | Arrives | TOE | Weapon components (same order as numeric vectors) | Max TOE | Assault off | Assault def | Barrage | Anti-armor | AA | Armor | Morale basic | Morale arrival | CPA profile | CPA weapon | Fuel rate |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 63 Cirene Div HQ | HQ | — | b | D | (1) | — | (1) | 0 | (1) | — | — | — | — | −1 | — | 30 | — | ? |
+| 157 Infantry Regt HQ | HQ | 63 | h | D | 1 | 1 × 65/17 Gun | 1 | 1 | 1 | 5 | 0 | — | — | −1 | — | 20* | 15 | 1 |
+| I/157 Infantry Bn | Infantry | 157 | u | D | 7 | — | 7 | 1 | 1 | — | — | — | — | −1 | — | 10 | — | ? |
+| II/157 Infantry Bn | Infantry | 157 | u | D | 7 | — | 7 | 1 | 1 | — | — | — | — | −1 | — | 10 | — | ? |
+| III/157 Infantry Bn | Infantry | 157 | u | D | 7 | — | 7 | 1 | 1 | — | — | — | — | −1 | — | 10 | — | ? |
+| 158 Infantry Regt HQ | HQ | 63 | h | D | 1 | 1 × 65/17 Gun | 1 | 1 | 1 | 5 | 0 | — | — | −1 | — | 20* | 15 | 1 |
+| I/158 Infantry Bn | Infantry | 158 | u | D | 7 | — | 7 | 1 | 1 | — | — | — | — | −1 | — | 10 | — | ? |
+| II/158 Infantry Bn | Infantry | 158 | u | D | 7 | — | 7 | 1 | 1 | — | — | — | — | −1 | — | 10 | — | ? |
+| III/158 Infantry Bn | Infantry | 158 | u | D | 7 | — | 7 | 1 | 1 | — | — | — | — | −1 | — | 10 | — | ? |
+| 63 Machinegun Bn | MG | 63 | bb | D | 2 | — | 2 | 5 | 7 | — | — | — | — | −1 | — | 8 | — | ? |
+| 63 Anti-tank Coy | AT | 63 | rr | D | 2 | 2 × 47/32 Mod. 37 | 2 | 1 | 1 | — | 4 | — | — | −1 | — | 15 | 15 | 1 |
+| 45 Artillery Regt | Artillery | 63 | kk | D | 6; 3; 3 | 6 × 75/18 Gun-Howitzer; 3 × 100/17 Howitzer; 3 × Light AA (20mm M/35 Breda) | 9+3 | 1; 1; (1) | 0; 0; (1) | 6; 8; — | 0; 0; 2 | —; —; 1 | —; —; — | −1 | — | 15 | 15; 15; 15 | 1; 1; 1 |
+| 63 Engineer Bn | Engineer | 63 | bbb | D | (1) | — | (1) | 0 | (1) | — | — | — | — | −1 | — | 25 | — | ? |
+| 63 Brs | Recce | 63 | aaa | D | 1 | — | 1 | 4 | 3 | — | — | — | — | −1 | — | 25 | — | ? |
 
 ### Compass-era independent Italian infantry/recce
 
@@ -748,7 +750,7 @@ OA/counter identity source: [n160](https://archive.org/download/campaign-for-nor
 
 | Issue | Preserved evidence / interpretation | Source |
 |---|---|---|
-| 61 Sirte, 62 Marmarica and 63 Cirene OA sheets | Named counters are present on counter section 1; their individual OA sheets are not present in the scanned Italian OA sequence n146–160. Do **not** copy another division's TOE/ID/morale. Their numeric characteristics remain `?`. Sirte's 3/10 arrival is supplied by the arrival schedule; Marmarica and Cirene are initial scenario formations. | [n90](https://archive.org/download/campaign-for-north-africa/page/n90.jpg), [n144](https://archive.org/download/campaign-for-north-africa/page/n144.jpg), [n77](https://archive.org/download/campaign-for-north-africa/page/n77.jpg) |
+| 61 Sirte, 62 Marmarica and 63 Cirene OA sheets | Absent from the printed game. Page 4 of the September 1979 errata supplies them; the rows above are from there. Marmarica has no Bersaglieri company. | [errata](https://www.spigames.net/db_pages/ERR_CampaignforNorthAfrica.pdf) |
 | Central India Horse | OA row prints ID `ll`; its note describes an initially untrained motor-infantry `l` state and conversion to recce `kk`, which conflicts with the row code. Table preserves the printed `ll` row; no guessed corrected code. | [n125](https://archive.org/download/campaign-for-north-africa/page/n125.jpg) |
 | French Motor Marine company | OA arrival is 3/65, but the initial scenario explicitly deploys this company. Both are retained in the arrival cell. | [n131](https://archive.org/download/campaign-for-north-africa/page/n131.jpg), [n77](https://archive.org/download/campaign-for-north-africa/page/n77.jpg) |
 | 2nd Armored HQ group | 32nd Army Tank Bde HQ is a later replacement name/counter (1/51), not an extra 1/15 formation; omitted from Compass rows. | [n116](https://archive.org/download/campaign-for-north-africa/page/n116.jpg) |

@@ -111,9 +111,9 @@
 5th NZ Bde	rows	5th New Zealand Bde HQ	21st NZ Bn	22nd NZ Bn	23rd NZ Bn	28th Maori Inf Bn
 5th South African Bde	rows	5th S. African Bde HQ	South Africa Irish	2nd Regt Botha	3rd Transvaal Scot
 60th Sabratha Division	group	60th Sabratha Division
-61st Sirte Division	fallback
-62nd Marmarica Division	fallback
-63rd Cirene Division	fallback
+61st Sirte Division	group	61st Sirte Division
+62nd Marmarica Division	group	62nd Marmarica Division
+63rd Cirene Division	group	63rd Cirene Division
 64th Catanzaro Division	group	64th Catanzaro Division
 64th Medium Arty	rows	64th Medium Artillery Regt
 67th Medium Arty	rows	67th Medium Artillery Regt
