@@ -16,7 +16,7 @@
 1	Allied	3rd Indian Motor Bde	11th FF PAVO Cavalry	
 1	Allied	3rd Indian Motor Bde	18th KEO Cavalry	
 1	Allied	3rd Indian Motor Bde	2nd Indian Field Arty Regt	
-1	Allied	1st Free French Motor Coy	1st Free Fr Flying Column	
+1	Allied	1st Free French Motor Coy	1st Company, French Motor Marine	
 1	Allied	24th Australian Bde	24th Australian Inf Bde HQ	
 1	Allied	24th Australian Bde	2/28 Aus Inf Bn	
 1	Allied	24th Australian Bde	2/32 Aus Inf Bn	
@@ -224,7 +224,6 @@
 10	Allied	14th Infantry Bde	1st Bedfords & Herts	
 10	Allied	14th Infantry Bde	2nd Yorks & Lancashires	
 10	Allied	14th Infantry Bde	2nd Black Watch	
-10	Allied	14th Infantry Bde	4th Borderers	
 10	Allied	14th Infantry Bde	14th Bde Anti-tank Coy	
 10	Allied	5th NZ Bde	5th New Zealand Bde HQ	
 10	Allied	5th NZ Bde	21st NZ Bn	
@@ -288,6 +287,7 @@
 19	Allied	Corps Medium Arty	7th Medium Artillery Regt	
 19	Allied	Corps Medium Arty	64th Medium Artillery Regt	
 19	Allied	Corps Medium Arty	68th Medium Artillery Regt	
+19	Allied	Corps Medium Arty	27th Medium Artillery Regt	
 19	Allied	4th South African Bde	4th S. African Bde HQ	
 19	Allied	4th South African Bde	Umvoti Mounted Rifles	
 19	Allied	4th South African Bde	2nd Ryl Durban Light Inf	
@@ -332,12 +332,14 @@
 26	Allied	22nd Armoured Bde	22nd Armored Bde HQ	
 26	Allied	23rd Infantry Bde	23rd Bde Anti-tank Coy	
 26	Allied	23rd Infantry Bde	23rd Infantry Bde HQ	
+26	Allied	23rd Infantry Bde	1st Essex	
+26	Allied	23rd Infantry Bde	1st Durham Light Infantry	
+26	Allied	23rd Infantry Bde	4th Borderers	
 26	Allied	32nd Army Tank Bde		
 29	Allied	14th Infantry Bde	14th Infantry Bde HQ	
 29	Allied	14th Infantry Bde	1st Bedfords & Herts	
 29	Allied	14th Infantry Bde	2nd Yorks & Lancashires	
 29	Allied	14th Infantry Bde	2nd Black Watch	
-29	Allied	14th Infantry Bde	4th Borderers	
 29	Allied	14th Infantry Bde	14th Bde Anti-tank Coy	
 30	Allied	67th Medium Arty	67th Medium Artillery Regt	
 30	Axis	III (M) Tank Bn	III(M) Tank Bn	
@@ -347,7 +349,6 @@
 33	Allied	2nd Armoured Bde	10th Royal Hussars	
 33	Allied	2nd Armoured Bde	9th Lancers	
 33	Allied	2nd Armoured Bde	1st Rifle Brigade	
-33	Allied	2nd Armoured Bde	2nd KRRC	
 33	Allied	12th Lancers	12th Lancers Bn	
 33	Allied	150th Infantry Bde	150th Infantry Bde HQ	
 33	Allied	150th Infantry Bde	4th East Yorkshires	
@@ -357,6 +358,7 @@
 34	Allied	1st Support Group	76th Anti-tank Regt	
 34	Allied	1st Support Group	11th Royal Horse Arty	
 34	Allied	1st Support Group	61st Light AA Regt	
+34	Allied	1st Support Group	2nd KRRC	
 37	Allied	1st Free French Bde	1st Free French Bde HQ	
 37	Allied	1st Free French Bde	2nd Bn de legion etrangere	
 37	Allied	1st Free French Bde	3rd Bn de legion etrangere	
@@ -366,6 +368,7 @@
 37	Allied	1st Free French Bde	1st Regt d’artillerie	
 37	Allied	1st Free French Bde	2nd NA Anti-tank Coy	
 37	Allied	1st Free French Bde	1st Bn de fusiliers	
+37	Allied	1st Free French Bde	1st Free Fr Flying Column	
 37	Axis	133rd Littorio Division	Littorio (133rd) Div HQ	
 37	Axis	133rd Littorio Division	133rd Regt Corazzata HQ	
 37	Axis	133rd Littorio Division	X(M) Tank Bn	
@@ -388,8 +391,8 @@
 44	Allied	151st Infantry Bde	9th Durham Light Inf	
 44	Allied	8th Armoured Bde	8th Armored Bde HQ	
 44	Allied	8th Armoured Bde	Nottinghamshire Yeoman	
-44	Allied	8th Armoured Bde	Royal Wiltshire Yeoman	
-44	Allied	8th Armoured Bde	Warwick Yeoman	
+44	Allied	8th Armoured Bde	Staffordshire Yeoman	
+44	Allied	8th Armoured Bde	Royal Scots Greys	
 45	Axis	8th Armoured Bersaglieri Bn	8th Armored Bersaglieri Bn	
 46	Axis	LI (M) Tank Bn	LI(M) Tank Bn	
 48	Allied	10th Indian Bde	10th Indian Bde HQ	
@@ -408,17 +411,19 @@
 50	Allied	9th Indian Bde	3/12 FFR Regt	
 50	Allied	9th Indian Bde	3/5 Mahratta Light Inf	
 55	Allied	9th Armoured Bde	9th Armored Bde HQ	
-55	Allied	9th Armoured Bde	Staffordshire Yeoman	
-55	Allied	9th Armoured Bde	Royal Scots Greys	
+55	Allied	9th Armoured Bde	Royal Wiltshire Yeoman	
+55	Allied	9th Armoured Bde	Warwick Yeoman	
 57	Allied	25th Indian Bde	25th Indian Bde Group HQ	
-57	Allied	25th Indian Bde	97th Field Artillery Regt	
+57	Allied	25th Indian Bde	1st King’s Own Ryl Regt	
+57	Allied	25th Indian Bde	2/11 Sikhs	
+57	Allied	25th Indian Bde	164th Field Arty Regt	
 57	Allied	20th Indian Bde	20th Indian Bde Group HQ	
 57	Allied	20th Indian Bde	1st S. Wales Borderers	
-57	Allied	20th Indian Bde	1st DCLI	
-57	Allied	20th Indian Bde	4/13 Frontier Force Rfl	
+57	Allied	20th Indian Bde	97th Field Artillery Regt	
 57	Allied	21st Indian Bde	21st Indian Bde Group HQ	
-57	Allied	21st Indian Bde	1st King’s Own Ryl Regt	
-57	Allied	21st Indian Bde	2/11 Sikhs	
+57	Allied	21st Indian Bde	1st DCLI	
+57	Allied	21st Indian Bde	4/13 Frontier Force Rfl	
+57	Allied	21st Indian Bde	157th Field Arty Regt	
 60	Allied	2nd NZ Division	2nd New Zealand Div HQ	
 60	Allied	2nd NZ Division	4th New Zealand Bde HQ	
 60	Allied	2nd NZ Division	18th NZ Bn	

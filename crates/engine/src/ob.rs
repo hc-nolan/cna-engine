@@ -744,7 +744,10 @@ mod tests {
                 let rows = listed
                     .get(&(occ.turn, occ.side, occ.name.clone()))
                     .unwrap_or_else(|| panic!("{id}: {} is not in the file", occ.name));
-                let fallback = FALLBACK_NAMES.contains(&occ.name.as_str());
+                // §62.31 gives these two brigades battalions in Crusader only.
+                let fallback = FALLBACK_NAMES.contains(&occ.name.as_str())
+                    && !(id == "crusader"
+                        && ["22nd Guards Bde", "32nd Army Tank Bde"].contains(&occ.name.as_str()));
                 assert_eq!(
                     rows.is_empty(),
                     fallback,
@@ -889,7 +892,7 @@ mod tests {
     }
 
     #[test]
-    fn free_french_row_moves_from_company_to_flying_column_once() {
+    fn flying_column_leaves_the_free_french_brigade_when_it_lands() {
         let rommel = crate::Scenario::by_id("campaign-rommel").expect("campaign-rommel");
         let brigade = rommel
             .reinforcements
@@ -897,7 +900,7 @@ mod tests {
             .find(|(t, s)| *t == 37 && s.name == "1st Free French Bde")
             .map(|(_, s)| s)
             .expect("1st Free French Bde arrival");
-        assert_eq!(brigade.strength, 37, "active motor company keeps its row");
+        assert_eq!(brigade.strength, 40, "the brigade arrives with the Flying Column");
         let column = rommel
             .reinforcements
             .iter()
@@ -905,17 +908,14 @@ mod tests {
             .map(|(_, s)| s)
             .expect("Flying Column arrival");
         assert_eq!(column.strength, formation("1st FF Flying Column").unwrap().strength);
-        assert!(rommel.rules.withdrawals.iter().any(|w| {
-            w.turn == 70 && w.side == crate::Side::Allied && w.name == "1st Free French Motor Coy"
-        }));
-        assert!(
-            !rommel
-                .rules
-                .ob_splits
-                .iter()
-                .any(|s| s.child == "1st FF Flying Column"),
-            "the brigade cannot split a row it does not hold"
-        );
+        let split_total: u32 = rommel
+            .rules
+            .ob_splits
+            .iter()
+            .filter(|s| s.turn == 70 && s.child == "1st FF Flying Column")
+            .map(|s| u32::from(s.strength))
+            .sum();
+        assert_eq!(split_total, u32::from(column.strength));
     }
 
     #[test]
