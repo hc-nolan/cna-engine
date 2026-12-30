@@ -935,19 +935,31 @@ mod tests {
     }
 
     #[test]
+    fn the_errata_divisions_are_rated_from_their_sheets() {
+        // HQ, two regimental HQs, six battalions, MG, AT, artillery, engineers
+        // and, except in Marmarica, a Bersaglieri company.
+        for (name, strength) in [
+            ("61st Sirte Division", 66),
+            ("62nd Marmarica Division", 62),
+            ("63rd Cirene Division", 63),
+        ] {
+            let rating = formation(name).expect(name);
+            assert_eq!(rating.strength, strength, "{name}");
+            assert_eq!(rating.morale, -1, "{name}");
+        }
+    }
+
+    #[test]
     fn missing_joins_do_not_invent_ratings() {
-        assert!(formation("61st Sirte Division").is_none());
+        assert!(formation("10th Army Infantry").is_none());
         assert!(formation("RAF No.202 Group").is_none());
     }
 
-    const FALLBACK_NAMES: [&str; 9] = [
+    const FALLBACK_NAMES: [&str; 6] = [
         "10th Army Infantry",
         "22nd Guards Bde",
         "22nd Guards Brigade",
         "32nd Army Tank Bde",
-        "61st Sirte Division",
-        "62nd Marmarica Division",
-        "63rd Cirene Division",
         "RAF No.202 Group",
         "Regia Aeronautica",
     ];
