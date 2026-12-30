@@ -1,0 +1,305 @@
+//! Turn sequence, arrivals, elimination and the end of the game.
+
+use super::*;
+
+impl GameState {
+    pub(super) fn roll_first(&mut self) -> Side {
+        if self.rng.below(2) == 0 {
+            Side::Allied
+        } else {
+            Side::Axis
+        }
+    }
+
+    /// Start a new Game-Turn (week): initiative, weekly supply and attrition
+    /// for both sides, reinforcements, then the first Operations Stage. New
+    /// arrivals land after supply with their own stocks; they are not added to
+    /// the supply order, so the side must list them before their first weekly
+    /// supply phase.
+    pub(crate) fn begin_week(&mut self) {
+        self.withdraw_formations();
+        self.prune_truck_assignments();
+        self.stage = 1;
+        self.first_this_turn = self.roll_first();
+        let (year, month) = self.current_month();
+        let tons = crate::charts::monthly_tonnage(year, month, self.rng.between(1, 6) as u8)
+            .unwrap_or(0);
+        // §56.21: the table gives the tonnage for one Game-Turn.
+        self.axis_convoy_tons = tons;
+        self.log.push(Event::Convoy {
+            turn: self.turn,
+            tons,
+            mix: self.convoy_mix,
+        });
+        self.replenish_depots();
+        for (s, n) in self.truck_pool {
+            self.trucks.insert(s, n);
+        }
+        self.log.push(Event::TurnStart {
+            turn: self.turn,
+            side: self.first_this_turn,
+        });
+        for side in [Side::Allied, Side::Axis] {
+            self.active = side;
+            // The opening week deploys with full stocks and no previous supply
+            // order to apply. Attrition is the price of a week without supply,
+            // and the opening week has no previous week: charging it on turn 1
+            // punished a scenario's own deployment before either player moved.
+            if self.turn > 1 {
+                self.run_supply();
+                self.weekly_attrition();
+            } else {
+                self.supply_shortages.insert(side, Vec::new());
+            }
+        }
+        self.place_reinforcements();
+        self.start_stage_water();
+        self.active = self.first_this_turn;
+        self.reset_stage();
+        self.phase = Phase::Movement;
+    }
+
+    pub(crate) fn end_side_turn(&mut self) {
+        self.log.push(Event::TurnEnd {
+            turn: self.turn,
+            side: self.active,
+        });
+        self.end_stage_water();
+        self.capture_depots();
+        if self.active == self.first_this_turn.other() {
+            // §15.81: Engaged markers come off at the end of the Operations Stage.
+            for unit in self.units.values_mut() {
+                unit.contact = false;
+            }
+            self.recover_ports();
+            if let Some(outcome) = self.automatic_victory() {
+                self.finish(outcome);
+                return;
+            }
+            // Both sides have acted this Operations Stage.
+            if self.stage >= 3 {
+                if self.turn >= self.turn_horizon {
+                    self.resolve_horizon();
+                    return;
+                }
+                self.turn += 1;
+                self.begin_week();
+            } else {
+                self.stage += 1;
+                self.first_this_turn = self.roll_first();
+                self.active = self.first_this_turn;
+                self.start_stage_water();
+                self.reset_stage();
+            }
+        } else {
+            self.active = self.first_this_turn.other();
+            self.reset_stage();
+        }
+    }
+
+    pub(super) fn place_reinforcements(&mut self) {
+        let mut to_place = Vec::new();
+        let mut remaining = Vec::new();
+        for (turn, spec) in std::mem::take(&mut self.reinforcements) {
+            if turn <= self.turn {
+                to_place.push(spec);
+            } else {
+                remaining.push((turn, spec));
+            }
+        }
+        self.reinforcements = remaining;
+
+        for spec in to_place {
+            let hex = self.arrival_hex(Hex::from_offset(spec.row, spec.col));
+            let id = self.next_unit_id;
+            self.next_unit_id += 1;
+            let splits: Vec<crate::campaign::ObSplit> = self
+                .rules
+                .ob_splits
+                .iter()
+                .filter(|s| {
+                    s.turn == self.turn && s.side == spec.side && s.child == spec.name
+                })
+                .cloned()
+                .collect();
+            let mut overlap_max: u32 = 0;
+            let mut overlap_current: u32 = 0;
+            let mut detached = Vec::new();
+            let mut eliminated_parents = Vec::new();
+            for split in splits {
+                let Some((parent_id, parent)) = self.units.iter_mut().find(|(_, u)| {
+                    !u.eliminated() && u.side == split.side && u.name == split.parent
+                }) else {
+                    continue;
+                };
+                let parent_id = *parent_id;
+                let removed_max = u32::from(split.strength).min(u32::from(parent.max_strength));
+                let moved = if parent.max_strength > 0 {
+                    let scaled = (u32::from(parent.strength) * removed_max
+                        + u32::from(parent.max_strength) / 2)
+                        / u32::from(parent.max_strength);
+                    scaled.min(u32::from(parent.strength))
+                } else {
+                    0
+                };
+                parent.max_strength -= removed_max as u8;
+                parent.strength -= moved as u8;
+                parent.fuel_rate = parent.fuel_rate.saturating_sub(split.fuel_rate);
+                parent.sync_fuel();
+                parent.raw_off = parent.raw_off.saturating_sub(split.raw_off);
+                parent.raw_def = parent.raw_def.saturating_sub(split.raw_def);
+                parent.aa = parent.aa.saturating_sub(split.aa);
+                overlap_max += removed_max;
+                overlap_current += moved;
+                detached.push((
+                    parent_id,
+                    parent.name.clone(),
+                    moved as u8,
+                    removed_max as u8,
+                ));
+                if parent.strength == 0 && !eliminated_parents.contains(&parent_id) {
+                    eliminated_parents.push(parent_id);
+                }
+            }
+            for (parent_id, parent_name, strength, max_strength) in detached {
+                self.log.push(Event::Detached {
+                    turn: self.turn,
+                    parent: parent_id,
+                    parent_name,
+                    child: id,
+                    child_name: spec.name.clone(),
+                    strength,
+                    max_strength,
+                });
+            }
+            for parent_id in eliminated_parents {
+                self.eliminate_unit(parent_id, "OB split");
+            }
+            let child_strength = {
+                let full = u32::from(spec.strength);
+                let detached_full = overlap_max.min(full);
+                (full - detached_full + overlap_current).min(full) as u8
+            };
+            let mut unit = Unit::rated(
+                id,
+                &spec.name,
+                spec.side,
+                spec.nationality,
+                spec.kind,
+                spec.strength,
+                spec.organization,
+                spec.morale,
+                spec.aa,
+                spec.raw_off,
+                spec.raw_def,
+                hex,
+            );
+            unit = unit
+                .with_fuel_rate(spec.fuel_rate)
+                .with_make_up(spec.ammo_rate, spec.infantry_toe, spec.battalions, spec.hq_toe);
+            unit.strength = child_strength;
+            unit.refill_tanks();
+            self.log.push(Event::Reinforcement {
+                turn: self.turn,
+                unit: id,
+                name: unit.name.clone(),
+                side: unit.side,
+                kind: unit.kind,
+                strength: unit.strength,
+                max_strength: unit.max_strength,
+                hex,
+            });
+            self.units.insert(id, unit);
+        }
+    }
+
+    pub(super) fn reset_stage(&mut self) {
+        let side = self.active;
+        let ids: Vec<UnitId> = self
+            .units
+            .values()
+            .filter(|u| !u.eliminated() && u.side == side)
+            .map(|u| u.id)
+            .collect();
+        for id in ids {
+            let unit = self.units.get_mut(&id).unwrap();
+            let allowance = unit.kind.movement_allowance();
+            unit.movement_allowance = allowance;
+            unit.movement = allowance;
+            unit.missions = unit.missions_allowance;
+            unit.has_attacked = false;
+        }
+    }
+
+    pub(crate) fn eliminate_unit(&mut self, id: UnitId, _cause: &str) {
+        let unit = self.units.get_mut(&id).unwrap();
+        unit.hex = None;
+        unit.strength = 0;
+        unit.movement = 0;
+        let name = unit.name.clone();
+        let side = unit.side;
+        self.log.push(Event::Elimination {
+            turn: self.turn,
+            unit: id,
+            name,
+            side,
+        });
+    }
+
+    pub fn objectives_controlled(&self, side: Side) -> i32 {
+        let mut score = 0;
+        for &hex in &self.map.objectives {
+            let occupant = self
+                .units
+                .values()
+                .find(|u| !u.eliminated() && u.hex == Some(hex));
+            if let Some(u) = occupant {
+                if u.side == side {
+                    score += 1;
+                }
+            }
+        }
+        score
+    }
+
+    pub(super) fn resolve_horizon(&mut self) {
+        if let Some(outcome) = self.judge() {
+            self.finish(outcome);
+            return;
+        }
+        let allied = self.objectives_controlled(Side::Allied);
+        let axis = self.objectives_controlled(Side::Axis);
+        let (winner, reason) = if allied > axis {
+            (Some(Side::Allied), VictoryReason::ObjectiveControl)
+        } else if axis > allied {
+            (Some(Side::Axis), VictoryReason::ObjectiveControl)
+        } else {
+            (None, VictoryReason::Draw)
+        };
+        self.finish(Outcome {
+            winner,
+            reason,
+            allied_score: allied,
+            axis_score: axis,
+            grade: None,
+        });
+    }
+
+    pub(super) fn finish(&mut self, outcome: Outcome) {
+        self.winner = outcome.winner;
+        self.game_over = true;
+        self.phase = Phase::GameOver;
+        if let Some(w) = outcome.winner {
+            self.log.push(Event::Victory {
+                turn: self.turn,
+                side: w,
+                reason: outcome.reason,
+            });
+        }
+        self.log.push(Event::GameOver { outcome });
+    }
+
+    pub fn is_over(&self) -> bool {
+        self.game_over
+    }
+}
