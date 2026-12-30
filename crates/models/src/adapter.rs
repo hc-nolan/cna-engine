@@ -177,6 +177,7 @@ WHAT YOUR UNITS ARE
 - `missions` are air sorties.
 - `organization` and `morale` shift the assault columns: close assault favours the bigger formation and the better morale, and a 2:1 raw-strength edge is +2 columns.
 - Major cities are fortified: a defender in Benghazi, Tobruk, Bardia or Helwan shifts 3 columns against the attacker, in Cairo or Alexandria 4, and it ignores retreat results.
+- A defender forced to retreat moves away from the attacker towards its nearest depot or major city, spending movement points and fuel. Each hex it cannot retreat (blocked by units, enemy zones of control or terrain, or a vehicle with no fuel or water) costs it another 10% of its strength, so leave room behind a defender. Movement points spent retreating are gone for that Operations Stage.
 - Assault can leave units `contact: true` (engaged). An engaged unit must spend 4 movement points breaking off before it can move; `moves` already includes that cost. The marker comes off at the end of the Operations Stage.
 - A unit attacks at most once per Operations Stage. Combat is not free - a 1:1 assault on a dug-in defender is how a division disappears.
 
