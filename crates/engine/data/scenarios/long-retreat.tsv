@@ -1,0 +1,414 @@
+# long-retreat: the elements in each counter when it is deployed or arrives.
+# Columns, tab-separated: arrival Game-Turn, side, counter, element (elements.tsv), TOE.
+# TOE is empty when the element is at the strength elements.tsv gives it.
+# A counter with no element has no roster and is rated from its peers.
+# An element also listed by an earlier counter leaves that counter when this one arrives.
+1	Allied	9th Australian Division	9th Australian Div HQ	
+1	Allied	9th Australian Division	20th Australian Infantry Bde HQ	
+1	Allied	9th Australian Division	2/13 Aus Infantry Bn	
+1	Allied	9th Australian Division	2/15 Aus Infantry Bn	
+1	Allied	9th Australian Division	2/17 Aus Infantry Bn	
+1	Allied	9th Australian Division	26th Australian Infantry Bde HQ	
+1	Allied	9th Australian Division	2/23 Aus Infantry Bn	
+1	Allied	9th Australian Division	2/24 Aus Infantry Bn	
+1	Allied	9th Australian Division	2/48 Aus Infantry Bn	
+1	Allied	9th Australian Division	2/3 Aus Anti-tank Regt	
+1	Allied	9th Australian Division	9th Aus Div Cavalry Regt	
+1	Allied	9th Australian Division	2/2 Aus MG Bn	
+1	Allied	9th Australian Division	2/7 Aus Field Artillery Regt	
+1	Allied	9th Australian Division	2/8 Aus Field Artillery Regt	
+1	Allied	9th Australian Division	2/12 Aus Field Arty Regt	
+1	Allied	9th Australian Division	2/1 Pioneer Bn	
+1	Allied	9th Australian Division	2/3 Aus Light AA Regt	
+1	Allied	24th Australian Bde	24th Australian Inf Bde HQ	
+1	Allied	24th Australian Bde	2/28 Aus Inf Bn	
+1	Allied	24th Australian Bde	2/32 Aus Inf Bn	
+1	Allied	24th Australian Bde	2/43 Aus Inf Bn	
+1	Allied	51st Highland Division	51st Infantry Div HQ	
+1	Allied	51st Highland Division	152nd Infantry Bde HQ	
+1	Allied	51st Highland Division	153rd Infantry Bde HQ	
+1	Allied	51st Highland Division	154th Infantry Bde HQ	
+1	Allied	51st Highland Division	2nd Seaforth Highlander	
+1	Allied	51st Highland Division	5th Seaforth Highlander	
+1	Allied	51st Highland Division	5th Cameron Highlander	
+1	Allied	51st Highland Division	5th Black Watch	
+1	Allied	51st Highland Division	1st Gordons	
+1	Allied	51st Highland Division	5/7 Gordon	
+1	Allied	51st Highland Division	1st Black Watch	
+1	Allied	51st Highland Division	7th Black Watch	
+1	Allied	51st Highland Division	7th Argyll & Sutherland	
+1	Allied	51st Highland Division	1/7 Middlesex MG Bn	
+1	Allied	51st Highland Division	51st Recce Regt	
+1	Allied	51st Highland Division	61st Anti-tank Regt	
+1	Allied	51st Highland Division	126th Field Artillery Regt	
+1	Allied	51st Highland Division	127th Field Artillery Regt	
+1	Allied	51st Highland Division	128th Field Artillery Regt	
+1	Allied	51st Highland Division	40th Light AA Regt	
+1	Allied	2nd New Zealand Division	2nd New Zealand Div HQ	
+1	Allied	2nd New Zealand Division	4th New Zealand Bde HQ	
+1	Allied	2nd New Zealand Division	18th NZ Bn	
+1	Allied	2nd New Zealand Division	19th NZ Bn	
+1	Allied	2nd New Zealand Division	20th NZ Bn	
+1	Allied	2nd New Zealand Division	6th New Zealand Bde HQ	
+1	Allied	2nd New Zealand Division	24th NZ Bn	
+1	Allied	2nd New Zealand Division	25th NZ Bn	
+1	Allied	2nd New Zealand Division	26th NZ Bn	
+1	Allied	2nd New Zealand Division	27th New Zealand MG Bn	
+1	Allied	2nd New Zealand Division	2nd New Zealand Cavalry	
+1	Allied	2nd New Zealand Division	4th NZ Field Artillery Regt	
+1	Allied	2nd New Zealand Division	6th NZ Field Artillery Regt	
+1	Allied	2nd New Zealand Division	5th New Zealand Bde HQ	
+1	Allied	2nd New Zealand Division	21st NZ Bn	
+1	Allied	2nd New Zealand Division	22nd NZ Bn	
+1	Allied	2nd New Zealand Division	23rd NZ Bn	
+1	Allied	2nd New Zealand Division	28th Maori Inf Bn	
+1	Allied	2nd New Zealand Division	7th NZ Anti-tank Regt	
+1	Allied	2nd New Zealand Division	5th NZ Field Artillery Regt	
+1	Allied	2nd New Zealand Division	14th NZ Light AA Regt	
+1	Allied	1st South African Division	1st South African Div HQ	
+1	Allied	1st South African Division	1st S. African Bde HQ	
+1	Allied	1st South African Division	2nd S. African Bde HQ	
+1	Allied	1st South African Division	5th S. African Bde HQ	
+1	Allied	1st South African Division	Royal Natal Carbineers	
+1	Allied	1st South African Division	1st Transvaal Scot	
+1	Allied	1st South African Division	DEO Rifles	
+1	Allied	1st South African Division	Natal Mounted Rifles	
+1	Allied	1st South African Division	Cape Town Highlanders	
+1	Allied	1st South African Division	1/2 Field Force Bn	
+1	Allied	1st South African Division	South Africa Irish	
+1	Allied	1st South African Division	2nd Regt Botha	
+1	Allied	1st South African Division	3rd Transvaal Scot	
+1	Allied	1st South African Division	Regt Presid’nt Steyn MG Bn	
+1	Allied	1st South African Division	3rd SA Armored Car Bn	
+1	Allied	1st South African Division	1st SA Anti-tank Regt	
+1	Allied	1st South African Division	3rd SA Field Artillery Regt (THA)	
+1	Allied	1st South African Division	4th SA Field Artillery Regt	
+1	Allied	1st South African Division	7th SA Field Artillery Regt	
+1	Allied	1st South African Division	1st SA Light AA Regt	
+1	Allied	5th Indian Bde	5th Indian Bde HQ	
+1	Allied	5th Indian Bde	1st Royal Fusiliers	
+1	Allied	5th Indian Bde	3/1 Punjab Regt	
+1	Allied	5th Indian Bde	4/6 Rajputana Rifles	
+1	Allied	161st Indian Motor Bde	161st Indian Motor Bde HQ	
+1	Allied	161st Indian Motor Bde	1/2 Punjab Regt	
+1	Allied	161st Indian Motor Bde	3/7 Rajput Regt	
+1	Allied	50th Northumberland Division	50th Infantry Div HQ	
+1	Allied	50th Northumberland Division	69th Infantry Bde HQ	
+1	Allied	50th Northumberland Division	150th Infantry Bde HQ	
+1	Allied	50th Northumberland Division	151st Infantry Bde HQ	
+1	Allied	50th Northumberland Division	5th East Yorkshires	
+1	Allied	50th Northumberland Division	6th Green Howards	
+1	Allied	50th Northumberland Division	7th Green Howards	
+1	Allied	50th Northumberland Division	4th East Yorkshires	
+1	Allied	50th Northumberland Division	4th Green Howards	
+1	Allied	50th Northumberland Division	5th Green Howards	
+1	Allied	50th Northumberland Division	6th Durham Light Inf	
+1	Allied	50th Northumberland Division	8th Durham Light Inf	
+1	Allied	50th Northumberland Division	9th Durham Light Inf	
+1	Allied	50th Northumberland Division	2nd Cheshire MG Bn	
+1	Allied	50th Northumberland Division	50th Recce Regt	
+1	Allied	50th Northumberland Division	72nd Field Artillery Regt	
+1	Allied	50th Northumberland Division	74th Field Artillery Regt	
+1	Allied	50th Northumberland Division	124th Field Artillery Regt	
+1	Allied	7th Armoured Division	7th Armored Div HQ	
+1	Allied	7th Armoured Division	4th Armored Bde HQ	
+1	Allied	7th Armoured Division	6th Royal Tank Regt	
+1	Allied	7th Armoured Division	7th Queens Own Hussars	
+1	Allied	7th Armoured Division	7th Armored Bde HQ	
+1	Allied	7th Armoured Division	1st Royal Tank Regt	
+1	Allied	7th Armoured Division	8th Hussars	
+1	Allied	7th Armoured Division	7th Support Group HQ	
+1	Allied	7th Armoured Division	1st KRRC	
+1	Allied	7th Armoured Division	2nd Rifle Brigade	
+1	Allied	7th Armoured Division	3rd Royal Horse Arty	
+1	Allied	7th Armoured Division	4th Royal Horse Arty	
+1	Allied	7th Armoured Division	11th Hussars	
+1	Allied	1st Armoured Division	1st Armored Div HQ	
+1	Allied	1st Armoured Division	2nd Armored Bde HQ	
+1	Allied	1st Armoured Division	2nd Bays	
+1	Allied	1st Armoured Division	10th Royal Hussars	
+1	Allied	1st Armoured Division	9th Lancers	
+1	Allied	1st Armoured Division	1st Rifle Brigade	
+1	Allied	1st Armoured Division	2nd KRRC	
+1	Allied	1st Armoured Division	1st Support Group HQ	
+1	Allied	1st Armoured Division	76th Anti-tank Regt	
+1	Allied	1st Armoured Division	11th Royal Horse Arty	
+1	Allied	1st Armoured Division	61st Light AA Regt	
+1	Allied	1st Armoured Division	12th Lancers Bn	
+1	Allied	10th Armoured Division	10th Armored Div HQ	
+1	Allied	10th Armoured Division	8th Armored Bde HQ	
+1	Allied	10th Armoured Division	9th Armored Bde HQ	
+1	Allied	10th Armoured Division	Nottinghamshire Yeoman	
+1	Allied	10th Armoured Division	Royal Wiltshire Yeoman	
+1	Allied	10th Armoured Division	Warwick Yeoman	
+1	Allied	10th Armoured Division	Staffordshire Yeoman	
+1	Allied	10th Armoured Division	Royal Scots Greys	
+1	Allied	8th Armoured Division	8th Armored Div HQ	
+1	Allied	8th Armoured Division	23rd Armored Bde HQ	
+1	Allied	8th Armoured Division	24th Armored Bde HQ	
+1	Allied	8th Armoured Division	40th Royal Tank Regt	
+1	Allied	8th Armoured Division	46th Royal Tank Regt	
+1	Allied	8th Armoured Division	50th Royal Tank Regt	
+1	Allied	8th Armoured Division	41st Royal Tank Regt	
+1	Allied	8th Armoured Division	45th Royal Tank Regt	
+1	Allied	8th Armoured Division	47th Royal Tank Regt	
+1	Allied	8th Armoured Division	7th Rifle Brigade	
+1	Allied	8th Armoured Division	11th KRRC	
+1	Allied	8th Armoured Division	2nd Derbyshire Yeomanry	
+1	Allied	1st Army Tank Bde	1st Army Tank Bde HQ	
+1	Allied	1st Army Tank Bde	8th Royal Tank Regt	
+1	Allied	1st Army Tank Bde	42nd Royal Tank Regt	
+1	Allied	1st Army Tank Bde	44th Royal Tank Regt	
+1	Allied	44th Home Counties Division	44th Infantry Div HQ	
+1	Allied	44th Home Counties Division	131st Infantry Bde HQ	
+1	Allied	44th Home Counties Division	132nd Infantry Bde HQ	
+1	Allied	44th Home Counties Division	133rd Infantry Bde HQ	
+1	Allied	44th Home Counties Division	1/5 Queens	
+1	Allied	44th Home Counties Division	1/6 Queens	
+1	Allied	44th Home Counties Division	1/7 Queens	
+1	Allied	44th Home Counties Division	4th Royal West Kents	
+1	Allied	44th Home Counties Division	5th Royal West Kents	
+1	Allied	44th Home Counties Division	2nd Buffs	
+1	Allied	44th Home Counties Division	2nd Royal Sussex	
+1	Allied	44th Home Counties Division	4th Royal Sussex	
+1	Allied	44th Home Counties Division	5th Royal Sussex	
+1	Allied	44th Home Counties Division	6th Cheshire MG Bn	
+1	Allied	44th Home Counties Division	44th Recce Regt	
+1	Allied	44th Home Counties Division	57th Anti-tank Regt	
+1	Allied	44th Home Counties Division	57th Field Artillery Regt	
+1	Allied	44th Home Counties Division	58th Field Artillery Regt	
+1	Allied	44th Home Counties Division	65th Field Artillery Regt	
+1	Allied	44th Home Counties Division	30th Light AA Regt	
+1	Allied	1st Free French Bde	1st Free French Bde HQ	
+1	Allied	1st Free French Bde	2nd Bn de legion etrangere	
+1	Allied	1st Free French Bde	3rd Bn de legion etrangere	
+1	Allied	1st Free French Bde	2nd Bn de marche	
+1	Allied	1st Free French Bde	1st Bn d’inf de marine	
+1	Allied	1st Free French Bde	1st Bn du Pacifique	
+1	Allied	1st Free French Bde	1st Regt d’artillerie	
+1	Allied	1st Free French Bde	2nd NA Anti-tank Coy	
+1	Allied	1st Free French Bde	1st Bn de fusiliers	
+1	Allied	1st Free French Bde	1st Free Fr Flying Column	
+1	Allied	2nd Free French Bde	2nd Free French Bde HQ	
+1	Allied	2nd Free French Bde	5th Bn de marche	
+1	Allied	2nd Free French Bde	11th Bn de marche	
+1	Allied	2nd Free French Bde	23 NA Anti-tank Coy	
+1	Allied	21st Indian Bde	21st Indian Bde Group HQ	
+1	Allied	21st Indian Bde	1st King’s Own Ryl Regt	
+1	Allied	21st Indian Bde	2/11 Sikhs	
+1	Allied	Alamein AA Group	14th Light AA Regt	
+1	Allied	Alamein AA Group	16th Light AA Regt	
+1	Allied	Alamein AA Group	27th Light AA Regt	
+1	Allied	Alamein AA Group	88th Heavy AA Regt	
+1	Allied	Alamein AA Group	94th Heavy AA Regt	
+1	Axis	90th Light Division	90th Light Div HQ	
+1	Axis	90th Light Division	155th Schutzen Regt HQ	
+1	Axis	90th Light Division	I/155 Schutzen Bn	
+1	Axis	90th Light Division	II/155 Schutzen Bn	
+1	Axis	90th Light Division	III/155 Schutzen Bn	
+1	Axis	90th Light Division	361st Afrika Regt HQ	
+1	Axis	90th Light Division	361 Artillery Bn	
+1	Axis	90th Light Division	III/255 Schutzen Bn	
+1	Axis	90th Light Division	III/347 Schutzen Bn	
+1	Axis	90th Light Division	190th Artillery Regt	
+1	Axis	90th Light Division	613 Flak Bn	
+1	Axis	90th Light Division	190th Panzerjaeger Bn	
+1	Axis	90th Light Division	900th Pioneer Bn	
+1	Axis	90th Light Division	I/361 Bn	
+1	Axis	90th Light Division	II/361 Bn	
+1	Axis	15th Panzer Division	15th Panzer Div HQ	
+1	Axis	15th Panzer Division	8th Panzer Regiment HQ	
+1	Axis	15th Panzer Division	I/8 Panzer Bn	
+1	Axis	15th Panzer Division	II/8 Panzer Bn	
+1	Axis	15th Panzer Division	200th Schutzen Regt HQ	
+1	Axis	15th Panzer Division	15th Kradschutzen Bn	
+1	Axis	15th Panzer Division	15th Schutzen Bde HQ	
+1	Axis	15th Panzer Division	115th Schutzen Regt HQ	
+1	Axis	15th Panzer Division	I/115 Schutzen Bn	
+1	Axis	15th Panzer Division	II/115 Schutzen Bn	
+1	Axis	15th Panzer Division	33rd Panzerjaeger Bn	
+1	Axis	15th Panzer Division	33rd Artillery Regt	
+1	Axis	15th Panzer Division	I/115 Artillery Bn	
+1	Axis	15th Panzer Division	140th Artillery Regt	
+1	Axis	15th Panzer Division	33rd Pioneer Bn	
+1	Axis	164th Light Division	164th Light Div HQ	
+1	Axis	164th Light Division	125th PnzrGrndr Regt HQ	
+1	Axis	164th Light Division	I/125 PnzrGrndr Bn	
+1	Axis	164th Light Division	II/125 PnzrGrndr Bn	
+1	Axis	164th Light Division	III/125 PnzrGrndr Bn	
+1	Axis	164th Light Division	382nd PnzrGrndr Regt HQ	
+1	Axis	164th Light Division	433rd PnzrGrndr Regt HQ	
+1	Axis	164th Light Division	I/433 PnzrGrndr Bn	
+1	Axis	164th Light Division	II/433 PnzrGrndr Bn	
+1	Axis	164th Light Division	III/433 PnzrGrndr Bn	
+1	Axis	164th Light Division	165th Aufklarungs Bn (counter 164)	
+1	Axis	164th Light Division	609 Flak Bn	
+1	Axis	164th Light Division	220th Artillery Regt HQ	
+1	Axis	164th Light Division	I/220 Artillery Bn	
+1	Axis	164th Light Division	II/220 Artillery Bn	
+1	Axis	164th Light Division	III/220 Artillery Bn	
+1	Axis	164th Light Division	IV/220 Artillery Bn	
+1	Axis	164th Light Division	200th Pioneer Bn (164th Light)	
+1	Axis	164th Light Division	I/382 PnzrGrndr Bn	
+1	Axis	164th Light Division	II/382 PnzrGrndr Bn	
+1	Axis	164th Light Division	III/382 PnzrGrndr Bn	
+1	Axis	3rd Aufklarungs Bn	3rd Aufklarungs Bn	
+1	Axis	21st Panzer Division	5th Light Panzer Div HQ	
+1	Axis	21st Panzer Division	5th Panzer Regt HQ	
+1	Axis	21st Panzer Division	I/5 Panzer Bn	
+1	Axis	21st Panzer Division	II/5 Panzer Bn	
+1	Axis	21st Panzer Division	2nd Machinegewehr Bn	
+1	Axis	21st Panzer Division	8th Machinegewehr Bn	
+1	Axis	21st Panzer Division	39th Panzerjaeger Bn	
+1	Axis	21st Panzer Division	605th SP Panzerjaeger Bn	
+1	Axis	21st Panzer Division	I/75 Artillery Bn	
+1	Axis	21st Panzer Division	I/33 Flak Bn	
+1	Axis	21st Panzer Division	606 Flak Bn	
+1	Axis	21st Panzer Division	200th Pioneer Bn (5th Light)	
+1	Axis	21st Panzer Division	21st Panzer Div HQ	
+1	Axis	Ramcke Bde	Ramcke Bde HQ	
+1	Axis	Ramcke Bde	I Bn (Kroh)	
+1	Axis	Ramcke Bde	II Bn (von der Heydte)	
+1	Axis	Ramcke Bde	III Bn (Hubner)	
+1	Axis	Ramcke Bde	IV Bn (Schweiger)	
+1	Axis	Ramcke Bde	V Bn (Burchardt)	
+1	Axis	104th Rifle Regt	104th Schutzen Regt HQ	
+1	Axis	104th Rifle Regt	I/104 Schutzen Bn	
+1	Axis	104th Rifle Regt	II/104 Schutzen Bn	
+1	Axis	33rd Aufklarungs Bn	33rd Aufklarungs Bn	
+1	Axis	580th Aufklarungs Bn	580th Aufklarungs Bn	
+1	Axis	136th GGFF Division	136th Giovani Fascisti Div HQ	
+1	Axis	136th GGFF Division	136th Fanteria Regt HQ	
+1	Axis	136th GGFF Division	I/136 Infantry Bn	
+1	Axis	136th GGFF Division	II/136 Infantry Bn	
+1	Axis	136th GGFF Division	III/136 Heavy Wpns Bn	
+1	Axis	136th GGFF Division	136th Artiglieria Regt	
+1	Axis	101st Trieste Division	101st Trieste Div HQ	
+1	Axis	101st Trieste Division	65th Regt Mtr HQ	
+1	Axis	101st Trieste Division	I/65 Bn	
+1	Axis	101st Trieste Division	II/65 Bn	
+1	Axis	101st Trieste Division	III/65 Bn	
+1	Axis	101st Trieste Division	66th Regt Mtr HQ	
+1	Axis	101st Trieste Division	I/66 Bn	
+1	Axis	101st Trieste Division	II/66 Bn	
+1	Axis	101st Trieste Division	III/66 Bn	
+1	Axis	101st Trieste Division	IV/66 Support Coy	
+1	Axis	101st Trieste Division	9th Bersaglieri Regt HQ	
+1	Axis	101st Trieste Division	28th Bersaglieri Bn	
+1	Axis	101st Trieste Division	30th Bersaglieri Bn	
+1	Axis	101st Trieste Division	32th Bersaglieri Bn	
+1	Axis	101st Trieste Division	40th Bersaglieri Bn	
+1	Axis	101st Trieste Division	101st Heavy Wpns Bn	
+1	Axis	101st Trieste Division	21st Artillery Regt	
+1	Axis	101st Trieste Division	21st Anti-air Gruppo	
+1	Axis	101st Trieste Division	8th Armored Bersaglieri Bn	
+1	Axis	101st Trieste Division	101st Engineer Bn	
+1	Axis	16th Pistoia Division	16th Pistoia Div HQ	
+1	Axis	16th Pistoia Division	35th Fanteria Regt HQ	
+1	Axis	16th Pistoia Division	I/35 Infantry Bn	
+1	Axis	16th Pistoia Division	II/35 Infantry Bn	
+1	Axis	16th Pistoia Division	III/35 Infantry Bn	
+1	Axis	16th Pistoia Division	36th Fanteria Regt HQ	
+1	Axis	16th Pistoia Division	I/36 Infantry Bn	
+1	Axis	16th Pistoia Division	II/36 Infantry Bn	
+1	Axis	16th Pistoia Division	III/36 Infantry Bn	
+1	Axis	16th Pistoia Division	30th Artillery Regt	
+1	Axis	16th Pistoia Division	16th Engineer Bn	
+1	Axis	16th Pistoia Division	57th Bersaglieri Mitrg Coy	
+1	Axis	16th Pistoia Division	III Monferrato Squadrone	
+1	Axis	133rd Littorio Division	Littorio (133rd) Div HQ	
+1	Axis	133rd Littorio Division	133rd Regt Corazzata HQ	
+1	Axis	133rd Littorio Division	X(M) Tank Bn	
+1	Axis	133rd Littorio Division	XI(M) Tank Bn	
+1	Axis	133rd Littorio Division	XII(M) Tank Bn	
+1	Axis	133rd Littorio Division	RECo Lancieri di Novara	
+1	Axis	133rd Littorio Division	21st Artillery Bn (21/3)	
+1	Axis	133rd Littorio Division	V Articelere Bn (V/3)	
+1	Axis	133rd Littorio Division	VI Articelere Bn (VI/3)	
+1	Axis	12th Bersaglieri Regt	12th Bersaglieri Regt HQ	
+1	Axis	12th Bersaglieri Regt	23th Bersaglieri Mtr Bn	
+1	Axis	12th Bersaglieri Regt	36th Bersaglieri Mtr Bn	
+1	Axis	102nd Trento Division	102nd Trento Div HQ	
+1	Axis	102nd Trento Division	61th Regt Mtr HQ	
+1	Axis	102nd Trento Division	I/61 Bn	
+1	Axis	102nd Trento Division	II/61 Bn	
+1	Axis	102nd Trento Division	III/61 Bn	
+1	Axis	102nd Trento Division	62th Regt Mtr HQ	
+1	Axis	102nd Trento Division	I/62 Bn	
+1	Axis	102nd Trento Division	II/62 Bn	
+1	Axis	102nd Trento Division	III/62 Bn	
+1	Axis	102nd Trento Division	551st Machinegun Bn	
+1	Axis	102nd Trento Division	102nd Anti-tank Bn	
+1	Axis	102nd Trento Division	46th Artillery Regt	
+1	Axis	102nd Trento Division	51st Engineer Bn	
+1	Axis	102nd Trento Division	102nd Anti-aircraft Bn	
+1	Axis	7th Bersaglieri Regt	7th Bersaglieri Regt HQ	
+1	Axis	7th Bersaglieri Regt	8th Bersaglieri Bn	
+1	Axis	7th Bersaglieri Regt	10th Bersaglieri Bn	
+1	Axis	7th Bersaglieri Regt	11th Bersaglieri Bn	
+1	Axis	25th Bologna Division	25th Div HQ	
+1	Axis	25th Bologna Division	39 Infantry Regt HQ	
+1	Axis	25th Bologna Division	I/39 Infantry Bn	
+1	Axis	25th Bologna Division	II/39 Infantry Bn	
+1	Axis	25th Bologna Division	III/39 Infantry Bn	
+1	Axis	25th Bologna Division	40 Infantry Regt HQ	
+1	Axis	25th Bologna Division	I/40 Infantry Bn	
+1	Axis	25th Bologna Division	II/40 Infantry Bn	
+1	Axis	25th Bologna Division	III/40 Infantry Bn	
+1	Axis	25th Bologna Division	25th Machinegun Bn	
+1	Axis	25th Bologna Division	25th Anti-tank Coy	
+1	Axis	25th Bologna Division	10 Artillery Regt	
+1	Axis	25th Bologna Division	25th Engineer Bn	
+1	Axis	27th Brescia Division	27th Div HQ	
+1	Axis	27th Brescia Division	19 Infantry Regt HQ	
+1	Axis	27th Brescia Division	I/19 Infantry Bn	
+1	Axis	27th Brescia Division	II/19 Infantry Bn	
+1	Axis	27th Brescia Division	III/19 Infantry Bn	
+1	Axis	27th Brescia Division	20 Infantry Regt HQ	
+1	Axis	27th Brescia Division	I/20 Infantry Bn	
+1	Axis	27th Brescia Division	II/20 Infantry Bn	
+1	Axis	27th Brescia Division	III/20 Infantry Bn	
+1	Axis	27th Brescia Division	27th Machinegun Bn	
+1	Axis	27th Brescia Division	27th Anti-tank Coy	
+1	Axis	27th Brescia Division	57 Artillery Regt	
+1	Axis	27th Brescia Division	27th Engineer Bn	
+1	Axis	132nd Ariete Division	Ariete (132nd) Div HQ	
+1	Axis	132nd Ariete Division	132 Regt Corazzata HQ	
+1	Axis	132nd Ariete Division	VII(M) Tank Bn	
+1	Axis	132nd Ariete Division	VIII(M) Tank Bn	
+1	Axis	132nd Ariete Division	IX(M) Tank Bn	
+1	Axis	132nd Ariete Division	8th Bersaglieri Regt HQ	
+1	Axis	132nd Ariete Division	3th Bersaglieri Mitrg Bn	
+1	Axis	132nd Ariete Division	5th Bersaglieri Mitrg Bn	
+1	Axis	132nd Ariete Division	12th Bersaglieri Mitrg Bn	
+1	Axis	132nd Ariete Division	2nd Anti-tank Bn	
+1	Axis	132nd Ariete Division	RECo Nizza Cavalleria	
+1	Axis	132nd Ariete Division	132nd Artillery Regt	
+1	Axis	185th Folgore Division	185th Folgore Div HQ	
+1	Axis	185th Folgore Division	186th Airborne Regt HQ	
+1	Axis	185th Folgore Division	V/186 Bn	
+1	Axis	185th Folgore Division	VI/186 Bn	
+1	Axis	185th Folgore Division	VII/186 Bn	
+1	Axis	185th Folgore Division	187th Airborne Regt HQ	
+1	Axis	185th Folgore Division	II/187 Bn	
+1	Axis	185th Folgore Division	IV/187 Bn	
+1	Axis	185th Folgore Division	IX/187 Bn	
+1	Axis	185th Folgore Division	185th Artiglieria Regt	
+1	Axis	17th Pavia Division	17th Div HQ	
+1	Axis	17th Pavia Division	27 Infantry Regt HQ	
+1	Axis	17th Pavia Division	I/27 Infantry Bn	
+1	Axis	17th Pavia Division	II/27 Infantry Bn	
+1	Axis	17th Pavia Division	III/27 Infantry Bn	
+1	Axis	17th Pavia Division	28 Infantry Regt HQ	
+1	Axis	17th Pavia Division	I/28 Infantry Bn	
+1	Axis	17th Pavia Division	II/28 Infantry Bn	
+1	Axis	17th Pavia Division	III/28 Infantry Bn	
+1	Axis	17th Pavia Division	17th Machinegun Bn	
+1	Axis	17th Pavia Division	17th Anti-tank Coy	
+1	Axis	17th Pavia Division	26 Artillery Regt	
+1	Axis	17th Pavia Division	17th Engineer Bn	
+1	Axis	Italian Corps Arty	XXI Corps Artillery Regt	
+1	Axis	Italian Corps Arty	1st Bn, 2 Arty Raggruppamento	
+1	Axis	Italian Corps Arty	2nd Bn, 2 Arty Raggruppamento	
+1	Axis	Italian Corps Arty	3rd Bn, 2 Arty Raggruppamento	
+1	Axis	Italian Corps Arty	4th Bn, 2 Arty Raggruppamento	
