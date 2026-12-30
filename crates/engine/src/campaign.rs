@@ -1058,7 +1058,6 @@ mod tests {
                     (21, "18th Australian Bde"),
                     (28, "26th Australian Bde"),
                     (38, "Polish (Carpathian) Brigade"),
-                    (72, "22nd Guards Bde"),
                 ],
                 _ => &[],
             };

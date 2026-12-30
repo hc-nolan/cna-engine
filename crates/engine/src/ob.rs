@@ -796,10 +796,13 @@ mod tests {
                 let rows = listed
                     .get(&(occ.turn, occ.side, occ.name.clone()))
                     .unwrap_or_else(|| panic!("{id}: {} is not in the file", occ.name));
-                // §62.31 gives these two brigades battalions in Crusader only.
-                let fallback = FALLBACK_NAMES.contains(&occ.name.as_str())
-                    && !(id == "crusader"
-                        && ["22nd Guards Bde", "32nd Army Tank Bde"].contains(&occ.name.as_str()));
+                // Only the setups list battalions for these two brigades (§61.31, §62.31).
+                let listed_brigade = match occ.name.as_str() {
+                    "22nd Guards Bde" => ["crusader", "desert-fox", "campaign-rommel"].contains(&id),
+                    "32nd Army Tank Bde" => id == "crusader",
+                    _ => false,
+                };
+                let fallback = FALLBACK_NAMES.contains(&occ.name.as_str()) && !listed_brigade;
                 assert_eq!(
                     rows.is_empty(),
                     fallback,
