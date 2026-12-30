@@ -1,0 +1,159 @@
+//! Action validation and resolution. The engine is the sole authority: every
+//! action is checked against ground truth *and* the submitting side's fog-of-war.
+
+use crate::action::{Action, ActionError, ActionErrorKind, TruckAssignment};
+use crate::events::Event;
+use crate::map::{Hex, Terrain};
+use crate::rng::Rng;
+use crate::side::Side;
+use crate::supply::{Resource, Stock};
+use crate::state::{ForwardDump, GameState};
+use crate::unit::{Organization, Unit, UnitId, UnitType};
+
+mod air;
+mod combat;
+mod movement;
+mod supply_orders;
+
+/// Range at which a side detects enemy units (hex distance).
+const DETECTION_RANGE: i32 = 2;
+
+/// Differential CRT result (research-corrected; see docs/cna-rules.md §15).
+/// Percentage losses per side, capture/Engaged effects, and retreat distance.
+#[derive(Debug)]
+struct CombatResult {
+    attacker_loss_pct: u8,
+    defender_loss_pct: u8,
+    defender_retreat_hexes: u8,
+    attacker_captured: bool,
+    defender_captured: bool,
+    engaged: bool,
+}
+
+impl GameState {
+    pub fn apply(&mut self, side: Side, action: &Action) -> Result<Vec<Event>, ActionError> {
+        if self.game_over {
+            return Err(ActionError::new(ActionErrorKind::GameOver, "game is over"));
+        }
+        if side != self.active {
+            return Err(ActionError::new(
+                ActionErrorKind::NotYourTurn,
+                format!("it is {}'s turn", self.active),
+            ));
+        }
+
+        if let Err(e) = self.validate(side, action) {
+            self.log.push(Event::IllegalAction {
+                turn: self.turn,
+                side,
+                action: action.clone(),
+                error: e.to_string(),
+            });
+            return Err(e);
+        }
+
+        let start = self.log.len();
+        match action.clone() {
+            Action::Move { unit, path } => self.resolve_move(unit, &path),
+            Action::Attack {
+                attacker,
+                target,
+                air_support,
+            } => self.resolve_attack(attacker, target, &air_support),
+            Action::AirRecon { squadron, target } => self.resolve_air_recon(squadron, target),
+            Action::Bomb { squadron, target } => self.resolve_bomb(squadron, target),
+            Action::SetPlan { unit, goal, note } => {
+                self.plans.insert(unit, crate::state::Plan { goal, note, turn: self.turn });
+            }
+            Action::SupplyOrder { units } => self.resolve_supply_order(side, &units),
+            Action::TruckOrder { assignments } => self.resolve_truck_order(side, &assignments),
+            Action::BuildDump { unit } => self.resolve_build_dump(side, unit),
+            Action::ConvoyOrder { mix } => {
+                self.convoy_mix = Some(mix);
+                self.log.push(Event::ConvoyOrder {
+                    turn: self.turn,
+                    mix,
+                });
+            }
+            Action::StockDump {
+                from,
+                to,
+                points,
+                resource,
+            } => self.resolve_stock_dump(side, from, to, points, resource),
+            Action::Pass => {}
+            Action::EndTurn => self.end_side_turn(),
+        }
+        Ok(self.log.events[start..].to_vec())
+    }
+
+    pub fn validate(&self, side: Side, action: &Action) -> Result<(), ActionError> {
+        match action {
+            Action::Move { unit, path } => self.validate_move(side, *unit, path),
+            Action::Attack {
+                attacker,
+                target,
+                air_support,
+            } => self.validate_attack(side, *attacker, *target, air_support),
+            Action::AirRecon { squadron, target } => {
+                self.validate_air_recon(side, *squadron, *target)
+            }
+            Action::Bomb { squadron, target } => self.validate_bomb(side, *squadron, *target),
+            Action::SetPlan { unit, goal, .. } => self.validate_plan(side, *unit, *goal),
+            Action::SupplyOrder { units } => self.validate_supply_order(side, units),
+            Action::TruckOrder { assignments } => self.validate_truck_order(side, assignments),
+            Action::BuildDump { unit } => self.validate_build_dump(side, *unit),
+            Action::ConvoyOrder { mix } => {
+                if side != Side::Axis || !mix.is_valid() {
+                    return Err(ActionError::new(
+                        ActionErrorKind::InvalidAssignment,
+                        "only the Axis orders convoys, with ammo, fuel and stores \
+                         percentages that add to 100",
+                    ));
+                }
+                Ok(())
+            }
+            Action::StockDump {
+                from,
+                to,
+                points,
+                resource,
+            } => self.validate_stock_dump(side, *from, *to, *points, *resource),
+            Action::Pass | Action::EndTurn => Ok(()),
+        }
+    }
+
+    // ---- movement ----
+
+    // ---- combat ----
+
+
+    // ---- air ----
+
+    // ---- shared helpers ----
+
+    pub(crate) fn occupied_by_any(&self, hex: Hex) -> bool {
+        self.units.values().any(|u| !u.eliminated() && u.hex == Some(hex))
+    }
+
+    pub(crate) fn is_visible_to(&self, side: Side, hex: Hex) -> bool {
+        if self
+            .recon
+            .get(&side)
+            .map(|s| s.contains(&hex))
+            .unwrap_or(false)
+        {
+            return true;
+        }
+        self.units.values().any(|u| {
+            !u.eliminated()
+                && u.side == side
+                && u.hex
+                    .map(|uh| uh.distance(hex) <= DETECTION_RANGE)
+                    .unwrap_or(false)
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests;

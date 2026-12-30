@@ -1,0 +1,211 @@
+//! Movement, standing plans and breaking off.
+
+use super::*;
+
+impl GameState {
+    /// A plan is a statement, not a move: it costs nothing and cannot fail the game,
+    /// but it must be about a unit you own and a hex on the map, or the observation
+    /// will echo a plan that can never be satisfied.
+    pub(super) fn validate_plan(&self, side: Side, unit_id: UnitId, goal: Hex) -> Result<(), ActionError> {
+        let unit = self
+            .units
+            .get(&unit_id)
+            .ok_or_else(|| ActionError::new(ActionErrorKind::UnknownUnit, "unknown unit"))?;
+        if unit.eliminated() {
+            return Err(ActionError::new(ActionErrorKind::EliminatedUnit, "unit is eliminated"));
+        }
+        if unit.side != side {
+            return Err(ActionError::new(ActionErrorKind::NotYourUnit, "not your unit"));
+        }
+        if self.map.get(goal).is_none() {
+            return Err(ActionError::new(ActionErrorKind::UnknownHex, "goal is off the map"));
+        }
+        Ok(())
+    }
+
+    pub(super) fn validate_move(
+        &self,
+        side: Side,
+        unit_id: UnitId,
+        path: &[Hex],
+    ) -> Result<(), ActionError> {
+        if path.is_empty() {
+            return Err(ActionError::new(
+                ActionErrorKind::EmptyPath,
+                "path is empty",
+            ));
+        }
+        let unit = self
+            .units
+            .get(&unit_id)
+            .ok_or_else(|| ActionError::new(ActionErrorKind::UnknownUnit, "unknown unit"))?;
+        if unit.eliminated() {
+            return Err(ActionError::new(
+                ActionErrorKind::EliminatedUnit,
+                "unit is eliminated",
+            ));
+        }
+        if unit.side != side {
+            return Err(ActionError::new(
+                ActionErrorKind::NotYourUnit,
+                "not your unit",
+            ));
+        }
+        let start = unit
+            .hex
+            .ok_or_else(|| ActionError::new(ActionErrorKind::EliminatedUnit, "unit is eliminated"))?;
+        // Why this unit cannot move comes before what is wrong with its path. A model
+        // that is told "your path is broken" tries a different path and is refused
+        // again.
+        let break_off = u32::from(unit.break_off_cost());
+        if unit.movement == 0 {
+            return Err(ActionError::new(
+                ActionErrorKind::NotEnoughMovement,
+                "unit has no movement points this stage",
+            ));
+        }
+        if u32::from(unit.movement) < break_off {
+            return Err(ActionError::new(
+                ActionErrorKind::NotEnoughMovement,
+                format!("breaking off costs {break_off} CP, has {}", unit.movement),
+            ));
+        }
+        if unit.kind.is_mobile() && unit.dry {
+            return Err(ActionError::new(
+                ActionErrorKind::OutOfWater,
+                "a vehicle with no water cannot move",
+            ));
+        }
+        // Boxed in is not a broken path. A unit that was never offered a move has no
+        // destination to be wrong about, and telling it so stops it trying the same
+        // order with a different hex next week.
+        if self.move_options(unit_id).is_empty() {
+            return Err(ActionError::new(
+                ActionErrorKind::Blocked,
+                "unit has no legal move this week: boxed in by units or terrain",
+            ));
+        }
+        if path[0] != start {
+            return Err(ActionError::new(
+                ActionErrorKind::PathDiscontinuous,
+                "path must start at the unit's current hex",
+            ));
+        }
+        if path.len() < 2 {
+            return Err(ActionError::new(
+                ActionErrorKind::EmptyPath,
+                "path has no movement",
+            ));
+        }
+
+        let motorized = unit.kind.is_mobile();
+        let mut cp = 0u32;
+        let mut prev = start;
+        for &h in &path[1..] {
+            if prev.distance(h) != 1 {
+                return Err(ActionError::new(
+                    ActionErrorKind::PathDiscontinuous,
+                    "path steps must be adjacent",
+                ));
+            }
+            if self.map.get(h).is_none() {
+                return Err(ActionError::new(
+                    ActionErrorKind::UnknownHex,
+                    "hex out of bounds",
+                ));
+            }
+            if !self.map.enterable(h) {
+                return Err(ActionError::new(
+                    ActionErrorKind::ImpassableHex,
+                    "hex is impassable",
+                ));
+            }
+            if self.occupied_by_any(h) {
+                return Err(ActionError::new(
+                    ActionErrorKind::InvalidTarget,
+                    "hex is occupied",
+                ));
+            }
+            cp += self.map.entry_cost(h, motorized) as u32;
+            prev = h;
+        }
+        if u32::from(unit.movement) < cp + break_off {
+            return Err(ActionError::new(
+                ActionErrorKind::NotEnoughMovement,
+                format!("needs {} CP, has {}", cp + break_off, unit.movement),
+            ));
+        }
+        let fuel_need = unit.fuel_for(cp);
+        if unit.kind.is_mobile() && unit.fuel < fuel_need {
+            return Err(ActionError::new(
+                ActionErrorKind::OutOfFuel,
+                format!("needs {fuel_need} fuel, has {}", unit.fuel),
+            ));
+        }
+        // Rulebook §52.4-5: waterless *vehicles* cannot move; waterless infantry
+        // can (it may not overrun CPA or assault, and defends at half strength,
+        // which the attack and combat paths enforce separately).
+        if unit.dry && unit.kind.is_mobile() {
+            return Err(ActionError::new(
+                ActionErrorKind::OutOfWater,
+                "vehicle has no water and cannot move",
+            ));
+        }
+        Ok(())
+    }
+
+    pub(super) fn resolve_move(&mut self, unit_id: UnitId, path: &[Hex]) {
+        let motorized = self.units[&unit_id].kind.is_mobile();
+        let mut cp = 0u32;
+        for w in path.windows(2) {
+            cp += self.map.entry_cost(w[1], motorized) as u32;
+        }
+        let from = path[0];
+        let to = *path.last().unwrap();
+        let unit = self.units.get_mut(&unit_id).unwrap();
+        // §49.13: only CP spent moving burns fuel, not the cost of breaking off.
+        let fuel_spent = unit.fuel_for(cp);
+        let break_off = unit.break_off_cost();
+        let side = unit.side;
+        let spent = cp as u8 + break_off;
+        unit.movement = unit.movement.saturating_sub(spent);
+        unit.contact = false;
+        if unit.kind.is_mobile() {
+            unit.fuel = unit.fuel.saturating_sub(fuel_spent);
+        }
+        unit.hex = Some(to);
+
+        self.log.push(Event::Move {
+            turn: self.turn,
+            unit: unit_id,
+            from,
+            to,
+            mp_spent: spent,
+            fuel_spent,
+        });
+        if break_off > 0 {
+            self.release_after_break_off(from, side);
+        }
+    }
+
+    /// §8.67: an enemy next to the hex left is no longer engaged once no unit
+    /// still engaged is next to it.
+    pub(super) fn release_after_break_off(&mut self, left: Hex, mover: Side) {
+        let still_engaged: Vec<Hex> = self
+            .units
+            .values()
+            .filter(|u| u.side == mover && u.contact)
+            .filter_map(|u| u.hex)
+            .collect();
+        for unit in self.units.values_mut() {
+            if unit.side == mover || !unit.contact {
+                continue;
+            }
+            if let Some(hex) = unit.hex {
+                if hex.distance(left) == 1 && !still_engaged.iter().any(|h| h.distance(hex) == 1) {
+                    unit.contact = false;
+                }
+            }
+        }
+    }
+}
