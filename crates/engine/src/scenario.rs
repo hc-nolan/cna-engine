@@ -884,6 +884,8 @@ fn desert_fox_base(mut theatre: Theatre) -> DesertFox {
             Deployed { name: "20th Australian Bde", side: al, nationality: cw, kind: inf, strength: 5, organization: bde, morale: 1, sheet: 'B', cc: 55, rr: 1 },
             Deployed { name: "Tobruk Fortress (26th Aus Bde)", side: al, nationality: cw, kind: inf, strength: 5, organization: bde, morale: 1, sheet: 'C', cc: 48, rr: 7 },
             Deployed { name: "Layforce", side: al, nationality: br, kind: inf, strength: 1, organization: coy, morale: 1, sheet: 'E', cc: 36, rr: 13 },
+            Deployed { name: "22nd Guards Bde", side: al, nationality: br, kind: inf, strength: 4, organization: bde, morale: 1, sheet: 'E', cc: 36, rr: 13 },
+            Deployed { name: "64th Medium Arty", side: al, nationality: br, kind: art, strength: 3, organization: bn, morale: 1, sheet: 'E', cc: 17, rr: 30 },
             Deployed { name: "Mersa Matruh Garrison", side: al, nationality: br, kind: inf, strength: 3, organization: bde, morale: 0, sheet: 'D', cc: 37, rr: 14 },
             Deployed { name: "Polish Bde (Cairo)", side: al, nationality: cw, kind: inf, strength: 4, organization: bde, morale: 0, sheet: 'E', cc: 17, rr: 30 },
             // §61.41 Axis land forces. The German formations are the ones the

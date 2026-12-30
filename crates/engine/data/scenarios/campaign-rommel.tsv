@@ -1,10 +1,13 @@
 # campaign-rommel: the elements in each counter when it is deployed or arrives.
 # Columns, tab-separated: arrival Game-Turn, side, counter, element (elements.tsv), TOE.
-# TOE is empty when the element is at the strength elements.tsv gives it.
+# TOE is empty when the element is at the strength elements.tsv gives it; otherwise it is
+# the printed strength, or the printed tank mix (§61.32).
 # A counter with no element has no roster and is rated from its peers.
 # An element also listed by an earlier counter leaves that counter when this one arrives.
 1	Allied	3rd Armoured Bde	3rd Armored Bde HQ	
-1	Allied	3rd Armoured Bde	5th Royal Tank Regt	
+1	Allied	3rd Armoured Bde	5th Royal Tank Regt	1 × A9 Cruiser; 4 × A13 Cruiser
+1	Allied	3rd Armoured Bde	6th Royal Tank Regt	5 × M13/40
+1	Allied	3rd Armoured Bde	3rd Kings Own Hussars	3 × Mark VI Light
 1	Allied	2nd Support Group	2nd Support Group HQ	
 1	Allied	2nd Support Group	1st Tower Hamlet Rifles	
 1	Allied	2nd Support Group	1st Rangers	
@@ -19,7 +22,6 @@
 1	Allied	1st Free French Motor Coy	1st Company, French Motor Marine	
 1	Allied	24th Australian Bde	24th Australian Inf Bde HQ	
 1	Allied	24th Australian Bde	2/28 Aus Inf Bn	
-1	Allied	24th Australian Bde	2/32 Aus Inf Bn	
 1	Allied	24th Australian Bde	2/43 Aus Inf Bn	
 1	Allied	20th Australian Bde	20th Australian Infantry Bde HQ	
 1	Allied	20th Australian Bde	2/13 Aus Infantry Bn	
@@ -30,9 +32,12 @@
 1	Allied	Tobruk Fortress (26th Aus Bde)	2/24 Aus Infantry Bn	
 1	Allied	Tobruk Fortress (26th Aus Bde)	2/48 Aus Infantry Bn	
 1	Allied	Layforce	A Bn, Special Service Bde	
-1	Allied	Mersa Matruh Garrison	1st South Staffordshires	
-1	Allied	Mersa Matruh Garrison	1st Essex	
-1	Allied	Mersa Matruh Garrison	1st Durham Light Infantry	
+1	Allied	22nd Guards Bde	1st Buffs	
+1	Allied	22nd Guards Bde	2nd Scots Guards	
+1	Allied	22nd Guards Bde	3rd Coldstream Guards	
+1	Allied	64th Medium Arty	64th Medium Artillery Regt	
+1	Allied	Mersa Matruh Garrison	1st RNF MG Bn	
+1	Allied	Mersa Matruh Garrison	7th Medium Artillery Regt	
 1	Allied	Polish Bde (Cairo)	Polish Brigade HQ	
 1	Allied	Polish Bde (Cairo)	1st Polish Bn	
 1	Allied	Polish Bde (Cairo)	2nd Polish Bn	
@@ -52,7 +57,6 @@
 1	Axis	5th Light Division	I/75 Artillery Bn	
 1	Axis	5th Light Division	I/33 Flak Bn	
 1	Axis	5th Light Division	606 Flak Bn	
-1	Axis	5th Light Division	21st Panzer Div HQ	
 1	Axis	3rd Aufklarungs Bn	3rd Aufklarungs Bn	
 1	Axis	200th Engineer Bn	200th Pioneer Bn (5th Light)	
 1	Axis	Ariete Division	Ariete (132nd) Div HQ	
@@ -148,11 +152,10 @@
 1	Axis	XXI Corps Arty	XXI Corps Artillery Regt	
 3	Allied	7th Armoured Division	7th Armored Div HQ	
 3	Allied	7th Armoured Division	4th Armored Bde HQ	
-3	Allied	7th Armoured Division	6th Royal Tank Regt	
 3	Allied	7th Armoured Division	7th Queens Own Hussars	
 3	Allied	7th Armoured Division	7th Armored Bde HQ	
-3	Allied	7th Armoured Division	1st Royal Tank Regt	
-3	Allied	7th Armoured Division	8th Hussars	
+3	Allied	7th Armoured Division	1st Royal Tank Regt	10 × A9 Cruiser
+3	Allied	7th Armoured Division	8th Hussars	10 × A10 Cruiser
 3	Allied	7th Armoured Division	7th Support Group HQ	
 3	Allied	7th Armoured Division	1st KRRC	
 3	Allied	7th Armoured Division	2nd Rifle Brigade	
@@ -284,8 +287,6 @@
 15	Allied	29th Indian Bde	6/13 Frontier Force Rfl	
 18	Axis	580th Aufklarungs Bn	580th Aufklarungs Bn	
 19	Allied	4th SA Armoured Car Regt	4th SA Armored Car Regt	
-19	Allied	Corps Medium Arty	7th Medium Artillery Regt	
-19	Allied	Corps Medium Arty	64th Medium Artillery Regt	
 19	Allied	Corps Medium Arty	68th Medium Artillery Regt	
 19	Allied	Corps Medium Arty	27th Medium Artillery Regt	
 19	Allied	4th South African Bde	4th S. African Bde HQ	
