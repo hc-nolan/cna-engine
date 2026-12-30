@@ -753,13 +753,15 @@ pub fn render_event(event: &Event) -> Option<MemoryEvent> {
             odds_denominator,
             result,
             attacker_losses,
-            defender_losses,
+            ..
         } => (
             "attack",
             Some(*turn),
             None,
             format!(
-                "Game-Turn {turn}: unit {attacker} attacked unit {defender} at {odds_numerator}:{odds_denominator} -> {result} (losses {attacker_losses}/{defender_losses})"
+                // Only the attacker's side keeps this line, so it carries its losses alone (§3.62).
+                "Game-Turn {turn}: unit {attacker} attacked unit {defender} at {odds_numerator}:{odds_denominator} -> {result} (own losses {})",
+                attacker_losses.unwrap_or(0)
             ),
         ),
         Event::Retreat {

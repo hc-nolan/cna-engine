@@ -478,14 +478,8 @@ fn forward_dump_actions_validate_targets_and_stock() {
     state.active = side;
     let depot = state.depots_of(side)[0];
 
-    // An engaged unit can only attack, and a depot hex already has a depot.
+    // A depot hex already has a depot.
     let ground = place_ground_unit_on_free_neighbour(&mut state, side, depot);
-    state.units.get_mut(&ground).unwrap().contact = true;
-    let error = state
-        .apply(side, &Action::BuildDump { unit: ground })
-        .unwrap_err();
-    assert_eq!(error.code, ActionErrorKind::Engaged);
-    state.units.get_mut(&ground).unwrap().contact = false;
     state.units.get_mut(&ground).unwrap().hex = Some(depot);
     let error = state
         .apply(side, &Action::BuildDump { unit: ground })

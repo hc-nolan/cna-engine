@@ -261,23 +261,62 @@ pub struct UnitOptions {
     pub options: Vec<MoveOption>,
 }
 
-/// Whether a recent event belongs in this side's observation. Supply and
-/// standing-order events name the side's own units or depots, so the other
-/// side must not read them through the observation history.
-fn event_visible_to(event: &Event, viewer: Side) -> bool {
-    match event {
-        Event::Supply { side, .. }
-        | Event::SupplyOrder { side, .. }
-        | Event::TruckOrder { side, .. }
-        | Event::DumpBuilt { side, .. }
-        | Event::DumpStocked { side, .. }
-        | Event::DumpStock { side, .. }
-        | Event::SupplyCost { side, .. } => *side == viewer,
-        _ => true,
-    }
-}
-
 impl GameState {
+    /// A recent event as this side may read it, or `None` to hide it (§3.61).
+    /// Every visible kind is listed, so a new event type starts hidden.
+    fn event_for(&self, event: &Event, viewer: Side) -> Option<Event> {
+        let owns = |id: &UnitId| self.units.get(id).is_some_and(|u| u.side == viewer);
+        let visible = match event {
+            Event::TurnStart { .. }
+            | Event::PhaseStart { .. }
+            | Event::TurnEnd { .. }
+            | Event::DepotCaptured { .. }
+            | Event::Victory { .. }
+            | Event::GameOver { .. } => true,
+            Event::Supply { side, .. }
+            | Event::SupplyOrder { side, .. }
+            | Event::TruckOrder { side, .. }
+            | Event::DumpBuilt { side, .. }
+            | Event::DumpStocked { side, .. }
+            | Event::DumpStock { side, .. }
+            | Event::SupplyCost { side, .. }
+            | Event::Evaporation { side, .. }
+            | Event::Elimination { side, .. }
+            | Event::Reinforcement { side, .. }
+            | Event::Withdrawal { side, .. }
+            | Event::IllegalAction { side, .. } => *side == viewer,
+            Event::DumpLost { side, by, .. } => *side == viewer || *by == viewer,
+            Event::Convoy { .. } | Event::ConvoyOrder { .. } => viewer == Side::Axis,
+            Event::Move { unit, .. } | Event::Pasta { unit, .. } => owns(unit),
+            Event::Detached { parent, .. } => owns(parent),
+            Event::AirSupport { squadron, .. } | Event::AirRecon { squadron, .. } => owns(squadron),
+            Event::Bomb { squadron, target, .. } => {
+                owns(squadron) || self.depot_owner(*target) == Some(viewer)
+            }
+            // Both sides fought, but each learns only its own losses (§3.62).
+            Event::Attack { attacker, defender, .. }
+            | Event::AirCombat { attacker, defender, .. } => owns(attacker) || owns(defender),
+            Event::Retreat { .. } => true,
+            // The seed would let a side predict every die.
+            Event::GameStart { .. } => false,
+        };
+        if !visible {
+            return None;
+        }
+        let mut event = event.clone();
+        if let Event::Attack { attacker, defender, attacker_losses, defender_losses, .. }
+        | Event::AirCombat { attacker, defender, attacker_losses, defender_losses, .. } = &mut event
+        {
+            if !owns(attacker) {
+                *attacker_losses = None;
+            }
+            if !owns(defender) {
+                *defender_losses = None;
+            }
+        }
+        Some(event)
+    }
+
     /// Compute a terrain grid window around the side's units plus its top-left
     /// origin in offset (row, col) coordinates, so observations send only the
     /// relevant board rather than the full map.
@@ -375,9 +414,8 @@ impl GameState {
             .events
             .iter()
             .rev()
-            .filter(|event| event_visible_to(event, side))
+            .filter_map(|event| self.event_for(event, side))
             .take(12)
-            .cloned()
             .collect();
         recent_events.reverse();
 
@@ -627,7 +665,7 @@ impl GameState {
     /// refusal; a route it plotted badly is not.
     pub fn path_to(&self, unit: UnitId, destination: Hex) -> Option<Vec<Hex>> {
         let u = self.units.get(&unit)?;
-        if u.eliminated() || u.contact {
+        if u.eliminated() {
             return None;
         }
         let start = u.hex?;
@@ -635,10 +673,10 @@ impl GameState {
             return Some(vec![start]);
         }
         let mobile = u.kind.is_mobile();
-        if u.movement == 0 || (mobile && u.dry) {
+        if u.movement <= u.break_off_cost() || (mobile && u.dry) {
             return None;
         }
-        let budget = u.movement as u32;
+        let budget = u32::from(u.movement - u.break_off_cost());
         let mut best: std::collections::HashMap<Hex, (u32, Vec<Hex>)> = std::collections::HashMap::new();
         let mut queue = std::collections::VecDeque::from([(start, 0u32, vec![start])]);
         best.insert(start, (0, vec![start]));
@@ -830,11 +868,12 @@ impl GameState {
         let Some(start) = unit.hex else {
             return Vec::new();
         };
-        let budget = unit.movement as u32;
+        let break_off = u32::from(unit.break_off_cost());
+        let budget = u32::from(unit.movement).saturating_sub(break_off);
         // Vehicles need water to move (§52.4); infantry can march dry. Fuel only
         // applies to vehicles - an infantry unit with zero fuel can still walk.
         let mobile = unit.kind.is_mobile();
-        if budget == 0 || unit.contact || (mobile && unit.dry) {
+        if budget == 0 || (mobile && unit.dry) {
             return Vec::new();
         }
         let motorized = unit.kind.is_mobile();
@@ -889,7 +928,7 @@ impl GameState {
             .map(|(hex, (cp, path))| MoveOption {
                 to: hex,
                 path,
-                cp,
+                cp: cp + break_off,
                 fuel: unit.fuel_for(cp),
                 toward: target.and_then(|(goal, _)| self.map.get(goal).and_then(|cell| cell.name.clone())),
                 gain: target
@@ -926,5 +965,87 @@ impl GameState {
         obs.units.retain(|u| u.side != side || role.controls(u));
         obs.supply.role = Some(role);
         obs
+    }
+}
+
+#[cfg(test)]
+mod event_visibility_tests {
+    use super::*;
+    use crate::scenario::Scenario;
+    use serde_json::json;
+
+    #[test]
+    fn each_event_type_is_shown_only_to_who_may_see_it() {
+        let state = GameState::new(Scenario::by_id("compass").unwrap(), 7);
+        let first = |side| state.units.values().filter(|u| u.side == side).map(|u| u.id).min().unwrap();
+        let (allied, axis) = (first(Side::Allied), first(Side::Axis));
+        let hex = json!({"q": 0, "r": 0});
+        let stock = serde_json::to_value(crate::supply::Stock::default()).unwrap();
+        let both = (true, true);
+        let allied_only = (true, false);
+        let axis_only = (false, true);
+        let neither = (false, false);
+        // Every unit and side field below is the Allied player's unless the row
+        // is shared or Axis-only.
+        let cases = [
+            (json!({"type":"gameStart","scenario":"x","seed":1,"turn_horizon":1}), neither),
+            (json!({"type":"turnStart","turn":1,"side":"Allied"}), both),
+            (json!({"type":"phaseStart","turn":1,"side":"Allied","phase":"movement"}), both),
+            (json!({"type":"turnEnd","turn":1,"side":"Allied"}), both),
+            (json!({"type":"supply","turn":1,"side":"Allied","unit":allied,"name":"a","status":"ok"}), allied_only),
+            (json!({"type":"supplyOrder","turn":1,"side":"Allied","units":[allied]}), allied_only),
+            (json!({"type":"truckOrder","turn":1,"side":"Allied","assignments":[]}), allied_only),
+            (json!({"type":"dumpBuilt","turn":1,"side":"Allied","hex":hex,"capacity":stock}), allied_only),
+            (json!({"type":"dumpStocked","turn":1,"side":"Allied","from":hex,"to":hex,"amount":1,"stock":1}), allied_only),
+            (json!({"type":"dumpStock","turn":1,"side":"Allied","hex":hex,"stock":stock}), allied_only),
+            (json!({"type":"dumpLost","turn":1,"side":"Allied","by":"Axis","hex":hex,"stock":stock}), both),
+            (json!({"type":"supplyCost","turn":1,"side":"Allied","unit":allied,"name":"a","strength_lost":1}), allied_only),
+            (json!({"type":"convoy","turn":1,"tons":1}), axis_only),
+            (json!({"type":"convoyOrder","turn":1,"mix":json!({"ammoPercent":0,"fuelPercent":0,"storesPercent":100})}), axis_only),
+            (json!({"type":"evaporation","turn":1,"side":"Allied","subject":"a","amount":1,"rate_percent":6}), allied_only),
+            (json!({"type":"pasta","turn":1,"unit":axis,"name":"a","note":"n"}), axis_only),
+            (json!({"type":"move","turn":1,"unit":allied,"from":hex,"to":hex,"mp_spent":1,"fuel_spent":1}), allied_only),
+            (json!({"type":"attack","turn":1,"attacker":allied,"defender":axis,"odds_numerator":1,"odds_denominator":1,"result":"","attacker_losses":1,"defender_losses":2}), both),
+            (json!({"type":"retreat","turn":1,"unit":allied,"from":hex,"to":hex}), both),
+            (json!({"type":"elimination","turn":1,"unit":allied,"name":"a","side":"Allied"}), allied_only),
+            (json!({"type":"airSupport","turn":1,"squadron":allied,"target":hex}), allied_only),
+            (json!({"type":"airRecon","turn":1,"squadron":allied,"target":hex,"revealed":[axis]}), allied_only),
+            (json!({"type":"bomb","turn":1,"squadron":allied,"target":hex,"intercepted":false,"supply_hit":0}), allied_only),
+            (json!({"type":"airCombat","turn":1,"attacker":allied,"defender":axis,"attacker_losses":1,"defender_losses":2}), both),
+            (json!({"type":"reinforcement","turn":1,"unit":allied,"name":"a","side":"Allied","kind":"Infantry","strength":1,"hex":hex}), allied_only),
+            (json!({"type":"detached","turn":1,"parent":allied,"parent_name":"a","child":99,"child_name":"b","strength":1,"max_strength":1}), allied_only),
+            (json!({"type":"withdrawal","turn":1,"unit":allied,"name":"a","side":"Allied"}), allied_only),
+            (json!({"type":"depotCaptured","turn":1,"hex":hex,"name":"a","side":"Allied"}), both),
+            (json!({"type":"illegalAction","turn":1,"side":"Allied","action":{"type":"pass"},"error":"no"}), allied_only),
+            (json!({"type":"victory","turn":1,"side":"Allied","reason":"Draw"}), both),
+            (json!({"type":"gameOver","outcome":{"winner":null,"reason":"Draw","allied_score":0,"axis_score":0}}), both),
+        ];
+        for (value, (to_allied, to_axis)) in cases {
+            let event: Event = serde_json::from_value(value.clone()).unwrap_or_else(|e| panic!("{value}: {e}"));
+            assert_eq!(state.event_for(&event, Side::Allied).is_some(), to_allied, "allied: {value}");
+            assert_eq!(state.event_for(&event, Side::Axis).is_some(), to_axis, "axis: {value}");
+        }
+    }
+
+    #[test]
+    fn a_side_reads_only_its_own_combat_losses() {
+        let state = GameState::new(Scenario::by_id("compass").unwrap(), 7);
+        let first = |side| state.units.values().filter(|u| u.side == side).map(|u| u.id).min().unwrap();
+        let attack = Event::Attack {
+            turn: 1,
+            attacker: first(Side::Allied),
+            defender: first(Side::Axis),
+            odds_numerator: 1,
+            odds_denominator: 1,
+            result: String::new(),
+            attacker_losses: Some(1),
+            defender_losses: Some(2),
+        };
+        let Some(Event::Attack { attacker_losses, defender_losses, .. }) =
+            state.event_for(&attack, Side::Axis)
+        else {
+            panic!("the defender sees the attack");
+        };
+        assert_eq!((attacker_losses, defender_losses), (None, Some(2)));
     }
 }

@@ -208,7 +208,7 @@ Identity/arrival: [n121](https://archive.org/download/campaign-for-north-africa/
 | 1st, The Royal Dragoons | Recce | kk | 8 | — | 2 | 3 | — | — | — | 2 | +1 | — | 45 | — |
 | Special Air Service Bde | Infantry | j | 4 | — | 2 | 2 | — | — | — | — | +1 | — | 15 | — |
 | 1st Sherwood Forresters | Infantry | l | 6 | — | 2 | 2 | — | — | — | — | +1 | — | 10+ | — |
-| Royal Yugoslav Guards | Infantry | l | 6 | — | 2 | 2 | — | — | — | — | +1 | — | 10+ | — |
+| Royal Yugoslav Guards | Infantry | t | 3 | — | 1 | 1 | — | — | — | — | +1 | — | 10+ | — |
 | 14th Sherwood Forresters | Infantry | l | 6 | — | 2 | 2 | — | — | — | — | +1 | — | 10+ | — |
 | The Yorkshire Dragoons | Infantry | l | 6 | — | 2 | 2 | — | — | — | — | +1 | — | 10+ | — |
 
@@ -508,9 +508,9 @@ Identity/arrival: [n131](https://archive.org/download/campaign-for-north-africa/
 | Unit | Type | ID | TOE | Weapon components | Assault off | Assault def | Barrage | Anti-armor | AA | Armor | Morale basic | Morale arrival | CPA profile | CPA weapon |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1st Greek Bde HQ | HQ | a | — | — | — | — | — | — | — | — | 0 | — | 30 | — |
-| 1st Greek Infantry Bn | Infantry | m | 6 | — | 2 | 0 | — | — | — | — | 0 | — | 10 | — |
-| 2nd Greek Infantry Bn | Infantry | m | 6 | — | 2 | 0 | — | — | — | — | 0 | — | 10 | — |
-| 3rd Greek Infantry Bn | Infantry | m | 6 | — | 2 | 0 | — | — | — | — | 0 | — | 10 | — |
+| 1st Greek Infantry Bn | Infantry | m | 6 | — | 2 | 2 | — | — | — | — | 0 | — | 10 | — |
+| 2nd Greek Infantry Bn | Infantry | m | 6 | — | 2 | 2 | — | — | — | — | 0 | — | 10 | — |
+| 3rd Greek Infantry Bn | Infantry | m | 6 | — | 2 | 2 | — | — | — | — | 0 | — | 10 | — |
 | 1st Greek Field Arty Regt | Artillery | x | 6 | 6 × 25-pdr | 1 | 1 | 8 | 5 | — | — | 0 | — | 20 | 15 |
 
 ### Replacement HQ counter (same formation as prior 22nd Guards HQ)
@@ -999,7 +999,7 @@ OA source: [n164](https://archive.org/download/campaign-for-north-africa/page/n1
 | 523 Coastal Def Arty Bn | Artillery | v | 3/24 | 3 | 3 × 155mm Fr 1915 short | 3 | 1 | 1 | 13 | 0 | — | — | +1 | 20 | 15 | — |
 | 526 Coastal Def Arty Bn | Artillery | v | 3/71 | 3 | 3 × 10.5cm Med Gun | 3 | 1 | 1 | 9 | 1 | — | — | +1 | 20 | 15 | — |
 | 529 Coastal Def Arty Bn | Artillery | v | 2/24 | 3 | 3 × 155mm Fr 1915 short | 3 | 1 | 1 | 13 | 0 | — | — | +1 | 20 | 15 | — |
-| 532 Coastal Def Arty Bn | Artillery | v | 2/94 | 3 | 3 × 155mm Fr 1915 short | 3 | 1 | 1 | 13 | 0 | — | — | +1 | 20 | 15 | — |
+| 532 Coastal Def Arty Bn | Artillery | v | 2/24 | 3 | 3 × 155mm Fr 1915 short | 3 | 1 | 1 | 13 | 0 | — | — | +1 | 20 | 15 | — |
 | 533 Coastal Def Arty Bn | Artillery | v | 1/66 | 3 | 3 × 10.5cm Med Gun | 3 | 1 | 1 | 9 | 1 | — | — | +1 | 20 | 15 | — |
 | 557 Artillery Bn | Artillery | v | 2/36 | 3 | 3 × 15cm Med Field Howitzer | 3 | 0 | 1 | 15 | 1 | — | — | +1 | 20 | 15 | — |
 | I/722 Artillery Bty | Artillery battery | w | 2/68 | 1 | 1 × 15cm Med Field Howitzer | 1 | 0 | 1 | 15 | 1 | — | — | +1 | 20 | 15 | — |

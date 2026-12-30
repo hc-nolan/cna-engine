@@ -19,9 +19,10 @@ implemented.
 | Turn = 1 week = 3 Operations Stages | faithful | Per-stage initiative roll; weekly supply/attrition, per-stage CP reset |
 | Phase order: Supply → Attrition → Movement → Combat → Air → RearArea | faithful | Order fixed by engine |
 | Close-assault CRT | faithful | Exact 18-column table + dice-sum effects: capture, Engaged, 1/2/3-hex retreat (`charts.rs`, `docs/data/crt.md`) |
-| Combat column modifiers | faithful | Terrain shifts, organization (stacking points §9.4/§15.53), morale difference (§15.61), 2:1 raw strength (§15.51), air support |
+| Combat column modifiers | approximated | Terrain and major-city shifts, organization (stacking points §9.4/§15.53), morale difference (§15.61), 2:1 raw strength (§15.51), air support; applied as column shifts (§15.27). Hexside terrain is not modelled |
+| Fortifications (§25) | partial | Major cities shift 3 columns (Cairo and Alexandria 4) and their garrisons ignore retreats (§15.82). Constructed forts, reduction and rebuilding are not modelled |
 | Prisoners / capture | faithful | Shared §15.89 table (10/25/33/50/50/75%) resolves captured fraction of losses |
-| Engaged contact | faithful | Attacker's Engaged result locks both sides in contact; engaged units can only attack |
+| Engaged contact (§8.66, §15.81) | partial | Attacker's Engaged result marks both units; moving costs 4 CP to break off; markers clear at the end of the Operations Stage. The 2 CP cost for units merely in Contact is not modelled |
 | Hex movement + terrain costs | faithful | Exact §8.37 chart: full terrain set (clear/gravel, desert, rough, mountain, salt marsh, heavy vegetation, delta, swamp, escarpment) + motorized/non-motorized costs + assault-defense shifts |
 | Vehicle fuel (§49.11–49.14) | approximated | Fuel Points with per-weapon rates (§4.47–4.49): burn per 5 CP and tank capacity scale with surviving TOE; engine movement allowance per unit type stands in for vehicle CPA; guns and artillery do not burn fuel (§49.12 says they should) |
 | Fuel supply (§49.15–49.18, §54, §56) | approximated | Separate depot/dump fuel stock (8 points a ton), Axis sets the convoy fuel share a week ahead, trucks haul 120 points each; not the in-hex physical delivery of §49.15 |
@@ -39,7 +40,7 @@ implemented.
 | Fog-of-war: side intel + detection + air recon | faithful | Per-role *observation partition*; one Agent per side acts for all roles |
 | Team play (5v5) | faithful | Five roles per side (`Role::controls`), role-scoped observations, `run_streaming_team` loop |
 | Victory: §60.81, §63.91–92, §64.71–73 conditions | faithful | `graziani`, `last-chance`, `long-retreat`, `campaign`, `campaign-rommel` |
-| Victory: objective control at horizon / elimination | reconstructed | The other scenarios; §61.8 and §62.8 are not implemented |
+| Victory: objective control at horizon | reconstructed | The other scenarios; §61.8 and §62.8 are not implemented |
 | Campaign arrivals and withdrawals (§64) | partial | Printed schedules, one counter per formation; no replacement points or voluntary withdrawal |
 
 ## Not yet implemented (later phases)

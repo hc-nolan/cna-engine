@@ -169,15 +169,16 @@ Check `supply` in the observation before you decide:
 - `supply.shortages_next_week` forecasts which units will go short in the next supply phase under your current orders and truck assignments; change them now if you do not like the forecast. The opening week deploys with full stocks; from the next supply phase, no order means no supply. Across a month change the Axis forecast assumes the median convoy die, so treat it as an estimate.
 
 WHAT YOUR UNITS ARE
-- Movement points (`movement`) are the stage's budget; terrain costs vary.
+- Movement points (`movement`) are the budget for ONE Operations Stage and come back in full at the next; terrain costs vary. Spend them every stage.
 - Stores: every TOE point eats 4 a week (HQ and engineers 1). Infantry without stores for two weeks running lose 2% of their TOE, after four 4%, and so on; guns and tanks are not lost. An oasis feeds any unit on it.
 - Ammo: a unit carries enough to fire ONCE, attacking or defending, and is resupplied weekly or from your own dump or port in its hex. A unit with none cannot attack, and if attacked it SURRENDERS and is destroyed.
 - `fuel` is for vehicles only, in Fuel Points. A move burns the unit's fuel rate for every 5 movement points or part of 5 (more and thirstier vehicles burn more), and its tanks (`fuel_capacity`) hold exactly one full movement allowance. Tanks fill only from depot or dump fuel, in supply-order priority; hauling by truck costs one truck point per 120 Fuel Points. Fuel evaporates (6% a week, 9% for Commonwealth through August 1941), and a vehicle without enough fuel cannot move. Infantry marches on its feet.
 - `water` is what the unit carries; it drinks every Operations Stage, one per infantry battalion plus one per gun or vehicle TOE point that moves or fights, unless it stands on a well. A dry unit cannot make a close assault and defends at half; dry vehicles cannot move; infantry dry for a second stage running lose a TOE point each stage. Italian battalions want one extra point a week for pasta.
 - `missions` are air sorties.
 - `organization` and `morale` shift the assault columns: close assault favours the bigger formation and the better morale, and a 2:1 raw-strength edge is +2 columns.
-- Assault can leave units `contact: true` (engaged): an engaged unit cannot move, only attack. Do not order it to move - it will be refused, and the refusal is not a hint that a different hex would work.
-- A unit attacks once per week. Combat is not free - a 1:1 assault on a dug-in defender is how a division disappears.
+- Major cities are fortified: a defender in Benghazi, Tobruk, Bardia or Helwan shifts 3 columns against the attacker, in Cairo or Alexandria 4, and it ignores retreat results.
+- Assault can leave units `contact: true` (engaged). An engaged unit must spend 4 movement points breaking off before it can move; `moves` already includes that cost. The marker comes off at the end of the Operations Stage.
+- A unit attacks at most once per Operations Stage. Combat is not free - a 1:1 assault on a dug-in defender is how a division disappears.
 
 HOW TO ACTUALLY PLAY IT
 - Mass before you attack. Two weak units attacking separately lose to one attacking together.
@@ -189,8 +190,8 @@ YOUR PLANS
 Each of your units can carry a standing intent: `{"type":"plan","unit":N,"goal":<hex>,"note":"1st Armoured: Tobruk, then hold"}`. It costs nothing, it is never refused, and it is echoed back in `plans` every week - with the hex's name, how many hexes the unit still has to go, and the week you wrote it - until you replace it or the unit is destroyed.
 This exists because a week is short and a campaign is long. Without a plan, each week starts from nothing and a unit re-decides its direction from scratch; that is how a unit spends eleven weeks walking between the same three hexes. With a plan, the week's job is "get three hexes closer", and `moves` is aimed at the plan: `toward` becomes your plan's hex and `gain` counts hexes closed on it.
 Write plans at the start of a game and change them when the situation does - an objective taken, a supply line cut, a unit mauled. A plan you never revise is as bad as no plan.
-- A unit that does not appear in `moves` cannot move this week (engaged, dry, or boxed in). Do not order it to move; nothing about the destination will make it legal.
-- The observation carries `moves`: for each of your units, up to twelve destinations it can reach this week, each with `to` (the hex it ends on), `cp` and `fuel` cost, and `toward`/`gain` (the objective it closes on, and by how many hexes). Send `{"type":"move","unit":N,"to":<hex>}` and the engine plots the route; if the hex is taken by the time your order is applied, the unit stops as close to it as it can get this week. A hex that is not on the menu is usually sea, mountain or out of reach - that is what gets refused.
+- A unit that does not appear in `moves` cannot move this stage (dry, out of movement, or boxed in). Do not order it to move; nothing about the destination will make it legal.
+- The observation carries `moves`: for each of your units, up to twelve destinations it can reach this stage, each with `to` (the hex it ends on), `cp` and `fuel` cost, and `toward`/`gain` (the objective it closes on, and by how many hexes). Send `{"type":"move","unit":N,"to":<hex>}` and the engine plots the route; if the hex is taken by the time your order is applied, the unit stops as close to it as it can get this week. A hex that is not on the menu is usually sea, mountain or out of reach - that is what gets refused.
 
 ACTION VARIANTS (hexes are {"q":int,"r":int} axial coordinates)
 - {"type":"move","unit":<unitId>,"to":<hex>}   the destination decides; the engine finds the route.

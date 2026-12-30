@@ -112,8 +112,14 @@ fn roll_pair(rng: &mut Rng) -> (u8, u8) {
     (rng.between(1, 6) as u8, rng.between(1, 6) as u8)
 }
 
-pub fn resolve_crt(rng: &mut Rng, differential: i32) -> CrtOutcome {
-    let col = column_index(differential);
+/// The column a basic differential falls in, moved `shift` columns toward the
+/// attacker (§15.27: modifiers move columns, not the differential number).
+fn shifted_column(differential: i32, shift: i32) -> usize {
+    (column_index(differential) as i32 + shift).clamp(0, CRT.len() as i32 - 1) as usize
+}
+
+pub fn resolve_crt(rng: &mut Rng, differential: i32, shift: i32) -> CrtOutcome {
+    let col = shifted_column(differential, shift);
     let (at, ao) = roll_pair(rng);
     let (dt, do_) = roll_pair(rng);
     let a_seq = at * 10 + ao;
@@ -281,7 +287,7 @@ pub const FLAK_DESTROYED: [&[(u8, u8, u8)]; 10] = [
     &[(11,45,0),(46,65,1),(66,66,2)],
     &[(11,40,0),(41,62,1),(63,66,2)],
     &[(11,32,0),(33,56,1),(57,60,0),(61,64,2),(65,66,3)],
-    &[(11,21,0),(22,54,1),(55,55,0),(56,64,2),(65,66,3)],
+    &[(11,21,0),(22,55,1),(56,64,2),(65,66,3)],
     &[(11,12,0),(13,53,1),(54,63,2),(64,66,3)],
     &[(11,45,1),(46,61,2),(62,65,3),(66,66,4)],
     &[(11,36,1),(37,40,0),(41,54,2),(55,64,3),(65,66,4)],
@@ -435,4 +441,37 @@ pub fn monthly_tonnage(year: u32, month: u32, die: u8) -> Option<u32> {
     let tons = fixed + var * die as u32;
     // Round upward to a multiple of 1000 tons.
     Some(((tons + 999) / 1000) * 1000)
+}
+
+#[cfg(test)]
+mod column_shift_tests {
+    use super::*;
+
+    // Columns by index: 8 is +1, 10 is +3, 12 is 5–6, 14 is 9–10, 15 is 11–13,
+    // 16 is 14–16, 7 is 0, 4 is -3.
+    #[test]
+    fn modifiers_move_columns_not_the_differential() {
+        // §15.32's example: +4 against a mountain hex is assaulted at +1.
+        assert_eq!(shifted_column(4, -3), column_index(1));
+        // §15.51's example: +1 with a 2:1 raw edge is assaulted at +3.
+        assert_eq!(shifted_column(1, 2), column_index(3));
+        assert_eq!(shifted_column(5, 2), column_index(9));
+        assert_eq!(shifted_column(11, 1), column_index(14));
+    }
+
+    #[test]
+    fn a_shift_stops_at_the_end_columns() {
+        assert_eq!(shifted_column(-20, -3), 0);
+        assert_eq!(shifted_column(30, 4), CRT.len() - 1);
+    }
+}
+
+#[cfg(test)]
+mod flak_tests {
+    use super::*;
+
+    #[test]
+    fn a_55_at_17_to_20_flak_points_destroys_one() {
+        assert_eq!(loss_for(FLAK_DESTROYED[flak_column(20).unwrap()], 55), 1);
+    }
 }

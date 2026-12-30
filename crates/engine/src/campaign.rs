@@ -356,8 +356,8 @@ impl GameState {
         }
     }
 
-    /// An engaged unit may only attack, so one whose last neighbour has been
-    /// recalled could neither fight nor move. It is no longer engaged.
+    /// A unit whose last neighbouring enemy has been recalled has nobody to
+    /// break off from (§8.67).
     fn release_from_contact(&mut self, side: Side) {
         let enemies: HashSet<Hex> = self
             .ground_units(side.other())
@@ -1215,14 +1215,14 @@ mod tests {
         assert!(!state.units[&axis].contact);
     }
 
+    /// No scenario awards a win for destroying the last enemy unit.
     #[test]
-    fn formations_due_after_the_last_turn_do_not_keep_a_side_alive() {
-        let mut scenario = Scenario::by_id("campaign").unwrap();
-        scenario.turn_horizon = 1;
-        scenario.reinforcements.retain(|(turn, _)| *turn > 1);
-        let mut state = GameState::new(scenario, 7);
+    fn a_side_with_no_units_left_has_not_lost_yet() {
+        let mut state = GameState::new(Scenario::by_id("campaign").unwrap(), 7);
         state.units.retain(|_, u| u.side == Side::Axis);
-        assert!(state.check_elimination(), "nobody else lands in time");
+        state.end_side_turn();
+        state.end_side_turn();
+        assert!(!state.is_over());
     }
 
     /// The transcription drew Tobruk, Benghazi and Alexandria as sea or island. A

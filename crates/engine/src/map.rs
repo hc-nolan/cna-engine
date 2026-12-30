@@ -301,6 +301,9 @@ pub struct Map {
     /// road is enterable (§8.37), everything else moves at the road cost.
     #[serde(default)]
     pub roads: Vec<Hex>,
+    /// Major-city hexes and their fortification level (§25.12).
+    #[serde(default)]
+    pub cities: Vec<(Hex, u8)>,
 }
 
 impl Map {
@@ -399,6 +402,7 @@ impl Map {
             depots: Vec::new(),
             objectives: Vec::new(),
             roads: Vec::new(),
+            cities: Vec::new(),
         }
     }
 
@@ -447,6 +451,19 @@ impl Map {
 
     pub fn add_depot(&mut self, row: i16, col: i16, side: Side, name: &str, capacity: u32) -> Hex {
         self.add_depot_site(row, col, side, name, capacity, 0)
+    }
+
+    /// Mark a major-city hex.
+    pub fn add_city(&mut self, row: i16, col: i16, level: u8) {
+        self.cities.push((Hex::from_offset(row, col), level));
+    }
+
+    /// The fortification level of a major city (§25.12), 0 elsewhere.
+    pub fn city_level(&self, hex: Hex) -> u8 {
+        self.cities
+            .iter()
+            .find(|(h, _)| *h == hex)
+            .map_or(0, |(_, level)| *level)
     }
 
     /// A published port: its weekly max supply points and §55.3 efficiency level.

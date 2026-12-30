@@ -143,8 +143,11 @@ pub enum Event {
         odds_numerator: u32,
         odds_denominator: u32,
         result: String,
-        attacker_losses: u8,
-        defender_losses: u8,
+        /// `None` in an observation by the side that did not take them.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        attacker_losses: Option<u8>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        defender_losses: Option<u8>,
     },
     Retreat {
         turn: u32,
@@ -183,8 +186,10 @@ pub enum Event {
         turn: u32,
         attacker: UnitId,
         defender: UnitId,
-        attacker_losses: u8,
-        defender_losses: u8,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        attacker_losses: Option<u8>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        defender_losses: Option<u8>,
     },
     Reinforcement {
         turn: u32,

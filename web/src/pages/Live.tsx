@@ -613,6 +613,7 @@ function UnitPanel({ campaign, unit, detail, onClose }: { campaign: Campaign; un
         <button className="close" onClick={onClose} aria-label="Close"><Line d={ICON.close} /></button>
       </div>
       {unit.cutSince !== null && <p className="cut-off">Cut off. No supply line since week {unit.cutSince}.</p>}
+      {detail?.contact && <p className="muted">Engaged: it spends 4 movement points to break off before moving. Clears at the end of the Operations Stage.</p>}
       <dl>
         {bars.filter(([, , max]) => max > 0).map(([label, value, max]) => (
           <div key={label}>

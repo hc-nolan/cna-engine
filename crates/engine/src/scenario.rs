@@ -165,6 +165,11 @@ pub fn default_scenario() -> Scenario {
     map.add_objective(4, 16, "Bardia");
     map.add_objective(5, 18, "Halfaya Pass");
 
+    // The same cities on the reduced map.
+    for (row, col, level) in [(2, 9, 2), (2, 14, 2), (4, 14, 2), (4, 16, 2), (2, 25, 3)] {
+        map.add_city(row, col, level);
+    }
+
     let allied = Side::Allied;
     let axis = Side::Axis;
     let br = Nationality::British;
@@ -533,6 +538,22 @@ impl Scenario {
 //     `RULES-COVERAGE.md`). Where the print says a formation has been reduced
 //     (Sabratha), its printed reduction wins.
 
+/// Major-city hexes (docs/data/map-features.md) with the §25.12 level: Cairo
+/// and Alexandria 3, every other city 2.
+const MAJOR_CITIES: &[(char, i16, i16, u8)] = &[
+    ('A', 48, 27, 2), // Benghazi
+    ('C', 48, 7, 2),  // Tobruk
+    ('C', 43, 21, 2), // Bardia
+    ('E', 36, 13, 3), // Alexandria
+    ('E', 37, 14, 3),
+    ('E', 17, 30, 3), // Cairo
+    ('E', 18, 29, 3),
+    ('E', 18, 30, 3),
+    ('E', 19, 30, 3),
+    ('E', 19, 31, 3),
+    ('E', 14, 30, 2), // Helwan
+];
+
 /// The full transcription, plus the origin every printed `sheet cc rr` is
 /// measured from. All scenarios stand on the same map and convert a printed hex
 /// the same way; they differ only in who holds what and where they stand.
@@ -547,11 +568,16 @@ impl Theatre {
         let (cells, min_row, min_col) = full_map_cells();
         let mut map = Map::from_axial_hexes(cells);
         add_full_map_roads(&mut map, min_row, min_col);
-        Theatre {
+        let mut theatre = Theatre {
             map,
             min_row,
             min_col,
+        };
+        for &(sheet, cc, rr, level) in MAJOR_CITIES {
+            let (row, col) = theatre.at(sheet, cc, rr);
+            theatre.map.add_city(row, col, level);
         }
+        theatre
     }
 
     /// Printed `sheet cc rr` -> normalized offset (row, col).

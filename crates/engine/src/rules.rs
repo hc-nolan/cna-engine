@@ -79,7 +79,6 @@ impl GameState {
             Action::Pass => {}
             Action::EndTurn => self.end_side_turn(),
         }
-        self.check_elimination();
         Ok(self.log.events[start..].to_vec())
     }
 
@@ -309,12 +308,6 @@ impl GameState {
                 "an air unit cannot build a ground supply dump",
             ));
         }
-        if unit.contact {
-            return Err(ActionError::new(
-                ActionErrorKind::Engaged,
-                "unit is engaged and can only attack",
-            ));
-        }
         let hex = unit.hex.ok_or_else(|| {
             ActionError::new(ActionErrorKind::InvalidDump, "unit has no hex")
         })?;
@@ -499,19 +492,19 @@ impl GameState {
             .hex
             .ok_or_else(|| ActionError::new(ActionErrorKind::EliminatedUnit, "unit is eliminated"))?;
         // Why this unit cannot move comes before what is wrong with its path. A model
-        // that orders an engaged unit to march is told "your path is broken", tries a
-        // different path, and is refused again - the useful answer is that an engaged
-        // unit can only attack.
-        if unit.contact {
-            return Err(ActionError::new(
-                ActionErrorKind::Engaged,
-                "unit is engaged and can only attack",
-            ));
-        }
+        // that is told "your path is broken" tries a different path and is refused
+        // again.
+        let break_off = u32::from(unit.break_off_cost());
         if unit.movement == 0 {
             return Err(ActionError::new(
                 ActionErrorKind::NotEnoughMovement,
                 "unit has no movement points this stage",
+            ));
+        }
+        if u32::from(unit.movement) < break_off {
+            return Err(ActionError::new(
+                ActionErrorKind::NotEnoughMovement,
+                format!("breaking off costs {break_off} CP, has {}", unit.movement),
             ));
         }
         if unit.kind.is_mobile() && unit.dry {
@@ -573,10 +566,10 @@ impl GameState {
             cp += self.map.entry_cost(h, motorized) as u32;
             prev = h;
         }
-        if unit.movement < cp as u8 {
+        if u32::from(unit.movement) < cp + break_off {
             return Err(ActionError::new(
                 ActionErrorKind::NotEnoughMovement,
-                format!("needs {cp} CP, has {}", unit.movement),
+                format!("needs {} CP, has {}", cp + break_off, unit.movement),
             ));
         }
         let fuel_need = unit.fuel_for(cp);
@@ -595,12 +588,6 @@ impl GameState {
                 "vehicle has no water and cannot move",
             ));
         }
-        if unit.contact {
-            return Err(ActionError::new(
-                ActionErrorKind::Engaged,
-                "unit is engaged, must attack to disengage",
-            ));
-        }
         Ok(())
     }
 
@@ -613,8 +600,13 @@ impl GameState {
         let from = path[0];
         let to = *path.last().unwrap();
         let unit = self.units.get_mut(&unit_id).unwrap();
+        // §49.13: only CP spent moving burns fuel, not the cost of breaking off.
         let fuel_spent = unit.fuel_for(cp);
-        unit.movement = unit.movement.saturating_sub(cp as u8);
+        let break_off = unit.break_off_cost();
+        let side = unit.side;
+        let spent = cp as u8 + break_off;
+        unit.movement = unit.movement.saturating_sub(spent);
+        unit.contact = false;
         if unit.kind.is_mobile() {
             unit.fuel = unit.fuel.saturating_sub(fuel_spent);
         }
@@ -625,9 +617,33 @@ impl GameState {
             unit: unit_id,
             from,
             to,
-            mp_spent: cp as u8,
+            mp_spent: spent,
             fuel_spent,
         });
+        if break_off > 0 {
+            self.release_after_break_off(from, side);
+        }
+    }
+
+    /// §8.67: an enemy next to the hex left is no longer engaged once no unit
+    /// still engaged is next to it.
+    fn release_after_break_off(&mut self, left: Hex, mover: Side) {
+        let still_engaged: Vec<Hex> = self
+            .units
+            .values()
+            .filter(|u| u.side == mover && u.contact)
+            .filter_map(|u| u.hex)
+            .collect();
+        for unit in self.units.values_mut() {
+            if unit.side == mover || !unit.contact {
+                continue;
+            }
+            if let Some(hex) = unit.hex {
+                if hex.distance(left) == 1 && !still_engaged.iter().any(|h| h.distance(hex) == 1) {
+                    unit.contact = false;
+                }
+            }
+        }
     }
 
     // ---- combat ----
@@ -813,11 +829,16 @@ impl GameState {
         // sides are below 10 raw (§3.5, §11.33).
         let (a_str, d_str) = actual_strength(a_raw, d_raw);
 
-        let terrain_shift = self
-            .map
-            .get(t.hex.unwrap())
-            .map(|m| m.terrain.assault_defense() as i32)
-            .unwrap_or(0);
+        // §8.37: a fortified hex shifts by its level, as "See Fortifications".
+        let defended = t.hex.unwrap();
+        let terrain_shift = match self.map.city_level(defended) {
+            0 => self
+                .map
+                .get(defended)
+                .map(|m| m.terrain.assault_defense() as i32)
+                .unwrap_or(0),
+            level => i32::from(level) + 1,
+        };
 
         let mut air_shift = 0i32;
         for &s in air_support {
@@ -856,10 +877,11 @@ impl GameState {
             self.retreat_unit(target, result.defender_retreat_hexes);
         }
 
-        // Engaged (§15.93): both sides remain in contact; retreat overrides.
-        // Otherwise attacking breaks any prior contact. Capture is surfaced in
-        // the result; the prisoner fraction needs the §15.89 table.
-        let engaged_now = result.engaged && result.defender_retreat_hexes == 0;
+        // Engaged (§15.81): both sides are locked until they break off or the
+        // stage ends; a retreat overrides. Capture is surfaced in the result;
+        // the prisoner fraction needs the §15.89 table.
+        let stood = self.units.get(&target).and_then(|u| u.hex) == t.hex;
+        let engaged_now = result.engaged && stood;
         for id in [attacker, target] {
             if let Some(u) = self.units.get_mut(&id) {
                 u.contact = engaged_now;
@@ -893,8 +915,8 @@ impl GameState {
             odds_numerator: a_str,
             odds_denominator: d_str,
             result: format!("diff {shift:+}{tags}"),
-            attacker_losses: a_losses,
-            defender_losses: d_losses,
+            attacker_losses: Some(a_losses),
+            defender_losses: Some(d_losses),
         });
     }
 
@@ -916,6 +938,11 @@ impl GameState {
                 Some(h) => h,
                 None => return, // already eliminated
             };
+            // §15.82: units in, or retreated into, a major city may ignore the
+            // rest of the result. The engine always takes the exemption.
+            if self.map.city_level(cur) > 0 {
+                return;
+            }
             let candidates: Vec<Hex> = cur
                 .neighbors()
                 .into_iter()
@@ -1161,8 +1188,8 @@ impl GameState {
             turn: self.turn,
             attacker,
             defender,
-            attacker_losses: d_kill,
-            defender_losses: a_kill,
+            attacker_losses: Some(d_kill),
+            defender_losses: Some(a_kill),
         });
         (d_kill, a_kill)
     }
@@ -1193,8 +1220,8 @@ impl GameState {
 }
 
 fn combat_result(rng: &mut Rng, attacker: u32, defender: u32, shift: i32) -> CombatResult {
-    let differential = attacker as i32 - defender as i32 + shift;
-    let o = crate::charts::resolve_crt(rng, differential);
+    let differential = attacker as i32 - defender as i32;
+    let o = crate::charts::resolve_crt(rng, differential, shift);
     CombatResult {
         attacker_loss_pct: o.attacker_loss_pct,
         defender_loss_pct: o.defender_loss_pct,
@@ -1403,5 +1430,82 @@ mod tests {
             state.units.values().all(|u| !u.eliminated()),
             "all units start on-map"
         );
+    }
+
+    /// An Allied and an Axis ground unit side by side, on a compass map.
+    fn neighbours() -> (GameState, UnitId, UnitId) {
+        let mut state = GameState::new(default_scenario(), 7);
+        let find = |state: &GameState, name: &str| {
+            state.units.values().find(|u| u.name == name).unwrap().id
+        };
+        let allied = find(&state, "7th Armoured Division");
+        let axis = find(&state, "Ariete Armoured");
+        let here = state.units[&allied].hex.unwrap();
+        let there = here
+            .neighbors()
+            .into_iter()
+            .find(|&h| state.map.enterable(h) && !state.occupied_by_any(h))
+            .unwrap();
+        state.units.get_mut(&axis).unwrap().hex = Some(there);
+        (state, allied, axis)
+    }
+
+    #[test]
+    fn an_engaged_unit_pays_four_cp_to_break_off() {
+        let (mut state, allied, axis) = neighbours();
+        for id in [allied, axis] {
+            state.units.get_mut(&id).unwrap().contact = true;
+        }
+        let option = state.move_options(allied).into_iter().next().unwrap();
+        let before = state.units[&allied].movement;
+        state.units.get_mut(&allied).unwrap().movement = 3;
+        assert!(state.move_options(allied).is_empty(), "3 CP cannot break off");
+        state.units.get_mut(&allied).unwrap().movement = before;
+
+        state.resolve_move(allied, &option.path);
+        assert_eq!(u32::from(state.units[&allied].movement), u32::from(before) - option.cp);
+        assert!(option.cp > 4);
+        assert!(!state.units[&allied].contact);
+        assert!(!state.units[&axis].contact, "nobody engaged is left beside it");
+    }
+
+    #[test]
+    fn engaged_markers_come_off_at_the_end_of_the_stage() {
+        let (mut state, allied, _) = neighbours();
+        state.units.get_mut(&allied).unwrap().contact = true;
+        state.end_side_turn();
+        assert!(state.units[&allied].contact, "one player has yet to go");
+        state.end_side_turn();
+        assert!(!state.units[&allied].contact);
+    }
+
+    #[test]
+    fn a_garrison_in_a_major_city_ignores_retreats() {
+        let (mut state, _, axis) = neighbours();
+        let city = state.map.cities[0].0;
+        state.units.get_mut(&axis).unwrap().hex = Some(city);
+        state.retreat_unit(axis, 3);
+        assert_eq!(state.units[&axis].hex, Some(city));
+    }
+
+    #[test]
+    fn the_printed_cities_are_fortified() {
+        let state = GameState::new(crate::Scenario::by_id("campaign").unwrap(), 7);
+        let level = |name: &str| {
+            let hex = state
+                .map
+                .depots
+                .iter()
+                .copied()
+                .find(|&h| {
+                    state.map.get(h).and_then(|m| m.site.as_ref()).and_then(|s| s.depot())
+                        .is_some_and(|(_, n, _)| n == name)
+                })
+                .unwrap();
+            state.map.city_level(hex)
+        };
+        assert_eq!(level("Tobruk"), 2);
+        assert_eq!(level("Alexandria"), 3);
+        assert_eq!(level("Sollum"), 0);
     }
 }

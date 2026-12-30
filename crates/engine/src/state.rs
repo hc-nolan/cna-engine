@@ -429,11 +429,12 @@ impl GameState {
             side: self.active,
         });
         self.end_stage_water();
-        if self.check_elimination() {
-            return;
-        }
         self.capture_depots();
         if self.active == self.first_this_turn.other() {
+            // §15.81: Engaged markers come off at the end of the Operations Stage.
+            for unit in self.units.values_mut() {
+                unit.contact = false;
+            }
             self.recover_ports();
             if let Some(outcome) = self.automatic_victory() {
                 self.finish(outcome);
@@ -1611,63 +1612,6 @@ impl GameState {
     }
 
     // ---- victory ----
-
-    pub fn check_elimination(&mut self) -> bool {
-        let allied = self
-            .units
-            .values()
-            .filter(|u| !u.eliminated() && u.side == Side::Allied)
-            .count()
-            + self.still_to_come(Side::Allied);
-        let axis = self
-            .units
-            .values()
-            .filter(|u| !u.eliminated() && u.side == Side::Axis)
-            .count()
-            + self.still_to_come(Side::Axis);
-
-        if allied == 0 && axis == 0 {
-            self.finish(Outcome {
-                winner: None,
-                reason: VictoryReason::Draw,
-                allied_score: 0,
-                axis_score: 0,
-                grade: None,
-            });
-            return true;
-        }
-        if allied == 0 {
-            self.finish(Outcome {
-                winner: Some(Side::Axis),
-                reason: VictoryReason::Elimination,
-                allied_score: 0,
-                axis_score: self.objectives_controlled(Side::Axis),
-                grade: None,
-            });
-            return true;
-        }
-        if axis == 0 {
-            self.finish(Outcome {
-                winner: Some(Side::Allied),
-                reason: VictoryReason::Elimination,
-                allied_score: self.objectives_controlled(Side::Allied),
-                axis_score: 0,
-                grade: None,
-            });
-            return true;
-        }
-        false
-    }
-
-    /// Formations still at sea that will land before the game ends. In an open theatre
-    /// they keep a side in the war; the shorter scenarios end when the last unit
-    /// on the map is gone.
-    fn still_to_come(&self, side: Side) -> usize {
-        if !self.rules.open_theatre {
-            return 0;
-        }
-        self.reinforcements.iter().filter(|(turn, spec)| spec.side == side && *turn <= self.turn_horizon).count()
-    }
 
     pub fn objectives_controlled(&self, side: Side) -> i32 {
         let mut score = 0;

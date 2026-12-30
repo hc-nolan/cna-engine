@@ -160,7 +160,8 @@ pub struct Unit {
     pub organization: Organization,
     /// Adjusted morale, −3..=+3 (§15.6).
     pub morale: i8,
-    /// In contact with the enemy (Engaged, §15.93): cannot move, only attack.
+    /// Engaged (§15.81): must pay to break off before moving (§8.66). Cleared
+    /// at the end of the Operations Stage.
     pub contact: bool,
     /// Published anti-aircraft (flak) points at full strength.
     pub aa: u8,
@@ -349,6 +350,15 @@ impl Unit {
     /// Effective flak points at the current TOE (§46: TOE × AA rating).
     pub fn current_aa(&self) -> u32 {
         Self::scaled(u32::from(self.aa), self.strength, self.max_strength)
+    }
+
+    /// §8.66: an Engaged unit pays 4 CP to break off before it may move.
+    pub fn break_off_cost(&self) -> u8 {
+        if self.contact {
+            4
+        } else {
+            0
+        }
     }
 
     pub fn eliminated(&self) -> bool {
