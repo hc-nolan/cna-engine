@@ -59,23 +59,12 @@ impl UnitSpec {
         row: i16,
         col: i16,
     ) -> Self {
-        // Published order-of-battle ratings replace the hand-entered strength,
-        // morale and type placeholders whenever the roster resolves the name.
-        let (strength, morale, aa, raw_off, raw_def, fuel_rate) = match crate::ob::formation(name)
-        {
-            Some(r) => (r.strength, r.morale, r.aa, r.raw_off, r.raw_def, r.fuel_rate),
-            None => {
-                let (off, def) = crate::unit::placeholder_assault(kind);
-                (
-                    strength,
-                    morale,
-                    crate::unit::placeholder_aa(kind),
-                    u16::from(strength) * u16::from(off),
-                    u16::from(strength) * u16::from(def),
-                    0,
-                )
-            }
-        };
+        // Placeholders: the scenario's file rates the counter (`Scenario::rated`).
+        let (off, def) = crate::unit::placeholder_assault(kind);
+        let aa = crate::unit::placeholder_aa(kind);
+        let raw_off = u16::from(strength) * u16::from(off);
+        let raw_def = u16::from(strength) * u16::from(def);
+        let fuel_rate = 0;
         UnitSpec {
             name: name.to_string(),
             side,

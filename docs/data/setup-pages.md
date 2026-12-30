@@ -89,8 +89,8 @@ this engine, and where they still are not the print:
   `90th Light Div (… Ergo, the counter consists of the HQ and the 613th Flak Bn)` are
   their brigades' HQs, and their brigades are already on the map at their own hexes.
   Counting both double-books the same troops.
-- **Published ratings replace the placeholder bands.** Each scenario counter maps to OB
-  rows through `crates/engine/data/ob-aliases.tsv`. Strength is total TOE points; close
+- **Published ratings replace the placeholder bands.** Each scenario lists the elements
+  in each counter in `crates/engine/data/scenarios/<id>.tsv`. Strength is total TOE points; close
   assault carries raw assault points (`sum(TOE × rating)`); AA is summed flak-capable
   `TOE × AA`; morale is the TOE-weighted basic morale. Ratings use the counters actually on
   the map at that deployment/arrival (honouring withdrawals), tracking each OB row to one live

@@ -56,9 +56,9 @@ implemented.
 ## Order-of-battle ratings
 
 - **Strength, morale, anti-aircraft and close-assault ratings** for every scenario counter with a
-  published roster row come from the order of battle (`docs/data/ob-sample*.md`) through
-  `crates/engine/src/ob.rs` and `crates/engine/data/ob-aliases.tsv`. One engine counter covers a
-  formation, so its ratings are aggregated over the selected OB rows: strength is total TOE points,
+  published roster row come from the order of battle (`crates/engine/data/elements.tsv`) through
+  `crates/engine/src/ob.rs` and the per-scenario lists in `crates/engine/data/scenarios/`. One engine counter covers a
+  formation, so its ratings are aggregated over the listed elements: strength is total TOE points,
   close-assault carries raw assault points (`sum(TOE × rating)`), AA is summed flak-capable
   `TOE × AA` (tank/infantry/recce/HQ AA is not used against bombing), and morale is the
   TOE-weighted average of basic morale. Ratings are resolved against counters on the map at that

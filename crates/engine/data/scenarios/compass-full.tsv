@@ -1,0 +1,288 @@
+# compass-full: the elements in each counter when it is deployed or arrives.
+# Columns, tab-separated: arrival Game-Turn, side, counter, element (elements.tsv), TOE.
+# TOE is empty when the element is at the strength elements.tsv gives it.
+# A counter with no element has no roster and is rated from its peers.
+# An element also listed by an earlier counter leaves that counter when this one arrives.
+1	Allied	7th Armoured Division	7th Armored Div HQ	
+1	Allied	7th Armoured Division	4th Armored Bde HQ	
+1	Allied	7th Armoured Division	6th Royal Tank Regt	
+1	Allied	7th Armoured Division	7th Queens Own Hussars	
+1	Allied	7th Armoured Division	7th Armored Bde HQ	
+1	Allied	7th Armoured Division	1st Royal Tank Regt	
+1	Allied	7th Armoured Division	8th Hussars	
+1	Allied	7th Armoured Division	7th Support Group HQ	
+1	Allied	7th Armoured Division	1st KRRC	
+1	Allied	7th Armoured Division	2nd Rifle Brigade	
+1	Allied	7th Armoured Division	3rd Royal Horse Arty	
+1	Allied	7th Armoured Division	4th Royal Horse Arty	
+1	Allied	7th Armoured Division	11th Hussars	
+1	Allied	4th Indian Division	4th Indian Div HQ	
+1	Allied	4th Indian Division	5th Indian Bde HQ	
+1	Allied	4th Indian Division	1st Royal Fusiliers	
+1	Allied	4th Indian Division	3/1 Punjab Regt	
+1	Allied	4th Indian Division	4/6 Rajputana Rifles	
+1	Allied	4th Indian Division	7th Indian Bde HQ	
+1	Allied	4th Indian Division	1st Royal Sussex	
+1	Allied	4th Indian Division	4/11 Sikhs	
+1	Allied	4th Indian Division	4/16 Punjab Regt	
+1	Allied	4th Indian Division	11th Indian Bde HQ	
+1	Allied	4th Indian Division	2nd Camerons	
+1	Allied	4th Indian Division	1/6 Rajputana Rifles	
+1	Allied	4th Indian Division	4/7 Rajput Regt	
+1	Allied	4th Indian Division	Central India Horse	
+1	Allied	4th Indian Division	1st Field Artillery Regt	
+1	Allied	4th Indian Division	25th Field Artillery Regt	
+1	Allied	4th Indian Division	31st Field Artillery Regt	
+1	Allied	6th Australian Division	6th Australian Div HQ	
+1	Allied	6th Australian Division	16th Aus Infantry Bde HQ	
+1	Allied	6th Australian Division	2/1 Aus Infantry Bn	
+1	Allied	6th Australian Division	2/2 Aus Infantry Bn	
+1	Allied	6th Australian Division	2/3 Aus Infantry Bn	
+1	Allied	6th Australian Division	17th Aus Infantry Bde HQ	
+1	Allied	6th Australian Division	2/5 Aus Infantry Bn	
+1	Allied	6th Australian Division	2/6 Aus Infantry Bn	
+1	Allied	6th Australian Division	2/7 Aus Infantry Bn	
+1	Allied	6th Australian Division	19th Aus Infantry Bde HQ	
+1	Allied	6th Australian Division	2/4 Aus Infantry Bn	
+1	Allied	6th Australian Division	2/8 Aus Infantry Bn	
+1	Allied	6th Australian Division	2/11 Aus Infantry Bn	
+1	Allied	6th Australian Division	6th Aus Div Cavalry Regt	
+1	Allied	6th Australian Division	2/1 Aus Field Artillery Regt	
+1	Allied	6th Australian Division	2/2 Aus Field Artillery Regt	
+1	Allied	2nd NZ Division	2nd New Zealand Div HQ	
+1	Allied	2nd NZ Division	4th New Zealand Bde HQ	
+1	Allied	2nd NZ Division	18th NZ Bn	
+1	Allied	2nd NZ Division	19th NZ Bn	
+1	Allied	2nd NZ Division	20th NZ Bn	
+1	Allied	2nd NZ Division	6th New Zealand Bde HQ	
+1	Allied	2nd NZ Division	24th NZ Bn	
+1	Allied	2nd NZ Division	25th NZ Bn	
+1	Allied	2nd NZ Division	26th NZ Bn	
+1	Allied	2nd NZ Division	27th New Zealand MG Bn	
+1	Allied	2nd NZ Division	2nd New Zealand Cavalry	
+1	Allied	2nd NZ Division	4th NZ Field Artillery Regt	
+1	Allied	2nd NZ Division	6th NZ Field Artillery Regt	
+1	Allied	2nd NZ Division	5th New Zealand Bde HQ	
+1	Allied	2nd NZ Division	21st NZ Bn	
+1	Allied	2nd NZ Division	22nd NZ Bn	
+1	Allied	2nd NZ Division	23rd NZ Bn	
+1	Allied	2nd NZ Division	28th Maori Inf Bn	
+1	Allied	2nd NZ Division	7th NZ Anti-tank Regt	
+1	Allied	2nd NZ Division	5th NZ Field Artillery Regt	
+1	Allied	2nd NZ Division	14th NZ Light AA Regt	
+1	Allied	WDF 7th Medium Arty	7th Medium Artillery Regt	
+1	Axis	Maletti Division	Maletti Div HQ	
+1	Axis	Maletti Division	I Libyan Mtr Regt HQ	
+1	Axis	Maletti Division	I Libyan Mtr Bn	
+1	Axis	Maletti Division	III Libyan Mtr Bn	
+1	Axis	Maletti Division	V Libyan Mtr Bn	
+1	Axis	Maletti Division	5th Libyan Regt HQ	
+1	Axis	Maletti Division	XVII Libyan Bn	
+1	Axis	Maletti Division	XIX Libyan Bn	
+1	Axis	Maletti Division	Sahariano Camel Regt HQ	
+1	Axis	Maletti Division	1 Sahariano Camel Bn	
+1	Axis	Maletti Division	2 Sahariano Camel Bn	
+1	Axis	Maletti Division	3 Sahariano Camel Bn	
+1	Axis	Maletti Division	1st Maletti Artillery Bn	
+1	Axis	Maletti Division	2nd Maletti Artillery Bn	
+1	Axis	1st Libyan Division	1 Libyan Infantry HQ	
+1	Axis	1st Libyan Division	1 Libyan Regt HQ	
+1	Axis	1st Libyan Division	VIII Libyan Bn	
+1	Axis	1st Libyan Division	IX Libyan Bn	
+1	Axis	1st Libyan Division	X Libyan Bn	
+1	Axis	1st Libyan Division	2 Libyan Regt HQ	
+1	Axis	1st Libyan Division	XI Libyan Bn	
+1	Axis	1st Libyan Division	XII Libyan Bn	
+1	Axis	1st Libyan Division	XIII Libyan Bn	
+1	Axis	1st Libyan Division	1 Libyan Artillery Regt	
+1	Axis	1st Libyan Division	1st Libyan Anti-tank Coy	
+1	Axis	2nd Libyan Division	2 Libyan Infantry HQ	
+1	Axis	2nd Libyan Division	3 Libyan Regt HQ	
+1	Axis	2nd Libyan Division	II Libyan Bn	
+1	Axis	2nd Libyan Division	VI Libyan Bn	
+1	Axis	2nd Libyan Division	VII Libyan Bn	
+1	Axis	2nd Libyan Division	4 Libyan Regt HQ	
+1	Axis	2nd Libyan Division	XIV Libyan Bn	
+1	Axis	2nd Libyan Division	XV Libyan Bn	
+1	Axis	2nd Libyan Division	XVI Libyan Bn	
+1	Axis	2nd Libyan Division	2 Libyan Artillery Regt	
+1	Axis	1st CCNN Division	1 CCNN Div HQ	
+1	Axis	1st CCNN Division	219 Legion HQ	
+1	Axis	1st CCNN Division	129 Infantry Bn	
+1	Axis	1st CCNN Division	133 Infantry Bn	
+1	Axis	1st CCNN Division	146 Infantry Bn	
+1	Axis	1st CCNN Division	233 Legion HQ	
+1	Axis	1st CCNN Division	114 Infantry Bn	
+1	Axis	1st CCNN Division	116 Infantry Bn	
+1	Axis	1st CCNN Division	118 Infantry Bn	
+1	Axis	1st CCNN Division	201 Machinegun Bn	
+1	Axis	1st CCNN Division	201 Artillery Regt	
+1	Axis	1st CCNN Division	201 Engineer Bn	
+1	Axis	1st CCNN Division	201 Bersaglieri Mitrg Coy	
+1	Axis	63rd Cirene Division	63 Cirene Div HQ	
+1	Axis	63rd Cirene Division	157 Infantry Regt HQ	
+1	Axis	63rd Cirene Division	I/157 Infantry Bn	
+1	Axis	63rd Cirene Division	II/157 Infantry Bn	
+1	Axis	63rd Cirene Division	III/157 Infantry Bn	
+1	Axis	63rd Cirene Division	158 Infantry Regt HQ	
+1	Axis	63rd Cirene Division	I/158 Infantry Bn	
+1	Axis	63rd Cirene Division	II/158 Infantry Bn	
+1	Axis	63rd Cirene Division	III/158 Infantry Bn	
+1	Axis	63rd Cirene Division	63 Machinegun Bn	
+1	Axis	63rd Cirene Division	63 Anti-tank Coy	
+1	Axis	63rd Cirene Division	45 Artillery Regt	
+1	Axis	63rd Cirene Division	63 Engineer Bn	
+1	Axis	63rd Cirene Division	63 Brs	
+1	Axis	62nd Marmarica Division	62 Marmarica Div HQ	
+1	Axis	62nd Marmarica Division	115 Infantry Regt HQ	
+1	Axis	62nd Marmarica Division	I/115 Infantry Bn	
+1	Axis	62nd Marmarica Division	II/115 Infantry Bn	
+1	Axis	62nd Marmarica Division	III/115 Infantry Bn	
+1	Axis	62nd Marmarica Division	116 Infantry Regt HQ	
+1	Axis	62nd Marmarica Division	I/116 Infantry Bn	
+1	Axis	62nd Marmarica Division	II/116 Infantry Bn	
+1	Axis	62nd Marmarica Division	III/116 Infantry Bn	
+1	Axis	62nd Marmarica Division	62 Machinegun Bn	
+1	Axis	62nd Marmarica Division	62 Anti-tank Coy	
+1	Axis	62nd Marmarica Division	44 Artillery Regt	
+1	Axis	62nd Marmarica Division	62 Engineer Bn	
+1	Axis	64th Catanzaro Division	64th Div HQ	
+1	Axis	64th Catanzaro Division	141 Infantry Regt HQ	
+1	Axis	64th Catanzaro Division	I/141 Infantry Bn	
+1	Axis	64th Catanzaro Division	II/141 Infantry Bn	
+1	Axis	64th Catanzaro Division	III/141 Infantry Bn	
+1	Axis	64th Catanzaro Division	142 Infantry Regt HQ	
+1	Axis	64th Catanzaro Division	I/142 Infantry Bn	
+1	Axis	64th Catanzaro Division	II/142 Infantry Bn	
+1	Axis	64th Catanzaro Division	III/142 Infantry Bn	
+1	Axis	64th Catanzaro Division	64th Machinegun Bn	
+1	Axis	64th Catanzaro Division	64th Anti-tank Coy	
+1	Axis	64th Catanzaro Division	203 Artillery Regt	
+1	Axis	64th Catanzaro Division	64th Engineer Bn	
+1	Axis	4th CCNN Division	4 CCNN Div HQ	
+1	Axis	4th CCNN Division	240 Legion HQ	
+1	Axis	4th CCNN Division	70 Infantry Bn	
+1	Axis	4th CCNN Division	119 Infantry Bn	
+1	Axis	4th CCNN Division	176 Infantry Bn	
+1	Axis	4th CCNN Division	270 Legion HQ	
+1	Axis	4th CCNN Division	3 Infantry Bn	
+1	Axis	4th CCNN Division	17 Infantry Bn	
+1	Axis	4th CCNN Division	170 Infantry Bn	
+1	Axis	4th CCNN Division	204 Machinegun Bn	
+1	Axis	4th CCNN Division	204 Artillery Regt	
+1	Axis	4th CCNN Division	204 Engineer Bn	
+1	Axis	Benghazi Garrison	II Libyan Coastal Defense Bn	
+1	Axis	Benghazi Garrison	VII Coastal Defense Arty/AA Group	
+1	Axis	Benghazi Garrison	XX Corps Artillery Regt	
+1	Axis	Benghazi Garrison	VIII/II Engineer Bn	
+1	Axis	Tobruk Garrison	31 GaF HQ	
+1	Axis	Tobruk Garrison	I/31 GaF Bn	
+1	Axis	Tobruk Garrison	II/31 GaF Bn	
+1	Axis	Tobruk Garrison	III/31 GaF Bn	
+1	Axis	Tobruk Garrison	32 GaF HQ	
+1	Axis	Tobruk Garrison	I/32 GaF Bn	
+1	Axis	Tobruk Garrison	II/32 GaF Bn	
+1	Axis	Tobruk Garrison	III/32 GaF Bn	
+1	Axis	Tobruk Garrison	Marine Regimental HQ	
+1	Axis	Tobruk Garrison	1 Marine Bn	
+1	Axis	Tobruk Garrison	2 Marine Bn	
+1	Axis	Tobruk Garrison	3 Marine Bn	
+1	Axis	Tobruk Garrison	XXXI Libyan Coastal Defense Bn	
+1	Axis	Tobruk Garrison	5 Artiglieri Regt	
+1	Axis	Tobruk Garrison	6 Artiglieri Regt	
+1	Axis	Tobruk Garrison	7 Artiglieri Regt	
+1	Axis	Tobruk Garrison	1 Tobruk Coastal Defense Arty Group	
+1	Axis	Tobruk Garrison	2 Tobruk Coastal Defense Arty Group	
+1	Axis	Tobruk Garrison	3 Tobruk Coastal Defense Arty Group	
+1	Axis	Tobruk Garrison	4 Tobruk Coastal Defense Arty Group	
+1	Axis	Tobruk Garrison	5 Tobruk Coastal Defense Arty Group	
+1	Axis	Tobruk Garrison	Tobruk Light AA Bn	
+1	Axis	Tobruk Garrison	San Giorgio	
+1	Axis	Bardia Garrison	30th GaF HQ	
+1	Axis	Bardia Garrison	I/30 GaF Bn	
+1	Axis	Bardia Garrison	II/30 GaF Bn	
+1	Axis	Bardia Garrison	III/30 GaF Bn	
+1	Axis	Bardia Garrison	VEC Machinegun Bn	
+1	Axis	Bardia Garrison	30 GaF Anti-tank Bn	
+1	Axis	Bardia Garrison	8 GaF Artillery Regt	
+1	Axis	Bardia Garrison	9 GaF Artillery Regt	
+1	Axis	Bardia Garrison	10 GaF Artillery Regt	
+1	Axis	Bardia Garrison	V Coastal Defense Arty Group	
+1	Axis	Bardia Garrison	XVII Anti-air Group	
+1	Axis	Derna Garrison	54th Territorial Infantry Regt	
+1	Axis	Derna Garrison	IV Coastal Defense Arty Group	
+1	Axis	Derna Garrison	VI Coastal Defense Arty Group	
+1	Axis	Derna Garrison	XV Coastal Defense AA Group	
+1	Allied	Mersa Matruh Garrison	1st South Staffordshires	
+1	Allied	Mersa Matruh Garrison	1st Essex	
+1	Allied	Mersa Matruh Garrison	1st Durham Light Infantry	
+1	Allied	Polish (Carpathian) Brigade	Polish Brigade HQ	
+1	Allied	Polish (Carpathian) Brigade	1st Polish Bn	
+1	Allied	Polish (Carpathian) Brigade	2nd Polish Bn	
+1	Allied	Polish (Carpathian) Brigade	3rd Polish Bn	
+1	Allied	Polish (Carpathian) Brigade	Kopanski MG Coy	
+1	Allied	Polish (Carpathian) Brigade	1st Polish Cavalry Regt	
+1	Allied	Polish (Carpathian) Brigade	1st Polish Anti-tank Coy	
+1	Allied	Polish (Carpathian) Brigade	1st Polish Artillery Regt	
+2	Allied	7th Royal Tank Regt	7th Royal Tank Regt	
+4	Allied	3rd Kings Own Hussars	3rd Kings Own Hussars	
+6	Allied	6th NZ Brigade	6th New Zealand Bde HQ	
+6	Allied	6th NZ Brigade	24th NZ Bn	
+6	Allied	6th NZ Brigade	25th NZ Bn	
+6	Allied	6th NZ Brigade	26th NZ Bn	
+12	Axis	60th Sabratha Division	60th Div HQ	
+12	Axis	60th Sabratha Division	85 Infantry Regt HQ	
+12	Axis	60th Sabratha Division	I/85 Infantry Bn	
+12	Axis	60th Sabratha Division	II/85 Infantry Bn	
+12	Axis	60th Sabratha Division	III/85 Infantry Bn	
+12	Axis	60th Sabratha Division	86 Infantry Regt HQ	
+12	Axis	60th Sabratha Division	I/86 Infantry Bn	
+12	Axis	60th Sabratha Division	II/86 Infantry Bn	
+12	Axis	60th Sabratha Division	III/86 Infantry Bn	
+12	Axis	60th Sabratha Division	60th Machinegun Bn	
+12	Axis	60th Sabratha Division	60th Anti-tank Coy	
+12	Axis	60th Sabratha Division	42 Artillery Regt	
+12	Axis	60th Sabratha Division	60th Engineer Bn	
+12	Axis	60th Sabratha Division	60th Bersaglieri Mitrg Coy	
+14	Allied	18th Australian Brigade	18th Aus Infantry Bde HQ	
+14	Allied	18th Australian Brigade	2/9 Aus Infantry Bn	
+14	Allied	18th Australian Brigade	2/10 Aus Infantry Bn	
+14	Allied	18th Australian Brigade	2/12 Aus Infantry Bn	
+14	Allied	18th Australian Brigade	7th Aus Div Cavalry Regt	
+14	Allied	18th Australian Brigade	2/1 Aus MG Bn	
+14	Allied	18th Australian Brigade	2/1 Aus Anti-tank Regt	
+14	Allied	18th Australian Brigade	2/3 Aus Field Artillery Regt	
+15	Allied	2nd Armoured Division	2nd Armored Div HQ	
+15	Allied	2nd Armoured Division	1st Armored Bde HQ	
+15	Allied	2nd Armoured Division	4th Hussars	
+15	Allied	2nd Armoured Division	3rd Royal Tank Regt	
+15	Allied	2nd Armoured Division	3rd Armored Bde HQ	
+15	Allied	2nd Armoured Division	5th Royal Tank Regt	
+15	Allied	2nd Armoured Division	2nd Support Group HQ	
+15	Allied	2nd Armoured Division	1st Tower Hamlet Rifles	
+15	Allied	2nd Armoured Division	1st Rangers	
+15	Allied	2nd Armoured Division	2nd Royal Horse Arty	
+15	Allied	2nd Armoured Division	102nd/NH Light AA/Anti-Tank Regt	
+15	Allied	2nd Armoured Division	Kings Dragoon Guards	
+20	Allied	22nd Guards Brigade		
+20	Allied	9th Australian Division	9th Australian Div HQ	
+20	Allied	9th Australian Division	20th Australian Infantry Bde HQ	
+20	Allied	9th Australian Division	2/13 Aus Infantry Bn	
+20	Allied	9th Australian Division	2/15 Aus Infantry Bn	
+20	Allied	9th Australian Division	2/17 Aus Infantry Bn	
+20	Allied	9th Australian Division	26th Australian Infantry Bde HQ	
+20	Allied	9th Australian Division	2/23 Aus Infantry Bn	
+20	Allied	9th Australian Division	2/24 Aus Infantry Bn	
+20	Allied	9th Australian Division	2/48 Aus Infantry Bn	
+20	Allied	9th Australian Division	2/3 Aus Anti-tank Regt	
+20	Allied	9th Australian Division	24th Australian Inf Bde HQ	
+20	Allied	9th Australian Division	2/28 Aus Inf Bn	
+20	Allied	9th Australian Division	2/32 Aus Inf Bn	
+20	Allied	9th Australian Division	2/43 Aus Inf Bn	
+20	Allied	9th Australian Division	9th Aus Div Cavalry Regt	
+20	Allied	9th Australian Division	2/2 Aus MG Bn	
+20	Allied	9th Australian Division	2/7 Aus Field Artillery Regt	
+20	Allied	9th Australian Division	2/8 Aus Field Artillery Regt	
+20	Allied	9th Australian Division	2/12 Aus Field Arty Regt	
+20	Allied	9th Australian Division	2/1 Pioneer Bn	
+20	Allied	9th Australian Division	2/3 Aus Light AA Regt	
