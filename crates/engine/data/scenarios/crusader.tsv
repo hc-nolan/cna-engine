@@ -1,11 +1,13 @@
 # crusader: the elements in each counter when it is deployed or arrives.
 # Columns, tab-separated: arrival Game-Turn, side, counter, element (elements.tsv), TOE.
-# TOE is empty when the element is at the strength elements.tsv gives it.
+# TOE is empty when the element is at the strength elements.tsv gives it; otherwise it is
+# the printed strength, or the printed tank mix (§62.32, §62.42).
 # A counter with no element has no roster and is rated from its peers.
 # An element also listed by an earlier counter leaves that counter when this one arrives.
 1	Allied	32nd Army Tank Bde	32nd Army Tank Bde HQ	
 1	Allied	32nd Army Tank Bde	4th Royal Tank Regt	
-1	Allied	32nd Army Tank Bde	7th Royal Tank Regt	4
+1	Allied	32nd Army Tank Bde	7th Royal Tank Regt	4 × Matilda
+1	Allied	32nd Army Tank Bde	1st Royal Tank Regt	4 × Mark VI Light
 1	Allied	Polish Carpathian Bde	Polish Brigade HQ	
 1	Allied	Polish Carpathian Bde	1st Polish Bn	
 1	Allied	Polish Carpathian Bde	2nd Polish Bn	
@@ -17,7 +19,6 @@
 1	Allied	70th Infantry Division	16th Infantry Bde HQ	
 1	Allied	70th Infantry Division	2nd Queens Royal Regt	
 1	Allied	70th Infantry Division	2nd Leicesters	
-1	Allied	70th Infantry Division	1st Argyll & Sutherland	
 1	Allied	70th Infantry Division	1st Essex	
 1	Allied	70th Infantry Division	1st Durham Light Infantry	
 1	Allied	70th Infantry Division	70th Infantry Div HQ	
@@ -30,24 +31,42 @@
 1	Allied	70th Infantry Division	16th Bde Anti-tank Coy	
 1	Allied	70th Infantry Division	23rd Bde Anti-tank Coy	
 1	Allied	70th Infantry Division	23rd Infantry Bde HQ	
+1	Allied	70th Infantry Division	2nd Kings Own Royal Regt	
+1	Allied	70th Infantry Division	1st RNF MG Bn	
+1	Allied	70th Infantry Division	1st Royal Horse Arty Regt	
+1	Allied	70th Infantry Division	104th Royal Horse Arty Regt	
+1	Allied	70th Infantry Division	107th Royal Horse Arty Regt	
+1	Allied	70th Infantry Division	144th Field Artillery Regt	
+1	Allied	70th Infantry Division	2/13 Aus Infantry Bn	
+1	Allied	70th Infantry Division	2/15 Aus Infantry Bn	4
+1	Allied	70th Infantry Division	13th Light AA Regt	
+1	Allied	70th Infantry Division	14th Light AA Regt	
+1	Allied	70th Infantry Division	2nd Light AA Regt	
+1	Allied	70th Infantry Division	89th Heavy AA Regt	
 1	Allied	7th Armoured Bde	7th Armored Bde HQ	
-1	Allied	7th Armoured Bde	1st Royal Tank Regt	
-1	Allied	7th Armoured Bde	8th Hussars	
+1	Allied	7th Armoured Bde	7th Queens Own Hussars	4 × Crusader I; 3 × A13 Cruiser; 4 × A10 Cruiser
+1	Allied	7th Armoured Bde	6th Royal Tank Regt	10 × Crusader I
+1	Allied	7th Armoured Bde	2nd Royal Tank Regt	
+1	Allied	7th Armoured Bde	4th Royal Horse Arty	
 1	Allied	Kings Dragoon Gds	Kings Dragoon Guards	
 1	Allied	4th South African Armd Car Bn	4th SA Armored Car Regt	
 1	Allied	4th Armoured Bde	4th Armored Bde HQ	
-1	Allied	4th Armoured Bde	6th Royal Tank Regt	
-1	Allied	4th Armoured Bde	7th Queens Own Hussars	
+1	Allied	4th Armoured Bde	8th Hussars	10 × Stuart
+1	Allied	4th Armoured Bde	3rd Royal Tank Regt	10 × Stuart
+1	Allied	4th Armoured Bde	5th Royal Tank Regt	10 × Stuart
+1	Allied	4th Armoured Bde	102nd Anti-tank Regt	
+1	Allied	4th Armoured Bde	2nd Royal Horse Arty	
 1	Allied	11th Indian Bde	11th Indian Bde HQ	
 1	Allied	11th Indian Bde	2nd Camerons	
 1	Allied	11th Indian Bde	1/6 Rajputana Rifles	
-1	Allied	11th Indian Bde	4/7 Rajput Regt	
-1	Allied	Central India Horse	Central India Horse	
+1	Allied	11th Indian Bde	2/5 Mahratta Light Inf	
+1	Allied	Central India Horse	Central India Horse	3
 1	Allied	7th Support Group	7th Support Group HQ	
 1	Allied	7th Support Group	1st KRRC	
 1	Allied	7th Support Group	2nd Rifle Brigade	
 1	Allied	7th Support Group	3rd Royal Horse Arty	
-1	Allied	7th Support Group	4th Royal Horse Arty	
+1	Allied	7th Support Group	1st Light AA Regt	
+1	Allied	7th Support Group	60th Field Artillery Regt	
 1	Allied	2nd South African Division	2nd South African Div HQ	
 1	Allied	2nd South African Division	3rd S. African Bde HQ	
 1	Allied	2nd South African Division	4th S. African Bde HQ	
@@ -62,15 +81,12 @@
 1	Allied	2nd South African Division	1st S. African Police	
 1	Allied	2nd South African Division	2nd S. African Police	
 1	Allied	2nd South African Division	Die Middellandse MG Regt	
-1	Allied	2nd South African Division	7th S. African Recce Bn	
-1	Allied	2nd South African Division	2nd SA Anti-tank Regt	
 1	Allied	2nd South African Division	1st SA Field Artillery Regt	
-1	Allied	2nd South African Division	2nd SA Field Artillery Regt	
 1	Allied	2nd South African Division	5th SA Field Artillery Regt	
 1	Allied	2nd South African Division	2nd SA Light AA Regt	
 1	Allied	1st Army Tank Bde	1st Army Tank Bde HQ	
-1	Allied	1st Army Tank Bde	8th Royal Tank Regt	
-1	Allied	1st Army Tank Bde	42nd Royal Tank Regt	
+1	Allied	1st Army Tank Bde	8th Royal Tank Regt	10 × Valentine
+1	Allied	1st Army Tank Bde	42nd Royal Tank Regt	3 × Matilda
 1	Allied	1st Army Tank Bde	44th Royal Tank Regt	
 1	Allied	Corps Medium Arty	7th Medium Artillery Regt	
 1	Allied	Corps Medium Arty	64th Medium Artillery Regt	
@@ -80,9 +96,10 @@
 1	Allied	7th Indian Bde	4/11 Sikhs	
 1	Allied	7th Indian Bde	4/16 Punjab Regt	
 1	Allied	5th Indian Bde	5th Indian Bde HQ	
-1	Allied	5th Indian Bde	1st Royal Fusiliers	
 1	Allied	5th Indian Bde	3/1 Punjab Regt	
 1	Allied	5th Indian Bde	4/6 Rajputana Rifles	
+1	Allied	5th Indian Bde	1st Buffs	
+1	Allied	5th Indian Bde	2nd SA Anti-tank Regt	
 1	Allied	11th Hussars	11th Hussars	
 1	Allied	2nd New Zealand Division	2nd New Zealand Div HQ	
 1	Allied	2nd New Zealand Division	4th New Zealand Bde HQ	
@@ -105,9 +122,9 @@
 1	Allied	2nd New Zealand Division	7th NZ Anti-tank Regt	
 1	Allied	2nd New Zealand Division	5th NZ Field Artillery Regt	
 1	Allied	2nd New Zealand Division	14th NZ Light AA Regt	
-1	Allied	22nd Armoured Bde	2nd Ryl Gloucester Hussars	
+1	Allied	22nd Armoured Bde	2nd Ryl Gloucester Hussars	9 × Crusader I; 1 × A10 Cruiser
 1	Allied	22nd Armoured Bde	3rd CLY Sharpshooters	
-1	Allied	22nd Armoured Bde	4th CLY Sharpshooters	
+1	Allied	22nd Armoured Bde	4th CLY Sharpshooters	9 × Crusader I; 1 × A10 Cruiser
 1	Allied	22nd Armoured Bde	22nd Armored Bde HQ	
 1	Allied	1st South African Bde	1st S. African Bde HQ	
 1	Allied	1st South African Bde	Royal Natal Carbineers	
@@ -123,7 +140,8 @@
 1	Allied	29th Indian Bde	29th Indian Bde HQ	
 1	Allied	29th Indian Bde	1st Worcestershires	
 1	Allied	29th Indian Bde	3/2 Punjab Regt	
-1	Allied	29th Indian Bde	6/13 Frontier Force Rfl	
+1	Allied	29th Indian Bde	1st Royal Fusiliers	
+1	Allied	29th Indian Bde	2nd SA Field Artillery Regt	
 1	Allied	2nd South African Bde	2nd S. African Bde HQ	
 1	Allied	2nd South African Bde	Natal Mounted Rifles	
 1	Allied	2nd South African Bde	Cape Town Highlanders	
@@ -132,9 +150,9 @@
 1	Axis	3rd Aufklarungs Bn	3rd Aufklarungs Bn	
 1	Axis	Ariete Division	Ariete (132nd) Div HQ	
 1	Axis	Ariete Division	132 Regt Corazzata HQ	
-1	Axis	Ariete Division	VII(M) Tank Bn	
-1	Axis	Ariete Division	VIII(M) Tank Bn	
-1	Axis	Ariete Division	IX(M) Tank Bn	
+1	Axis	Ariete Division	VII(M) Tank Bn	6 × M13/40
+1	Axis	Ariete Division	VIII(M) Tank Bn	6 × M13/40
+1	Axis	Ariete Division	IX(M) Tank Bn	6 × M13/40
 1	Axis	Ariete Division	8th Bersaglieri Regt HQ	
 1	Axis	Ariete Division	3th Bersaglieri Mitrg Bn	
 1	Axis	Ariete Division	5th Bersaglieri Mitrg Bn	
@@ -142,19 +160,19 @@
 1	Axis	Ariete Division	2nd Anti-tank Bn	
 1	Axis	Ariete Division	RECo Nizza Cavalleria	
 1	Axis	Ariete Division	132nd Artillery Regt	
-1	Axis	21st Panzer Division	5th Light Panzer Div HQ	
 1	Axis	21st Panzer Division	5th Panzer Regt HQ	
-1	Axis	21st Panzer Division	I/5 Panzer Bn	
-1	Axis	21st Panzer Division	II/5 Panzer Bn	
-1	Axis	21st Panzer Division	2nd Machinegewehr Bn	
+1	Axis	21st Panzer Division	I/5 Panzer Bn	3 × PzII; 7 × PzIIIH; 1 × PzIVD
+1	Axis	21st Panzer Division	II/5 Panzer Bn	3 × PzII; 6 × PzIIIH; 2 × PzIVE
 1	Axis	21st Panzer Division	8th Machinegewehr Bn	
 1	Axis	21st Panzer Division	39th Panzerjaeger Bn	
-1	Axis	21st Panzer Division	605th SP Panzerjaeger Bn	
-1	Axis	21st Panzer Division	I/75 Artillery Bn	
-1	Axis	21st Panzer Division	I/33 Flak Bn	
-1	Axis	21st Panzer Division	606 Flak Bn	
 1	Axis	21st Panzer Division	200th Pioneer Bn (5th Light)	
 1	Axis	21st Panzer Division	21st Panzer Div HQ	
+1	Axis	21st Panzer Division	II/104 Schutzen Bn	
+1	Axis	21st Panzer Division	708 SchwInf Koy	
+1	Axis	21st Panzer Division	155th Artillery Regt HQ	
+1	Axis	21st Panzer Division	I/155 Artillery Bn	
+1	Axis	21st Panzer Division	II/155 Artillery Bn	
+1	Axis	21st Panzer Division	III/155 Artillery Bn	
 1	Axis	Corps Arty (12 Pav, 27 Bre)	26 Artillery Regt	
 1	Axis	Corps Arty (12 Pav, 27 Bre)	57 Artillery Regt	
 1	Axis	RECAM	RECAM HQ	
@@ -216,22 +234,18 @@
 1	Axis	Bologna Division	25th Engineer Bn	
 1	Axis	15th Panzer Division	15th Panzer Div HQ	
 1	Axis	15th Panzer Division	8th Panzer Regiment HQ	
-1	Axis	15th Panzer Division	I/8 Panzer Bn	
-1	Axis	15th Panzer Division	II/8 Panzer Bn	
-1	Axis	15th Panzer Division	200th Schutzen Regt HQ	
-1	Axis	15th Panzer Division	15th Kradschutzen Bn	
+1	Axis	15th Panzer Division	I/8 Panzer Bn	4 × PzII; 2 × PzIIIE; 5 × PzIIIH; 2 × PzIVD
+1	Axis	15th Panzer Division	II/8 Panzer Bn	4 × PzII; 3 × PzIIIE; 5 × PzIIIH; 4 × PzIVE
 1	Axis	15th Panzer Division	15th Schutzen Bde HQ	
-1	Axis	15th Panzer Division	104th Schutzen Regt HQ	
-1	Axis	15th Panzer Division	I/104 Schutzen Bn	
-1	Axis	15th Panzer Division	II/104 Schutzen Bn	
 1	Axis	15th Panzer Division	115th Schutzen Regt HQ	
 1	Axis	15th Panzer Division	I/115 Schutzen Bn	
 1	Axis	15th Panzer Division	II/115 Schutzen Bn	
 1	Axis	15th Panzer Division	33rd Panzerjaeger Bn	
-1	Axis	15th Panzer Division	33rd Artillery Regt	
+1	Axis	15th Panzer Division	33rd Artillery Regt	6
 1	Axis	15th Panzer Division	I/115 Artillery Bn	
-1	Axis	15th Panzer Division	140th Artillery Regt	
 1	Axis	15th Panzer Division	33rd Pioneer Bn	
+1	Axis	200th Rifle Regt	2nd Machinegewehr Bn	
+1	Axis	200th Rifle Regt	15th Kradschutzen Bn	
 1	Axis	Brescia Division	27th Div HQ	
 1	Axis	Brescia Division	19 Infantry Regt HQ	
 1	Axis	Brescia Division	I/19 Infantry Bn	
@@ -267,24 +281,22 @@
 1	Axis	Savona Division	55th Div HQ	
 1	Axis	Savona Division	15 Infantry Regt HQ	
 1	Axis	Savona Division	I/15 Infantry Bn	
-1	Axis	Savona Division	II/15 Infantry Bn	
 1	Axis	Savona Division	III/15 Infantry Bn	
 1	Axis	Savona Division	16 Infantry Regt HQ	
 1	Axis	Savona Division	I/16 Infantry Bn	
 1	Axis	Savona Division	II/16 Infantry Bn	
-1	Axis	Savona Division	III/16 Infantry Bn	
 1	Axis	Savona Division	55th Machinegun Bn	
 1	Axis	Savona Division	55th Anti-tank Coy	
 1	Axis	Savona Division	12 Artillery Regt	
 1	Axis	Savona Division	55th Engineer Bn	
-1	Axis	Bardia Garrison	30th GaF HQ	
-1	Axis	Bardia Garrison	I/30 GaF Bn	
-1	Axis	Bardia Garrison	II/30 GaF Bn	
-1	Axis	Bardia Garrison	III/30 GaF Bn	
-1	Axis	Bardia Garrison	VEC Machinegun Bn	
-1	Axis	Bardia Garrison	30 GaF Anti-tank Bn	
-1	Axis	Bardia Garrison	8 GaF Artillery Regt	
-1	Axis	Bardia Garrison	9 GaF Artillery Regt	
-1	Axis	Bardia Garrison	10 GaF Artillery Regt	
-1	Axis	Bardia Garrison	V Coastal Defense Arty Group	
-1	Axis	Bardia Garrison	XVII Anti-air Group	
+1	Axis	I/104 Schutzen Bn	I/104 Schutzen Bn	
+1	Axis	Bardia Garrison	2 Oasis Koy	
+1	Axis	Bardia Garrison	5 Oasis Koy	
+1	Axis	Bardia Garrison	6 Oasis Koy	
+1	Axis	Bardia Garrison	12 Oasis Koy	
+1	Axis	Bardia Garrison	13 Oasis Koy	
+1	Axis	Bardia Garrison	III/255 Schutzen Bn	
+1	Axis	Bardia Garrison	III/347 Schutzen Bn	
+1	Axis	Bardia Garrison	350th GaF Artillery Regt	
+1	Axis	Bardia Garrison	II/15 Infantry Bn	
+1	Axis	Bardia Garrison	III/16 Infantry Bn	

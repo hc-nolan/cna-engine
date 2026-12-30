@@ -186,8 +186,12 @@ fn listing(id: &str) -> Listing {
             .unwrap_or_else(|| panic!("{id}: unknown element {element:?}"));
         let mut row = t.rows[index].clone();
         if !toe.is_empty() {
-            let toe = toe.parse().unwrap_or_else(|_| panic!("{id}: bad TOE {line:?}"));
-            reduce(&mut row, toe);
+            if toe.contains('×') {
+                reequip(&mut row, toe);
+            } else {
+                let toe = toe.parse().unwrap_or_else(|_| panic!("{id}: bad TOE {line:?}"));
+                reduce(&mut row, toe);
+            }
         }
         rows.push(row);
     }
@@ -201,7 +205,55 @@ fn reduce(row: &mut Row, toe: u32) {
     row.raw_off = scale(row.raw_off);
     row.raw_def = scale(row.raw_def);
     row.aa = scale(row.aa);
+    row.fuel_rate = scale(row.fuel_rate);
+    row.ammo_rate = scale(row.ammo_rate);
+    row.infantry_toe = scale(row.infantry_toe);
+    row.hq_toe = scale(row.hq_toe);
     row.toe = toe;
+}
+
+/// Give a tank element the mix a scenario prints (§62.32 and so on), written as
+/// `4 × Crusader I; 3 × A13`.
+fn reequip(row: &mut Row, mix: &str) {
+    let counts = numbers(mix);
+    let ratings: Vec<(u32, u32)> = mix
+        .split(';')
+        .map(|part| {
+            let name = weapon_name(part);
+            *tank_ratings()
+                .get(name)
+                .unwrap_or_else(|| panic!("no ratings for tank {name:?}"))
+        })
+        .collect();
+    let (off, def): (Vec<u32>, Vec<u32>) = ratings.into_iter().unzip();
+    row.toe = counts.iter().sum();
+    row.raw_off = dot(&counts, &off);
+    row.raw_def = dot(&counts, &def);
+    row.fuel_rate = fuel_rate(&counts, mix);
+    row.ammo_rate = row.toe * 2;
+}
+
+/// Close-assault ratings of each tank, as the element file rates it.
+fn tank_ratings() -> &'static HashMap<String, (u32, u32)> {
+    static RATINGS: OnceLock<HashMap<String, (u32, u32)>> = OnceLock::new();
+    RATINGS.get_or_init(|| {
+        let mut out = HashMap::new();
+        let (header, lines) = element_cells(ELEMENTS);
+        let column = |name: &str| header.iter().position(|h| h == name).expect("column");
+        let (kind, weapons) = (column("Type"), column("Weapon components"));
+        let (off, def) = (column("Assault off"), column("Assault def"));
+        for cells in lines.filter(|c| c[kind] == "Tank") {
+            let (off, def) = (numbers(&cells[off]), numbers(&cells[def]));
+            for (i, part) in cells[weapons].split(';').enumerate() {
+                let at = |v: &[u32]| v.get(i).or(v.first()).copied().unwrap_or(0);
+                let rating = (at(&off), at(&def));
+                if rating != (0, 0) {
+                    out.entry(weapon_name(part).to_string()).or_insert(rating);
+                }
+            }
+        }
+        out
+    })
 }
 
 /// Rate every counter in a scenario from the elements its file lists. Counters
@@ -684,9 +736,9 @@ mod tests {
         let brigade = formation("7th Armoured Bde").expect("7th Armoured Bde");
         let division = formation("7th Armoured Division").expect("7th Armoured Division");
         assert!(brigade.strength < division.strength);
-        assert_eq!(brigade.strength, 15);
+        assert_eq!(brigade.strength, 38);
         assert_eq!(brigade.aa, 0);
-        assert_eq!((brigade.raw_off, brigade.raw_def), (45, 45));
+        assert_eq!((brigade.raw_off, brigade.raw_def), (89, 116));
     }
 
     #[test]
@@ -777,8 +829,8 @@ mod tests {
             .find(|u| u.name == "7th Support Group")
             .expect("7th Support Group");
         // Fielded beside their own sub-units, so neither counts them twice.
-        assert_eq!(division.strength, 86);
-        assert_eq!(support.strength, 24);
+        assert_eq!(division.strength, 65);
+        assert_eq!(support.strength, 30);
     }
 
     #[test]
