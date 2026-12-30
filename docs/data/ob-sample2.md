@@ -1,5 +1,8 @@
 # Additional named CNA counters
 
+> The engine reads `crates/engine/data/elements.tsv`, converted from this file. Correct ratings there;
+> this file records the transcription and its sources.
+
 Mechanics-only continuation of [ob-sample.md](ob-sample.md). Existing 409 rows are not re-derived. This extension records additional named land counters, including named support identities visible on countersheet reproductions. It is not a claim that every physical marker is a combat unit or that all units coexist on-map.
 
 ## Reading the tables
