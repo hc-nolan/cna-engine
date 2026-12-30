@@ -1,5 +1,5 @@
 use super::*;
-use super::combat::{actual_strength, toe_losses};
+use super::combat::{actual_strength, toe_losses, Retreat};
 use crate::default_scenario;
 
 #[test]
@@ -198,13 +198,158 @@ fn engaged_markers_come_off_at_the_end_of_the_stage() {
     assert!(!state.units[&allied].contact);
 }
 
+/// A lone Axis unit in open desert with an Allied one beside it, and one Axis
+/// dump due east (+q) of it. Returns the state, the Axis unit and both hexes.
+fn assaulted() -> (GameState, UnitId, Hex, Hex) {
+    let (mut state, allied, axis) = neighbours();
+    state.units.retain(|id, _| *id == allied || *id == axis);
+    state.map = crate::map::Map::new_grid(21, 21);
+    state.map.fill_terrain(0..21, 0..21, Terrain::Desert);
+    state.depot_owners.clear();
+    state.forward_dumps.clear();
+    let at = Hex::from_offset(10, 10);
+    let enemy = Hex::new(at.q - 1, at.r);
+    state.units.get_mut(&axis).unwrap().hex = Some(at);
+    state.units.get_mut(&allied).unwrap().hex = Some(enemy);
+    let dump = Hex::new(at.q + 6, at.r);
+    let capacity = GameState::forward_dump_capacity(Terrain::Desert);
+    state.forward_dumps.insert(dump, ForwardDump { side: Side::Axis, capacity });
+    (state, axis, at, enemy)
+}
+
+/// Fill `hexes` with copies of `id`, as neighbours of its own side.
+fn crowd(state: &mut GameState, id: UnitId, hexes: impl IntoIterator<Item = Hex>) {
+    for hex in hexes {
+        let mut unit = state.units[&id].clone();
+        unit.id = state.next_unit_id;
+        unit.hex = Some(hex);
+        state.next_unit_id += 1;
+        state.units.insert(unit.id, unit);
+    }
+}
+
 #[test]
 fn a_garrison_in_a_major_city_ignores_retreats() {
-    let (mut state, _, axis) = neighbours();
-    let city = state.map.cities[0].0;
-    state.units.get_mut(&axis).unwrap().hex = Some(city);
-    state.retreat_unit(axis, 3);
-    assert_eq!(state.units[&axis].hex, Some(city));
+    let (mut state, axis, at, enemy) = assaulted();
+    state.map.cities.push((at, 2));
+    let retreat = state.plan_retreat(axis, enemy, 3);
+    assert!(retreat.path.is_empty());
+    assert_eq!(retreat.short, 0);
+}
+
+#[test]
+fn a_retreat_that_reaches_a_major_city_ends_there() {
+    let (mut state, axis, at, enemy) = assaulted();
+    let city = Hex::new(at.q + 1, at.r);
+    state.map.cities.push((city, 2));
+    let retreat = state.plan_retreat(axis, enemy, 3);
+    assert_eq!((retreat.path, retreat.short), (vec![city], 0));
+}
+
+#[test]
+fn a_retreat_heads_away_from_the_enemy_to_the_nearest_dump() {
+    let (mut state, axis, at, enemy) = assaulted();
+    let before = state.units[&axis].clone();
+    let retreat = state.plan_retreat(axis, enemy, 3);
+    let east: Vec<Hex> = (1..=3).map(|n| Hex::new(at.q + n, at.r)).collect();
+    assert_eq!(retreat, Retreat { path: east.clone(), cp: 12, short: 0 });
+
+    // §15.82, §49.13: it costs CP, and vehicles burn fuel.
+    state.retreat_unit(axis, &retreat);
+    let after = &state.units[&axis];
+    assert_eq!(after.hex, east.last().copied());
+    assert_eq!(after.movement, before.movement - 12);
+    assert_eq!(after.fuel, before.fuel - before.fuel_for(12));
+    let steps = state.log.events.iter().filter(|e| matches!(e, Event::Retreat { .. }));
+    assert_eq!(steps.count(), 3);
+}
+
+#[test]
+fn a_hemmed_in_unit_stands_for_every_hex_it_cannot_retreat() {
+    let (mut state, axis, at, enemy) = assaulted();
+    crowd(&mut state, axis, at.neighbors().into_iter().filter(|&h| h != enemy));
+    let retreat = state.plan_retreat(axis, enemy, 1);
+    assert!(retreat.path.is_empty());
+    assert_eq!(retreat.short, 1);
+
+    // With room for one hex of three, it goes one and stands for two.
+    let (mut state, axis, at, enemy) = assaulted();
+    let ring = (0..21)
+        .flat_map(|row| (0..21).map(move |col| Hex::from_offset(row, col)))
+        .filter(|h| h.distance(at) == 2);
+    crowd(&mut state, axis, ring.collect::<Vec<_>>());
+    let retreat = state.plan_retreat(axis, enemy, 3);
+    assert_eq!((retreat.path.len(), retreat.short), (1, 2));
+}
+
+#[test]
+fn a_retreat_avoids_enemy_zones_of_control() {
+    let (mut state, axis, at, enemy) = assaulted();
+    let allied = state.units.values().find(|u| u.side == Side::Allied).unwrap().id;
+    // A second division two hexes behind controls every hex between.
+    crowd(&mut state, allied, [Hex::new(at.q + 2, at.r)]);
+    let retreat = state.plan_retreat(axis, enemy, 1);
+    assert!(retreat.path.iter().all(|&h| !state.in_enemy_zoc(h, Side::Axis)));
+    assert!(!retreat.path.contains(&Hex::new(at.q + 1, at.r)));
+
+    // A battalion controls nothing (§10.11), nor does a spent unit (§10.15).
+    let behind = state.next_unit_id - 1;
+    let east = Hex::new(at.q + 1, at.r);
+    assert!(state.in_enemy_zoc(east, Side::Axis));
+    state.units.get_mut(&behind).unwrap().organization = Organization::Battalion;
+    assert!(!state.in_enemy_zoc(east, Side::Axis));
+    let unit = state.units.get_mut(&behind).unwrap();
+    unit.organization = Organization::Division;
+    unit.raw_def = 9;
+    assert!(!state.in_enemy_zoc(east, Side::Axis));
+}
+
+#[test]
+fn a_vehicle_that_cannot_move_stands() {
+    let (mut state, axis, _, enemy) = assaulted();
+    state.units.get_mut(&axis).unwrap().fuel = 0;
+    assert_eq!(state.plan_retreat(axis, enemy, 2).short, 2);
+    let (mut state, axis, _, enemy) = assaulted();
+    state.units.get_mut(&axis).unwrap().dry = true;
+    assert_eq!(state.plan_retreat(axis, enemy, 2).short, 2);
+}
+
+/// Attack a boxed-in defender under many seeds: a retreat result costs it 10% a
+/// hex and never removes it from the map.
+#[test]
+fn a_boxed_in_defender_survives_a_retreat_result() {
+    let (mut base, axis, at, enemy) = assaulted();
+    crowd(&mut base, axis, at.neighbors().into_iter().filter(|&h| h != enemy));
+    let allied = base.units.values().find(|u| u.side == Side::Allied).unwrap().id;
+    let mut stood = 0;
+    for seed in 0..200 {
+        let mut state = base.clone();
+        state.rng = Rng::new(seed);
+        state.resolve_attack(allied, axis, &[]);
+        let Some(Event::Attack { result, defender_losses, .. }) = state.log.events.last() else {
+            panic!("no attack logged");
+        };
+        assert_eq!(state.units[&axis].hex, Some(at), "{result}");
+        if result.contains("stood") {
+            stood += 1;
+            let tenth = base.units[&axis].strength / 10;
+            assert!(defender_losses.unwrap() >= tenth, "{result}");
+        }
+    }
+    assert!(stood > 0, "no seed gave a retreat");
+}
+
+#[test]
+fn cp_spent_retreating_counts_against_the_same_stage() {
+    let (mut state, _, _) = neighbours();
+    let second = state.active.other();
+    let id = state.units.values().find(|u| u.side == second && u.hex.is_some()).unwrap().id;
+    state.units.get_mut(&id).unwrap().movement = 3;
+    state.end_side_turn();
+    assert_eq!(state.active, second);
+    assert_eq!(state.units[&id].movement, 3, "§6.14: one allowance per stage");
+    state.end_side_turn();
+    assert_eq!(state.units[&id].movement, state.units[&id].movement_allowance);
 }
 
 #[test]

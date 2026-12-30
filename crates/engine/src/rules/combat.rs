@@ -1,6 +1,21 @@
 //! Ammunition, close assault, losses and retreats.
 
 use super::*;
+use std::collections::BTreeMap;
+
+/// How good an end hex is, best first: hexes short, hexes marched, distance to
+/// the refuge, CP, then the hex itself to settle ties.
+type RetreatRank = (i32, usize, i32, u32, i16, i16);
+
+/// A retreat the Combat Results Table forces on a defender (§15.82).
+#[derive(Debug, PartialEq, Eq)]
+pub(super) struct Retreat {
+    /// The hexes entered, in order.
+    pub(super) path: Vec<Hex>,
+    pub(super) cp: u32,
+    /// Mandated hexes not retreated, at 10% extra loss each.
+    pub(super) short: u8,
+}
 
 impl GameState {
     /// The side's dump in the unit's own hex, which it may use at once (§50.15).
@@ -221,15 +236,20 @@ impl GameState {
         // defender down (§15.83). A zero close-assault rating still takes TOE
         // losses by percentage instead of being immune.
         let a_losses = toe_losses(a.strength, result.attacker_loss_pct, true);
-        let d_losses = toe_losses(t.strength, result.defender_loss_pct, false);
+        // §15.83c: hexes not retreated add to the percentage before rounding.
+        // The owner may also choose to stand (§15.82); the engine cannot ask the
+        // defender yet, so it always retreats as far as it can.
+        let retreat =
+            self.plan_retreat(target, a.hex.unwrap(), result.defender_retreat_hexes);
+        let d_losses = toe_losses(
+            t.strength,
+            result.defender_loss_pct + 10 * retreat.short,
+            false,
+        );
 
         self.apply_step_loss(attacker, a_losses);
         self.apply_step_loss(target, d_losses);
-        if result.defender_retreat_hexes > 0
-            && !self.units.get(&target).map(|u| u.eliminated()).unwrap_or(true)
-        {
-            self.retreat_unit(target, result.defender_retreat_hexes);
-        }
+        self.retreat_unit(target, &retreat);
 
         // Engaged (§15.81): both sides are locked until they break off or the
         // stage ends; a retreat overrides. Capture is surfaced in the result;
@@ -257,6 +277,9 @@ impl GameState {
             let pct = crate::charts::prisoner_percent(self.rng.between(1, 6) as u8);
             let prisoners = ((d_losses as u32 * pct as u32 + 99) / 100) as u8;
             tags.push_str(&format!(" defender-captured {prisoners}"));
+        }
+        if retreat.short > 0 {
+            tags.push_str(&format!(" stood {}", retreat.short));
         }
         if engaged_now {
             tags.push_str(" engaged");
@@ -286,35 +309,121 @@ impl GameState {
         }
     }
 
-    pub(super) fn retreat_unit(&mut self, id: UnitId, distance: u8) {
-        for _ in 0..distance {
-            let cur = match self.units.get(&id).and_then(|u| u.hex) {
-                Some(h) => h,
-                None => return, // already eliminated
-            };
-            // §15.82: units in, or retreated into, a major city may ignore the
-            // rest of the result. The engine always takes the exemption.
-            if self.map.city_level(cur) > 0 {
-                return;
+    /// §10.1, §10.21: whether an enemy of `side` controls `hex`. Escarpment and
+    /// river hexsides are not on the map yet (CNA-57 covers the rest of §10).
+    pub(super) fn in_enemy_zoc(&self, hex: Hex, side: Side) -> bool {
+        self.units.values().any(|u| {
+            u.side != side
+                && u.kind != UnitType::Air
+                && u.hex.is_some_and(|h| h.distance(hex) == 1)
+                && u.organization.rank() > 1
+                && u.current_raw_def() >= 10
+                && self.map.enterable(hex)
+                && self.map.entry_cost(hex, u.kind.is_mobile()) != u8::MAX
+        })
+    }
+
+    /// Where a unit goes on a `distance`-hex retreat from `enemy` (§15.82), and
+    /// how many of those hexes it cannot make. It never steps closer to `enemy`.
+    /// It gets as far as it can, up to `distance`, in the fewest hexes, then
+    /// heads for its nearest supply dump or city, then takes the cheapest route.
+    pub(super) fn plan_retreat(&self, id: UnitId, enemy: Hex, distance: u8) -> Retreat {
+        let unit = &self.units[&id];
+        let stand = Retreat { path: Vec::new(), cp: 0, short: distance };
+        let Some(start) = unit.hex else {
+            return stand;
+        };
+        // The engine always takes the major-city exemption.
+        if distance == 0 || self.map.city_level(start) > 0 {
+            return Retreat { short: 0, ..stand };
+        }
+        let motorized = unit.kind.is_mobile();
+        // §52.51: a vehicle without water may not move.
+        if motorized && unit.dry {
+            return stand;
+        }
+        let wanted = i32::from(distance);
+        let origin = start.distance(enemy);
+        let shortfall = |hex: Hex| {
+            if self.map.city_level(hex) > 0 {
+                0
+            } else {
+                (wanted - (hex.distance(enemy) - origin)).max(0)
             }
-            let candidates: Vec<Hex> = cur
-                .neighbors()
-                .into_iter()
-                .filter(|&h| self.map.enterable(h) && !self.occupied_by_any(h))
-                .collect();
-            if candidates.is_empty() {
-                self.eliminate_unit(id, "no retreat path");
-                return;
+        };
+        let refuge = self
+            .depots_of(unit.side)
+            .into_iter()
+            .chain(self.map.cities.iter().map(|&(hex, _)| hex))
+            .filter(|&hex| self.depot_owner(hex) != Some(unit.side.other()))
+            .min_by_key(|&hex| (start.distance(hex), hex.r, hex.q));
+
+        // One pass per hex marched, keeping the cheapest route to each hex.
+        let mut seen: BTreeMap<(i16, i16), u32> = BTreeMap::from([((start.r, start.q), 0)]);
+        let mut frontier = vec![(start, 0u32, Vec::new())];
+        let mut best: Option<(RetreatRank, Vec<Hex>)> = None;
+        while !frontier.is_empty() {
+            let mut next: BTreeMap<(i16, i16), (Hex, u32, Vec<Hex>)> = BTreeMap::new();
+            for (hex, cp, path) in frontier {
+                for to in hex.neighbors() {
+                    if to.distance(enemy) < hex.distance(enemy)
+                        || !self.map.enterable(to)
+                        || self.occupied_by_any(to)
+                        || self.in_enemy_zoc(to, unit.side)
+                    {
+                        continue;
+                    }
+                    let cost = self.map.entry_cost(to, motorized);
+                    let total = cp + u32::from(cost);
+                    let key = (to.r, to.q);
+                    // §49.13: a retreat burns fuel like any other movement.
+                    if cost == u8::MAX
+                        || (motorized && unit.fuel_for(total) > unit.fuel)
+                        || seen.get(&key).is_some_and(|&known| known <= total)
+                    {
+                        continue;
+                    }
+                    seen.insert(key, total);
+                    let mut route = path.clone();
+                    route.push(to);
+                    next.insert(key, (to, total, route));
+                }
             }
-            let idx = self.rng.below(candidates.len() as u64) as usize;
-            let to = candidates[idx];
-            self.units.get_mut(&id).unwrap().hex = Some(to);
-            self.log.push(Event::Retreat {
-                turn: self.turn,
-                unit: id,
-                from: cur,
-                to,
-            });
+            for (hex, cp, path) in next.values() {
+                let short = shortfall(*hex);
+                let toward = refuge.map_or(0, |r| hex.distance(r));
+                let rank = (short, path.len(), toward, *cp, hex.r, hex.q);
+                if short < wanted && best.as_ref().is_none_or(|(known, _)| rank < *known) {
+                    best = Some((rank, path.clone()));
+                }
+            }
+            if best.as_ref().is_some_and(|(rank, _)| rank.0 == 0) {
+                break;
+            }
+            frontier = next.into_values().filter(|(hex, ..)| shortfall(*hex) > 0).collect();
+        }
+        match best {
+            Some(((short, _, _, cp, ..), path)) => Retreat { path, cp, short: short as u8 },
+            None => stand,
+        }
+    }
+
+    /// March a planned retreat, paying its CP and fuel (§8.12, §15.82). A
+    /// retreat may cost more CP than the unit has left (§8.16); the
+    /// Disorganization Points for that need CNA-50.
+    pub(super) fn retreat_unit(&mut self, id: UnitId, retreat: &Retreat) {
+        let unit = self.units.get_mut(&id).unwrap();
+        let Some(mut from) = unit.hex else {
+            return;
+        };
+        if unit.kind.is_mobile() {
+            unit.fuel = unit.fuel.saturating_sub(unit.fuel_for(retreat.cp));
+        }
+        unit.movement = u32::from(unit.movement).saturating_sub(retreat.cp) as u8;
+        unit.hex = Some(retreat.path.last().copied().unwrap_or(from));
+        for &to in &retreat.path {
+            self.log.push(Event::Retreat { turn: self.turn, unit: id, from, to });
+            from = to;
         }
     }
 }

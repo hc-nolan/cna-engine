@@ -55,6 +55,7 @@ impl GameState {
         self.place_reinforcements();
         self.start_stage_water();
         self.active = self.first_this_turn;
+        self.renew_cp();
         self.reset_stage();
         self.phase = Phase::Movement;
     }
@@ -89,6 +90,7 @@ impl GameState {
                 self.first_this_turn = self.roll_first();
                 self.active = self.first_this_turn;
                 self.start_stage_water();
+                self.renew_cp();
                 self.reset_stage();
             }
         } else {
@@ -213,6 +215,15 @@ impl GameState {
         }
     }
 
+    /// §6.14: CPA covers both players' portions of an Operations Stage, so both
+    /// sides' points come back together when the stage starts.
+    fn renew_cp(&mut self) {
+        for unit in self.units.values_mut().filter(|u| !u.eliminated()) {
+            unit.movement_allowance = unit.kind.movement_allowance();
+            unit.movement = unit.movement_allowance;
+        }
+    }
+
     pub(super) fn reset_stage(&mut self) {
         let side = self.active;
         let ids: Vec<UnitId> = self
@@ -223,9 +234,6 @@ impl GameState {
             .collect();
         for id in ids {
             let unit = self.units.get_mut(&id).unwrap();
-            let allowance = unit.kind.movement_allowance();
-            unit.movement_allowance = allowance;
-            unit.movement = allowance;
             unit.missions = unit.missions_allowance;
             unit.has_attacked = false;
         }
