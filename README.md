@@ -84,3 +84,9 @@ docs/     rules notes, transcribed data, decision records
 ```
 
 Terms are defined in [`CONTEXT.md`](CONTEXT.md).
+
+## Origin
+
+This project was originally forked from
+[JacksonAHannan/cna-ai-benchmark](https://github.com/JacksonAHannan/cna-ai-benchmark) (MIT). It is
+now developed independently, and keeps that project's licence and history.
