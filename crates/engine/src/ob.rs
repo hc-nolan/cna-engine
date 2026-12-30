@@ -32,10 +32,7 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
 
-const ROSTERS: [&str; 2] = [
-    include_str!("../../../docs/data/ob-sample.md"),
-    include_str!("../../../docs/data/ob-sample2.md"),
-];
+const ELEMENTS: &str = include_str!("../data/elements.tsv");
 const ALIASES: &str = include_str!("../data/ob-aliases.tsv");
 const FUEL_RATES: &str = include_str!("../data/fuel-rates.tsv");
 
@@ -463,9 +460,7 @@ fn mean_rating(rows: &[Rating]) -> Option<Rating> {
 
 fn build() -> Table {
     let mut table = Table::default();
-    for text in ROSTERS {
-        parse_roster(text, &mut table);
-    }
+    parse_elements(ELEMENTS, &mut table);
     for line in ALIASES.lines() {
         let line = line.trim_end();
         if line.is_empty() || line.starts_with('#') {
@@ -493,71 +488,26 @@ fn build() -> Table {
     table
 }
 
-fn parse_roster(text: &str, table: &mut Table) {
-    let lines: Vec<&str> = text.lines().collect();
-    let mut i = 0;
-    let mut heading: Option<String> = None;
-    while i < lines.len() {
-        let line = lines[i];
-        if let Some(h) = line.strip_prefix("### ") {
-            heading = Some(h.trim().to_string());
-            i += 1;
-            continue;
+/// The header line and the data lines of `elements.tsv`, split into cells.
+fn element_cells(text: &str) -> (Vec<String>, impl Iterator<Item = Vec<String>> + '_) {
+    let split = |line: &str| line.split('\t').map(str::to_string).collect::<Vec<_>>();
+    let mut lines = text.lines().filter(|l| !l.is_empty() && !l.starts_with('#'));
+    let header = split(lines.next().expect("elements.tsv header"));
+    (header, lines.map(split))
+}
+
+fn parse_elements(text: &str, table: &mut Table) {
+    let (header, lines) = element_cells(text);
+    for cells in lines {
+        assert_eq!(cells.len(), header.len(), "element row {cells:?}");
+        let row = make_row(&cells[0], &header, &cells).expect("element row");
+        let idx = table.rows.len();
+        if table.by_name.insert(row.name.clone(), idx).is_some() {
+            panic!("duplicate element {:?}", row.name);
         }
-        if line.starts_with("## ") || line.starts_with("# ") {
-            heading = None;
-        }
-        if heading.is_some()
-            && line.starts_with('|')
-            && i + 1 < lines.len()
-            && is_separator(lines[i + 1])
-        {
-            let header = table_cells(line);
-            if header.iter().any(|c| c == "Unit")
-                && header.iter().any(|c| c == "TOE")
-                && header.iter().any(|c| c == "Assault off")
-                && header.iter().any(|c| c == "Morale basic")
-            {
-                let mut j = i + 2; // header + separator
-                while j < lines.len() && lines[j].starts_with('|') {
-                    let cells = table_cells(lines[j]);
-                    if cells.len() == header.len() {
-                        if let Some(row) =
-                            make_row(heading.as_deref().unwrap(), &header, &cells)
-                        {
-                            let idx = table.rows.len();
-                            if table.by_name.insert(row.name.clone(), idx).is_some() {
-                                panic!("duplicate OB row {:?}", row.name);
-                            }
-                            table
-                                .groups
-                                .entry(row.group.clone())
-                                .or_default()
-                                .push(idx);
-                            table.rows.push(row);
-                        }
-                    }
-                    j += 1;
-                }
-                i = j;
-                continue;
-            }
-        }
-        i += 1;
+        table.groups.entry(row.group.clone()).or_default().push(idx);
+        table.rows.push(row);
     }
-}
-
-fn table_cells(line: &str) -> Vec<String> {
-    line.trim()
-        .trim_matches('|')
-        .split('|')
-        .map(|c| c.trim().to_string())
-        .collect()
-}
-
-fn is_separator(line: &str) -> bool {
-    let t = line.trim();
-    t.starts_with('|') && t.chars().all(|c| matches!(c, '|' | '-' | ':' | ' ' | '\t'))
 }
 
 fn make_row(group: &str, header: &[String], cells: &[String]) -> Option<Row> {
@@ -569,24 +519,13 @@ fn make_row(group: &str, header: &[String], cells: &[String]) -> Option<Row> {
             .map(String::as_str)
             .unwrap_or("")
     };
-    let parent = match header
-        .iter()
-        .position(|h| h == "Parent" || h == "Parent / attachment")
-    {
-        Some(i) => cells.get(i).map(String::as_str).unwrap_or(""),
-        None => "",
-    };
+    let parent = get("Parent");
     let toe_vec = numbers(get("TOE"));
     let off_vec = numbers(get("Assault off"));
     let def_vec = numbers(get("Assault def"));
     let aa_vec = numbers(get("AA"));
     let kind = get("Type");
-    let weapons = header
-        .iter()
-        .position(|h| h.starts_with("Weapon components"))
-        .and_then(|i| cells.get(i))
-        .map(String::as_str)
-        .unwrap_or("");
+    let weapons = get("Weapon components");
     Some(Row {
         group: group.to_string(),
         name: get("Unit").to_string(),
@@ -852,36 +791,14 @@ mod tests {
     }
 
     #[test]
-    fn every_roster_weapon_has_a_fuel_rate() {
-        for text in ROSTERS {
-            let mut column = None;
-            for line in text.lines() {
-                if !line.starts_with('|') {
-                    column = None;
-                    continue;
-                }
-                let cells = table_cells(line);
-                if cells.iter().any(|c| c == "Unit") {
-                    let rated = cells.iter().any(|c| c == "Assault off")
-                        && cells.iter().any(|c| c == "Morale basic");
-                    column = cells
-                        .iter()
-                        .position(|c| c.starts_with("Weapon components"))
-                        .filter(|_| rated)
-                        .map(|i| (i, cells.len()));
-                    continue;
-                }
-                let Some((i, len)) = column else { continue };
-                if is_separator(line) || cells.len() != len {
-                    continue;
-                }
-                for part in cells[i].split(';') {
-                    let name = weapon_name(part);
-                    assert!(
-                        weapon_rates().contains_key(name),
-                        "no fuel rate for {name:?}"
-                    );
-                }
+    fn every_element_weapon_has_a_fuel_rate() {
+        let (header, lines) = element_cells(ELEMENTS);
+        let column = header.iter().position(|h| h == "Weapon components").unwrap();
+        for cells in lines {
+            // An empty cell or a dash: the source names no weapon.
+            for part in cells[column].split(';').filter(|p| !p.is_empty()) {
+                let name = weapon_name(part);
+                assert!(weapon_rates().contains_key(name), "no fuel rate for {name:?}");
             }
         }
     }

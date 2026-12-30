@@ -1,0 +1,1036 @@
+# Every unit in the order of battle (an "element"), one per line, tab-separated.
+# This file is the source of truth: correct ratings here.
+# Converted once from docs/data/ob-sample*.md (which cite the page images); see those for
+# transcription notes. An empty cell means the source table had no such column.
+Group	Unit	Type	Parent	ID	Arrives	TOE	Weapon components	Max TOE	Assault off	Assault def	Barrage	Anti-armor	AA	Armor	Morale basic	Morale arrival	CPA profile	CPA weapon	Fuel rate	Notes
+7th Armored Division	7th Armored Div HQ	HQ	—	b	D	1	1 × Mark VI Light	1	2	2	—	0	1	1	+2	—	30*	35	1	
+7th Armored Division	4th Armored Bde HQ	HQ	7 Arm	b	D	1	1 × Mark VI Light	1	2	2	—	0	1	1	+2	—	30*	35	1	
+7th Armored Division	6th Royal Tank Regt	Tank	4/7	g	D	10	10 × Mark VI Light	10	2	2	—	0	1	1	+2	—	25	35	1	
+7th Armored Division	7th Queens Own Hussars	Tank	4/7	g	D	10	10 × Mark VI Light	10	2	2	—	0	1	1	+2	—	25	35	1	
+7th Armored Division	7th Armored Bde HQ	HQ	7 Arm	d	D	1	1 × A9 Cruiser	1	3	3	—	3	1	—	+2	—	20*	25	2	
+7th Armored Division	1st Royal Tank Regt	Tank	7/7	g	D	7	7 × A9 Cruiser	10	3	3	—	3	1	—	+2	—	25	25	2	
+7th Armored Division	8th Hussars	Tank	7/7	g	D	7	7 × A10 Cruiser	10	3	3	—	3	1	2	+2	—	25	15	2	
+7th Armored Division	7th Support Group HQ	HQ	7 Arm	a	D	—	—	—	—	—	—	—	—	—	+2	—	30	—	?	
+7th Armored Division	1st KRRC	Infantry	7 Spt	n	D	6	—	6	1	2	—	—	—	—	+2	—	10+	—	?	
+7th Armored Division	2nd Rifle Brigade	Infantry	7 Spt	n	D	6	—	6	1	2	—	—	—	—	+2	—	10+	—	?	
+7th Armored Division	3rd Royal Horse Arty	Artillery	7 Spt	aa	D	6	6 × 2-pounder	8	1	1	—	4	—	—	+2	—	15	15	1	
+7th Armored Division	4th Royal Horse Arty	Artillery	7 Spt	x	D	6	6 × 18/25-pounder Gun	6	1	1	8	2	—	—	+2	—	20	15	1	
+7th Armored Division	11th Hussars	Recce	7 Spt	ll	D	6	—	8	2	3	—	—	—	1	+2	—	45	—	?	
+4th Indian Division	4th Indian Div HQ	HQ	—	a	D	—	—	—	—	—	—	—	—	—	+1	0	30	—	?	
+4th Indian Division	5th Indian Bde HQ	HQ	4 In	a	D	—	—	—	—	—	—	—	—	—	+1	0	30	—	?	
+4th Indian Division	1st Royal Fusiliers	Infantry	5 In	p	D	6	—	6	1	2	—	—	—	—	+1	0	10	—	?	
+4th Indian Division	3/1 Punjab Regt	Infantry	5 In	p	D	6	—	6	1	2	—	—	—	—	+1	0	10	—	?	
+4th Indian Division	4/6 Rajputana Rifles	Infantry	5 In	p	D	6	—	6	1	2	—	—	—	—	+1	0	10	—	?	
+4th Indian Division	7th Indian Bde HQ	HQ	4 In	a	1/5	—	—	—	—	—	—	—	—	—	+1	0	30	—	?	
+4th Indian Division	1st Royal Sussex	Infantry	7 In	p	1/5	6	—	6	1	2	—	—	—	—	+1	0	10	—	?	
+4th Indian Division	4/11 Sikhs	Infantry	7 In	p	1/5	6	—	6	1	2	—	—	—	—	+1	0	10	—	?	
+4th Indian Division	4/16 Punjab Regt	Infantry	7 In	p	1/5	6	—	6	1	2	—	—	—	—	+1	0	10	—	?	
+4th Indian Division	11th Indian Bde HQ	HQ	4 In	a	D	—	—	—	—	—	—	—	—	—	+1	0	30	—	?	
+4th Indian Division	2nd Camerons	Infantry	11 In	p	D	6	—	6	1	2	—	—	—	—	+1	0	10	—	?	
+4th Indian Division	1/6 Rajputana Rifles	Infantry	11 In	p	D	6	—	6	1	2	—	—	—	—	+1	0	10	—	?	
+4th Indian Division	4/7 Rajput Regt	Infantry	11 In	p	D	6	—	6	1	2	—	—	—	—	+1	0	10	—	?	
+4th Indian Division	Central India Horse	Recce	4 In	ll	D	8	—	8	2	3	—	—	—	1	+1	0	45	—	?	
+4th Indian Division	1st Field Artillery Regt	Artillery	4 In	x	3/3	6	6 × 18/25-pounder Gun	6	1	1	8	2	—	—	+1	0	20	15	1	
+4th Indian Division	25th Field Artillery Regt	Artillery	4 In	x	D	6	6 × 3.7-inch Howitzer	6	0	0	7	0	—	—	+1	0	20	15	1	
+4th Indian Division	31st Field Artillery Regt	Artillery	4 In	x	D	6	6 × 18-pounder Gun	6	0	1	7	(2)	—	—	+1	0	20	15	1	
+6th Australian Division	6th Australian Div HQ	HQ	—	a	D	—	—	—	—	—	—	—	—	—	+1	−3	30	—	?	
+6th Australian Division	16th Aus Infantry Bde HQ	HQ	6 Aus	f	D	1	—	1	0	1	—	2	—	—	+1	−3	20	—	?	
+6th Australian Division	2/1 Aus Infantry Bn	Infantry	16 Aus	p	D	6	—	6	1	2	—	—	—	—	+1	−3	10	—	?	
+6th Australian Division	2/2 Aus Infantry Bn	Infantry	16 Aus	p	D	6	—	6	1	2	—	—	—	—	+1	−3	10	—	?	
+6th Australian Division	2/3 Aus Infantry Bn	Infantry	16 Aus	p	D	6	—	6	1	2	—	—	—	—	+1	−3	10	—	?	
+6th Australian Division	17th Aus Infantry Bde HQ	HQ	6 Aus	e	D	1	—	1	0	1	—	1	—	—	+1	−3	20	—	?	
+6th Australian Division	2/5 Aus Infantry Bn	Infantry	17 Aus	p	D	6	—	6	1	2	—	—	—	—	+1	−3	10	—	?	
+6th Australian Division	2/6 Aus Infantry Bn	Infantry	17 Aus	p	D	6	—	6	1	2	—	—	—	—	+1	−3	10	—	?	
+6th Australian Division	2/7 Aus Infantry Bn	Infantry	17 Aus	p	D	6	—	6	1	2	—	—	—	—	+1	−3	10	—	?	
+6th Australian Division	19th Aus Infantry Bde HQ	HQ	6 Aus	a	2/9	—	—	—	—	—	—	—	—	—	+1	−3	30	—	?	
+6th Australian Division	2/4 Aus Infantry Bn	Infantry	19 Aus	p	2/9	6	—	6	1	2	—	—	—	—	+1	−3	10	—	?	
+6th Australian Division	2/8 Aus Infantry Bn	Infantry	19 Aus	p	2/9	6	—	6	1	2	—	—	—	—	+1	−3	10	—	?	
+6th Australian Division	2/11 Aus Infantry Bn	Infantry	19 Aus	p	2/9	6	—	6	1	2	—	—	—	—	+1	−3	10	—	?	
+6th Australian Division	6th Aus Div Cavalry Regt	Recce	6 Aus	ll	D	8	—	8	2	3	—	—	—	1	+1	−3	45	—	?	
+6th Australian Division	2/1 Aus Field Artillery Regt	Artillery	6 Aus	x	1/11	6	6 × 25-pounder Gun	6	1	1	8	5	—	—	+1	−3	20	15	1	
+6th Australian Division	2/2 Aus Field Artillery Regt	Artillery	6 Aus	x	1/7	3; 3	3 × 18-pounder Gun; 3 × 4.5-inch Howitzer	6	0; 1	1; 0	7; 9	(2); 0	—; —	—; —	+1	−3	20	15; 15	1; 1	
+2nd Armored Division (arrives during scenario)	2nd Armored Div HQ	HQ	—	b	1/15	1	1 × Mark VI Light	1	2	2	—	0	1	1	+2	+1	30*	35	1	
+2nd Armored Division (arrives during scenario)	1st Armored Bde HQ	HQ	2 Arm	b	1/15	1	1 × Mark VI Light	1	2	2	—	0	1	1	+2	+1	30*	35	1	
+2nd Armored Division (arrives during scenario)	4th Hussars	Tank	1/2	g	1/15	5; 5	5 × A9 Cruiser; 5 × A10 Cruiser	10	3; 3	3; 3	—; —	3; 3	1; 1	—; 2	+2	+1	25	25; 15	2; 2	
+2nd Armored Division (arrives during scenario)	3rd Royal Tank Regt	Tank	1/2	g	1/15	10	10 × Mark VI Light	10	2	2	—	0	1	1	+2	+1	25	35	1	
+2nd Armored Division (arrives during scenario)	3rd Armored Bde HQ	HQ	2 Arm	d	1/15	1	1 × Crusader Mk. I	1	3	4	—	3	1	3	+2	+1	20*	25	3	
+2nd Armored Division (arrives during scenario)	5th Royal Tank Regt	Tank	3/2	g	1/15	10	10 × A13 Cruiser	10	2	3	—	3	0	2	+2	+1	25	30	2	
+2nd Armored Division (arrives during scenario)	2nd Support Group HQ	HQ	2 Arm	a	1/15	—	—	—	—	—	—	—	—	—	+2	+1	30	—	?	
+2nd Armored Division (arrives during scenario)	1st Tower Hamlet Rifles	Infantry	2 Spt	l	1/15	6	—	6	2	2	—	—	—	—	+2	+1	10+	—	?	
+2nd Armored Division (arrives during scenario)	1st Rangers	Infantry	2 Spt	l	1/15	6	—	6	2	2	—	—	—	—	+2	+1	10+	—	?	
+2nd Armored Division (arrives during scenario)	2nd Royal Horse Arty	Artillery	2 Spt	x	1/15	6	6 × 25-pounder Gun	6	1	1	8	5	—	—	+2	+1	20	15	1	
+2nd Armored Division (arrives during scenario)	102nd/NH Light AA/Anti-Tank Regt	Tank	2 Spt	bb	1/15	2; 2	2 × 2-pounder; 2 × Light AA (Bofors 40mm)	6	1; (1)	1; (1)	—; —	4; (1)	—; 1	—; —	+2	+1	15	15; 15	1; 1	
+2nd Armored Division (arrives during scenario)	Kings Dragoon Guards	Recce	2 Spt	pp	1/15	6	—	6	2	3	—	—	—	2	+2	+1	45	—	?	
+2nd New Zealand Division (Egypt reserve; Compass-era arrivals only)	2nd New Zealand Div HQ	HQ	—	a	D	—	—	—	—	—	—	—	—	—	+1	—	30	—	?	
+2nd New Zealand Division (Egypt reserve; Compass-era arrivals only)	4th New Zealand Bde HQ	HQ	2 NZ	a	D	—	—	—	—	—	—	—	—	—	+1	—	30	—	?	
+2nd New Zealand Division (Egypt reserve; Compass-era arrivals only)	18th NZ Bn	Infantry	4 NZ	m	D	6	—	6	2	2	—	—	—	—	+1	—	10	—	?	
+2nd New Zealand Division (Egypt reserve; Compass-era arrivals only)	19th NZ Bn	Infantry	4 NZ	m	D	6	—	6	2	2	—	—	—	—	+1	—	10	—	?	
+2nd New Zealand Division (Egypt reserve; Compass-era arrivals only)	20th NZ Bn	Infantry	4 NZ	m	D	6	—	6	2	2	—	—	—	—	+1	—	10	—	?	
+2nd New Zealand Division (Egypt reserve; Compass-era arrivals only)	6th New Zealand Bde HQ	HQ	2 NZ	a	3/6	—	—	—	—	—	—	—	—	—	+1	—	30	—	?	
+2nd New Zealand Division (Egypt reserve; Compass-era arrivals only)	24th NZ Bn	Infantry	6 NZ	m	3/6	6	—	6	2	2	—	—	—	—	+1	—	10	—	?	
+2nd New Zealand Division (Egypt reserve; Compass-era arrivals only)	25th NZ Bn	Infantry	6 NZ	m	3/6	6	—	6	2	2	—	—	—	—	+1	—	10	—	?	
+2nd New Zealand Division (Egypt reserve; Compass-era arrivals only)	26th NZ Bn	Infantry	6 NZ	m	3/6	6	—	6	2	2	—	—	—	—	+1	—	10	—	?	
+2nd New Zealand Division (Egypt reserve; Compass-era arrivals only)	27th New Zealand MG Bn	MG	2 NZ	u	D	2	—	3	4	6	—	—	—	—	+1	—	8	—	?	
+2nd New Zealand Division (Egypt reserve; Compass-era arrivals only)	2nd New Zealand Cavalry	Recce	2 NZ	ll	D	8	—	8	2	3	—	—	—	1	+1	—	45	—	?	
+2nd New Zealand Division (Egypt reserve; Compass-era arrivals only)	4th NZ Field Artillery Regt	Artillery	2 NZ	x	D	6	6 × 3.7-inch Howitzer	6	0	0	7	0	—	—	+1	—	20	15	1	
+2nd New Zealand Division (Egypt reserve; Compass-era arrivals only)	6th NZ Field Artillery Regt	Artillery	2 NZ	x	3/2	6	6 × 18/25-pounder Gun	6	1	1	8	2	—	—	+1	—	20	15	1	
+Polish (Carpathian) Brigade	Polish Brigade HQ	HQ	—	a	3/1	—	—	—	—	—	—	—	—	—	+1	−1	30	—	?	
+Polish (Carpathian) Brigade	1st Polish Bn	Infantry	Polish	s	3/1	5	—	5	1	2	—	—	—	—	+1	−1	10	—	?	
+Polish (Carpathian) Brigade	2nd Polish Bn	Infantry	Polish	s	3/1	5	—	5	1	2	—	—	—	—	+1	−1	10	—	?	
+Polish (Carpathian) Brigade	3rd Polish Bn	Infantry	Polish	s	3/1	5	—	5	1	2	—	—	—	—	+1	−1	10	—	?	
+Polish (Carpathian) Brigade	Kopanski MG Coy	MG	Polish	w	3/1	1	—	2	4	6	—	—	—	—	+1	−1	8	—	?	
+Polish (Carpathian) Brigade	1st Polish Cavalry Regt	Recce	Polish	ss	3/1	4	—	4	1	2	—	—	—	1	+1	−1	45	—	?	
+Polish (Carpathian) Brigade	1st Polish Anti-tank Coy	AT	Polish	dd	3/1	1	1 × 2-pounder	2	1	1	—	4	—	—	+1	−1	15	15	1	
+Polish (Carpathian) Brigade	1st Polish Artillery Regt	Artillery	Polish	y	3/1	4	4 × 18-pounder Gun	4	0	1	7	(2)	—	—	+1	−1	20	15	1	
+Independent armored battalions through GT20	3rd Kings Own Hussars	Tank	—	g	3/4	10	10 × Mark VI Light	10	2	2	—	0	1	1	+1	—	25	35	1	
+Independent armored battalions through GT20	2nd Royal Tank Regt	Tank	—	g	3/2	10	10 × A13 Cruiser	10	2	3	—	3	0	2	+1	—	25	30	2	
+Independent armored battalions through GT20	7th Royal Tank Regt	Tank	—	g	3/2	10	10 × Matilda Mk. II	10	3	4	—	3	0	6	+1	—	25	15	3	
+Independent British infantry through GT20	1st Buffs	Infantry	—	p	D	6	—	6	1	2	—	—	—	—	+1	—	10	—	?	
+Independent British infantry through GT20	3rd Coldstream Guards	Infantry	—	p	D	6	—	6	1	2	—	—	—	—	+1	—	10	—	?	
+Independent British infantry through GT20	1st Hampshire	Infantry	—	p	D	6	—	6	1	2	—	—	—	—	+1	—	10	—	?	
+Independent British infantry through GT20	2nd Kings Own Royal Regt	Infantry	—	m	D	6	—	6	2	2	—	—	—	—	+1	—	10	—	?	
+Independent British infantry through GT20	1st South Staffordshires	Infantry	—	p	D	6	—	6	1	2	—	—	—	—	+1	—	10	—	?	
+Independent British infantry through GT20	2nd Scots Guards	Infantry	—	p	D	6	—	6	1	2	—	—	—	—	+1	—	10	—	?	
+Independent British infantry through GT20	1st Cheshire MG Bn	MG	—	u	D	3	—	3	4	6	—	—	—	—	+1	—	8	—	?	
+Independent British infantry through GT20	1st RNF MG Bn	MG	—	u	D	3	—	3	4	6	—	—	—	—	+1	—	8	—	?	
+Independent British infantry through GT20	A Bn, Special Service Bde	Infantry	—	h	2/19	5	—	5	2	2	—	—	—	—	+1	—	15	—	?	
+70th Division battalions/brigade present before its HQ arrives	16th Infantry Bde HQ	HQ	—	c	D	3	3 × 3.7-inch Howitzer	3	0	0	7	0	—	—	+1	—	30	15	1	
+70th Division battalions/brigade present before its HQ arrives	2nd Queens Royal Regt	Infantry	16	m	D	6	—	6	2	2	—	—	—	—	+1	—	10	—	?	
+70th Division battalions/brigade present before its HQ arrives	2nd Leicesters	Infantry	16	m	D	6	—	6	2	2	—	—	—	—	+1	—	10	—	?	
+70th Division battalions/brigade present before its HQ arrives	1st Argyll & Sutherland	Infantry	16	m	D	6	—	6	2	2	—	—	—	—	+1	—	10	—	?	
+70th Division battalions/brigade present before its HQ arrives	1st Essex	Infantry	—	m	D	6	—	6	2	2	—	—	—	—	+1	—	10	—	?	
+70th Division battalions/brigade present before its HQ arrives	1st Durham Light Infantry	Infantry	—	m	D	6	—	6	2	2	—	—	—	—	+1	—	10	—	?	
+Independent Commonwealth artillery through GT20	8th Field Artillery Regt	Artillery	—	x	D	6	6 × 25-pounder Gun	6	1	1	8	5	—	—	+1	—	20	15	1	
+Independent Commonwealth artillery through GT20	51st Field Artillery Regt	Artillery	—	x	1/15	6	6 × 25-pounder Gun	6	1	1	8	5	—	—	+1	—	20	15	1	
+Independent Commonwealth artillery through GT20	7th Medium Artillery Regt	Artillery	—	x	D	6	6 × 60-pounder Gun	6	1	0	12	1	—	—	+1	—	20	15	1	
+Independent Commonwealth artillery through GT20	8th Medium Artillery Regt	Artillery	—	x	D	1; 3	1 × 6-inch Howitzer; 3 × 60-pounder Gun	6	1; 1	0; 0	15; 12	1; 1	—; —	—; —	+1	—	20	15; 15	1; 1	
+Independent Commonwealth artillery through GT20	64th Medium Artillery Regt	Artillery	—	x	1/16	6	6 × 4.5-inch Gun	6	1	0	11	1	—	—	+1	—	20	15	1	
+Independent Commonwealth artillery through GT20	1st Royal Horse Arty Regt	Artillery	—	x	1/15	6	6 × 25-pounder Gun	6	1	1	8	5	—	—	+1	—	20	15	1	
+Independent Commonwealth artillery through GT20	104th Royal Horse Arty Regt	Artillery	—	x	2/15	4	4 × 25-pounder Gun	6	1	1	8	5	—	—	+1	—	20	15	1	
+Independent Commonwealth artillery through GT20	107th Royal Horse Arty Regt	Artillery	—	x	3/9	6	6 × 25-pounder Gun	6	1	1	8	5	—	—	+1	—	20	15	1	
+Independent Commonwealth anti-tank through GT20	65th Anti-tank Regt	AT	—	aa	D	6	6 × 2-pounder	8	1	1	—	4	—	—	+1	—	15	15	1	
+Independent Commonwealth anti-tank through GT20	149th Anti-tank Regt	AT	—	aa	D	8	8 × 2-pounder	8	1	1	—	4	—	—	+1	—	15	15	1	
+Independent Commonwealth anti-tank through GT20	106th Royal Horse Arty Regt	AT	—	aa	1/11	8	8 × 2-pounder	8	1	1	—	4	—	—	+1	—	15	15	1	
+Independent Commonwealth anti-air through GT20	13th Light AA Regt	AA	—	ee	2/11	6	6 × Light AA (Bofors 40mm)	6	(1)	(1)	—	(1)	1	—	+1	—	15	15	1	
+Independent Commonwealth anti-air through GT20	15th Light AA Regt	AA	—	ee	D	6	6 × Light AA (Bofors 40mm)	6	(1)	(1)	—	(1)	1	—	+1	—	15	15	1	
+Independent Commonwealth anti-air through GT20	52nd Light AA Regt	AA	—	ee	3/12	6	6 × Light AA (Bofors 40mm)	6	(1)	(1)	—	(1)	1	—	+1	—	15	15	1	
+Independent Commonwealth anti-air through GT20	57th Light AA Regt	AA	—	ee	D	6	6 × Light AA (Bofors 40mm)	6	(1)	(1)	—	(1)	1	—	+1	—	15	15	1	
+Independent Commonwealth anti-air through GT20	2nd Heavy AA Regt	AA	—	gg	1/15	2	2 × Heavy AA (3.7-inch)	2	(1)	(1)	—	(7)	4	—	+1	—	15	15	1	
+Independent Commonwealth anti-air through GT20	9th Heavy AA Regt	AA	—	gg	D	2	2 × Heavy AA (3.7-inch)	2	(1)	(1)	—	(7)	4	—	+1	—	15	15	1	
+Independent Commonwealth anti-air through GT20	74th Heavy AA Regt	AA	—	gg	3/12	2	2 × Heavy AA (3.7-inch)	2	(1)	(1)	—	(7)	4	—	+1	—	15	15	1	
+Other Commonwealth HQ and foreign units	Matruh Garrison / Selby Force HQ	HQ	—	a	D	—	—	—	—	—	—	—	—	—	?	—	30	—	?	
+Foreign independent units	11th Czech Bn	Infantry	—	s	3/8	5	—	5	1	2	—	—	—	—	+1	—	10	—	?	
+Foreign independent units	1st Company, French Motor Marine	Infantry company	—	v	3/65 [OA]; D [scenario]	1	—	1	1	1	—	—	—	—	+1	—	10+	—	?	
+9th Australian Division — only formations arriving by GT20	9th Australian Div HQ	HQ	—	a	3/20	—	—	—	—	—	—	—	—	—	+1	—	30	—	?	
+9th Australian Division — only formations arriving by GT20	20th Australian Infantry Bde HQ	HQ	9 Aus	f	1/13	1	—	1	0	1	—	2	—	—	+1	0	20	—	?	
+9th Australian Division — only formations arriving by GT20	2/13 Aus Infantry Bn	Infantry	20 Aus	p	1/13	6	—	6	1	2	—	—	—	—	+1	0	10	—	?	
+9th Australian Division — only formations arriving by GT20	2/15 Aus Infantry Bn	Infantry	20 Aus	p	1/13	6	—	6	1	2	—	—	—	—	+1	0	10	—	?	
+9th Australian Division — only formations arriving by GT20	2/17 Aus Infantry Bn	Infantry	20 Aus	p	1/13	6	—	6	1	2	—	—	—	—	+1	0	10	—	?	
+9th Australian Division — only formations arriving by GT20	26th Australian Infantry Bde HQ	HQ	9 Aus	f	3/20	1	—	1	0	1	—	2	—	—	+1	—	20	—	?	
+9th Australian Division — only formations arriving by GT20	2/23 Aus Infantry Bn	Infantry	26 Aus	p	3/20	6	—	6	1	2	—	—	—	—	+1	—	10	—	?	
+9th Australian Division — only formations arriving by GT20	2/24 Aus Infantry Bn	Infantry	26 Aus	p	3/20	6	—	6	1	2	—	—	—	—	+1	—	10	—	?	
+9th Australian Division — only formations arriving by GT20	2/48 Aus Infantry Bn	Infantry	26 Aus	p	3/20	6	—	6	1	2	—	—	—	—	+1	—	10	—	?	
+9th Australian Division — only formations arriving by GT20	2/3 Aus Anti-tank Regt	AT	9 Aus	aa	3/20	8	8 × 2-pounder	8	1	1	—	4	—	—	+1	—	15	15	1	
+18th Australian Brigade (7th Australian Division units represented separately)	18th Aus Infantry Bde HQ	HQ	—	f	3/14	1	—	1	0	1	—	2	—	—	+1	0	20	—	?	
+18th Australian Brigade (7th Australian Division units represented separately)	2/9 Aus Infantry Bn	Infantry	18 Aus	p	3/14	6	—	6	1	2	—	—	—	—	+1	0	10	—	?	
+18th Australian Brigade (7th Australian Division units represented separately)	2/10 Aus Infantry Bn	Infantry	18 Aus	p	3/14	6	—	6	1	2	—	—	—	—	+1	0	10	—	?	
+18th Australian Brigade (7th Australian Division units represented separately)	2/12 Aus Infantry Bn	Infantry	18 Aus	p	3/14	6	—	6	1	2	—	—	—	—	+1	0	10	—	?	
+18th Australian Brigade (7th Australian Division units represented separately)	7th Aus Div Cavalry Regt	Recce	18 Aus	ll	3/14	8	—	8	2	3	—	—	—	1	+1	0	45	—	?	
+18th Australian Brigade (7th Australian Division units represented separately)	2/1 Aus MG Bn	MG	18 Aus	u	3/14	3	—	3	4	6	—	—	—	—	+1	0	8	—	?	
+18th Australian Brigade (7th Australian Division units represented separately)	2/1 Aus Anti-tank Regt	AT	18 Aus	aa	3/14	8	8 × 2-pounder	8	1	1	—	4	—	—	+1	0	15	15	1	
+18th Australian Brigade (7th Australian Division units represented separately)	2/3 Aus Field Artillery Regt	Artillery	18 Aus	x	3/14	6	6 × 25-pounder Gun	6	1	1	8	5	—	—	+1	0	20	15	1	
+Unassigned Indian-colored British unit present initially	1st Welch Regt	Infantry		m	D	6			2	2	—	—	—	—	+1		10		?	
+1st Libyan Infantry Division (Sibille)	1 Libyan Infantry HQ	HQ	—	b	D	(1)	—	(1)	0	(1)	—	—	—	—	−2	—	30	—	?	
+1st Libyan Infantry Division (Sibille)	1 Libyan Regt HQ	HQ	1 Libyan	h	D	1	1 × 65/17 Gun	1	1	1	5	0	—	—	−2	—	20*	15	1	
+1st Libyan Infantry Division (Sibille)	VIII Libyan Bn	Infantry	1 Libyan	x	D	5	—	5	1	1	—	—	—	—	−2	—	10	—	?	
+1st Libyan Infantry Division (Sibille)	IX Libyan Bn	Infantry	1 Libyan	x	D	5	—	5	1	1	—	—	—	—	−2	—	10	—	?	
+1st Libyan Infantry Division (Sibille)	X Libyan Bn	Infantry	1 Libyan	x	D	5	—	5	1	1	—	—	—	—	−2	—	10	—	?	
+1st Libyan Infantry Division (Sibille)	2 Libyan Regt HQ	HQ	1 Libyan	h	D	1	1 × 65/17 Gun	1	1	1	5	0	—	—	−2	—	20*	15	1	
+1st Libyan Infantry Division (Sibille)	XI Libyan Bn	Infantry	2 Libyan	x	D	5	—	5	1	1	—	—	—	—	−2	—	10	—	?	
+1st Libyan Infantry Division (Sibille)	XII Libyan Bn	Infantry	2 Libyan	x	D	5	—	5	1	1	—	—	—	—	−2	—	10	—	?	
+1st Libyan Infantry Division (Sibille)	XIII Libyan Bn	Infantry	2 Libyan	x	D	5	—	5	1	1	—	—	—	—	−2	—	10	—	?	
+1st Libyan Infantry Division (Sibille)	1 Libyan Artillery Regt	Artillery	1 Libyan	jj	D	6	6 × 75/27 Gun (pre-GT63)	12	1	1	6	0	—	—	−2	—	15	15	1	
+1st Libyan Infantry Division (Sibille)	1st Libyan Anti-tank Coy	AT	1 Libyan	rr	D	2	2 × 47/32 Mod. 37	2	1	1	—	4	—	—	−2	—	15	15	1	
+2nd Libyan Infantry Division (Pescatori)	2 Libyan Infantry HQ	HQ	—	b	D	(1)	—	(1)	0	(1)	—	—	—	—	−2	—	30	—	?	
+2nd Libyan Infantry Division (Pescatori)	3 Libyan Regt HQ	HQ	2 Libyan	h	D	1	1 × 65/17 Gun	1	1	1	5	0	—	—	−2	—	20*	15	1	
+2nd Libyan Infantry Division (Pescatori)	II Libyan Bn	Infantry	3 Libyan	x	D	5	—	5	1	1	—	—	—	—	−2	—	10	—	?	
+2nd Libyan Infantry Division (Pescatori)	VI Libyan Bn	Infantry	3 Libyan	x	D	5	—	5	1	1	—	—	—	—	−2	—	10	—	?	
+2nd Libyan Infantry Division (Pescatori)	VII Libyan Bn	Infantry	3 Libyan	x	D	5	—	5	1	1	—	—	—	—	−2	—	10	—	?	
+2nd Libyan Infantry Division (Pescatori)	4 Libyan Regt HQ	HQ	2 Libyan	h	D	1	1 × 65/17 Gun	1	1	1	5	0	—	—	−2	—	20*	15	1	
+2nd Libyan Infantry Division (Pescatori)	XIV Libyan Bn	Infantry	4 Libyan	x	D	5	—	5	1	1	—	—	—	—	−2	—	10	—	?	
+2nd Libyan Infantry Division (Pescatori)	XV Libyan Bn	Infantry	4 Libyan	x	D	5	—	5	1	1	—	—	—	—	−2	—	10	—	?	
+2nd Libyan Infantry Division (Pescatori)	XVI Libyan Bn	Infantry	4 Libyan	x	D	5	—	5	1	1	—	—	—	—	−2	—	10	—	?	
+2nd Libyan Infantry Division (Pescatori)	2 Libyan Artillery Regt	Artillery	2 Libyan	jj	D	9; 3	9 × 75/27 Gun (pre-GT63); 3 × 100/17 Howitzer	12	1; 1	1; 0	6; 8	0; 0	—; —	—; —	−2	—	15	15; 15	1; 1	
+Gruppo Maletti	Maletti Div HQ	HQ	—	b	D	(1)	—	(1)	0	(1)	—	—	—	—	−2	—	30	—	?	
+Gruppo Maletti	I Libyan Mtr Regt HQ	HQ	Maletti	f	D	(1)	—	(1)	0	(1)	—	—	—	—	−2	—	20	—	?	
+Gruppo Maletti	I Libyan Mtr Bn	Infantry	I Libyan Mtr	w	D	5	—	5	1	1	—	—	—	—	−2	—	10+	—	?	
+Gruppo Maletti	III Libyan Mtr Bn	Infantry	I Libyan Mtr	w	D	5	—	5	1	1	—	—	—	—	−2	—	10+	—	?	
+Gruppo Maletti	V Libyan Mtr Bn	Infantry	I Libyan Mtr	w	D	5	—	5	1	1	—	—	—	—	−2	—	10+	—	?	
+Gruppo Maletti	5th Libyan Regt HQ	HQ	Maletti	f	D	(1)	—	(1)	0	(1)	—	—	—	—	−2	—	20	—	?	
+Gruppo Maletti	XVII Libyan Bn	Infantry	5 Libyan	x	D	5	—	5	1	1	—	—	—	—	−2	—	10	—	?	
+Gruppo Maletti	XIX Libyan Bn	Infantry	5 Libyan	x	D	5	—	5	1	1	—	—	—	—	−2	—	10	—	?	
+Gruppo Maletti	Sahariano Camel Regt HQ	HQ	Maletti	f	D	(1)	—	(1)	0	(1)	—	—	—	—	−2	—	20	—	?	
+Gruppo Maletti	1 Sahariano Camel Bn	Camel	Sahariano	zz	D	5	—	5	1	1	—	—	—	—	−2	—	10	—	?	
+Gruppo Maletti	2 Sahariano Camel Bn	Camel	Sahariano	zz	D	5	—	5	1	1	—	—	—	—	−2	—	10	—	?	
+Gruppo Maletti	3 Sahariano Camel Bn	Camel	Sahariano	zz	D	5	—	5	1	1	—	—	—	—	−2	—	10	—	?	
+Gruppo Maletti	1st Maletti Artillery Bn	Artillery	Maletti	mm	D	3	3 × 75/27 Gun (pre-GT63)	4	1	1	6	0	—	—	−2	—	15	15	1	
+Gruppo Maletti	2nd Maletti Artillery Bn	Artillery	Maletti	mm	D	2	2 × 75/18 Gun-Howitzer	4	1	0	6	0	—	—	−2	—	15	15	1	
+Libyan Tank Command (Babini Gruppo Corazzato)	Libyan Tank Command HQ	HQ	—	d	D	1	1 × M11/39	1	3	3	—	2	1	2	0	—	30*	20	2	
+Libyan Tank Command (Babini Gruppo Corazzato)	Aresca (1st) Regt HQ	HQ	LTC	d	D	1	1 × CV33 (L3/35)	1	1	2	—	0	0	1	0	—	30*	25	1	
+Libyan Tank Command (Babini Gruppo Corazzato)	XXI(L) Tank Bn	Tank	Aresca (1st)	k	D	9	9 × CV33 (L3/35)	9	1	2	—	0	0	1	0	—	30	25	1	
+Libyan Tank Command (Babini Gruppo Corazzato)	LXII(L) Tank Bn	Tank	Aresca (1st)	k	D	9	9 × CV33 (L3/35)	9	1	2	—	0	0	1	0	—	30	25	1	
+Libyan Tank Command (Babini Gruppo Corazzato)	LXIII(L) Tank Bn	Tank	Aresca (1st)	k	D	9	9 × CV33 (L3/35)	9	1	2	—	0	0	1	0	—	30	25	1	
+Libyan Tank Command (Babini Gruppo Corazzato)	I(M) Tank Bn	Tank	Aresca (1st)	l	D	7	7 × M11/39	7	3	3	—	2	1	2	0	—	30	20	2	
+Libyan Tank Command (Babini Gruppo Corazzato)	Trivioli (2nd) Regt HQ	HQ	LTC	d	D	1	1 × CV33 (L3/35)	1	1	2	—	0	0	1	0	—	30*	25	1	
+Libyan Tank Command (Babini Gruppo Corazzato)	IX(L) Tank Bn	Tank	Trivioli (2nd)	k	D	9	9 × CV33 (L3/35)	9	1	2	—	0	0	1	0	—	30	25	1	
+Libyan Tank Command (Babini Gruppo Corazzato)	XX(L) Tank Bn	Tank	Trivioli (2nd)	k	D	9	9 × CV33 (L3/35)	9	1	2	—	0	0	1	0	—	30	25	1	
+Libyan Tank Command (Babini Gruppo Corazzato)	LX(L) Tank Bn	Tank	Trivioli (2nd)	k	D	9	9 × CV33 (L3/35)	9	1	2	—	0	0	1	0	—	30	25	1	
+Libyan Tank Command (Babini Gruppo Corazzato)	LXI(L) Tank Bn	Tank	Trivioli (2nd)	k	D	9	9 × CV33 (L3/35)	9	1	2	—	0	0	1	0	—	30	25	1	
+Libyan Tank Command (Babini Gruppo Corazzato)	II(M) Tank Bn	Tank	Trivioli (2nd)	l	D	7	7 × M11/39	7	3	3	—	2	1	2	0	—	30	20	2	
+60th Sabratha Division	60th Div HQ	HQ	—	b	1/12	(1)	—	(1)	0	(1)	—	—	—	—	−1	—	30	—	?	
+60th Sabratha Division	85 Infantry Regt HQ	HQ	60	h	1/12	1	1 × 65/17 Gun	1	1	1	5	0	—	—	−1	—	20*	15	1	
+60th Sabratha Division	I/85 Infantry Bn	Infantry	85	u	1/12	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+60th Sabratha Division	II/85 Infantry Bn	Infantry	85	u	1/12	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+60th Sabratha Division	III/85 Infantry Bn	Infantry	85	u	1/12	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+60th Sabratha Division	86 Infantry Regt HQ	HQ	60	h	1/12	1	1 × 65/17 Gun	1	1	1	5	0	—	—	−1	—	20*	15	1	
+60th Sabratha Division	I/86 Infantry Bn	Infantry	86	u	1/12	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+60th Sabratha Division	II/86 Infantry Bn	Infantry	86	u	1/12	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+60th Sabratha Division	III/86 Infantry Bn	Infantry	86	u	1/12	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+60th Sabratha Division	60th Machinegun Bn	MG	60	bb	1/12	2	—	2	5	7	—	—	—	—	−1	—	8	—	?	
+60th Sabratha Division	60th Anti-tank Coy	AT	60	rr	1/12	2	2 × 47/32 Mod. 37	2	1	1	—	4	—	—	−1	—	15	15	1	
+60th Sabratha Division	42 Artillery Regt	Artillery	60	kk	1/12	6; 3; 3	6 × 75/27 Gun (pre-GT63); 3 × 100/17 Howitzer; 3 × Heavy AA (75/46 Mod. 34)	9+3	1; 1; (1)	1; 0; (1)	6; 8; —	0; 0; (5)	—; —; 2	—; —; —	−1	—	15	15; 15; 15	1; 1; 1	
+60th Sabratha Division	60th Engineer Bn	Engineer	60	bbb	1/12	(1)	—	(1)	0	(1)	—	—	—	—	−1	—	25	—	?	
+60th Sabratha Division	60th Bersaglieri Mitrg Coy	Recce	60	aaa	1/12	1	—	1	4	3	—	—	—	—	−1	—	25	—	?	
+64th Catanzaro Division	64th Div HQ	HQ	—	b	D	(1)	—	(1)	0	(1)	—	—	—	—	−1	—	30	—	?	
+64th Catanzaro Division	141 Infantry Regt HQ	HQ	64	h	D	1	1 × 65/17 Gun	1	1	1	5	0	—	—	−1	—	20*	15	1	
+64th Catanzaro Division	I/141 Infantry Bn	Infantry	141	u	D	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+64th Catanzaro Division	II/141 Infantry Bn	Infantry	141	u	D	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+64th Catanzaro Division	III/141 Infantry Bn	Infantry	141	u	D	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+64th Catanzaro Division	142 Infantry Regt HQ	HQ	64	h	D	1	1 × 65/17 Gun	1	1	1	5	0	—	—	−1	—	20*	15	1	
+64th Catanzaro Division	I/142 Infantry Bn	Infantry	142	u	D	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+64th Catanzaro Division	II/142 Infantry Bn	Infantry	142	u	D	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+64th Catanzaro Division	III/142 Infantry Bn	Infantry	142	u	D	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+64th Catanzaro Division	64th Machinegun Bn	MG	64	bb	D	2	—	2	5	7	—	—	—	—	−1	—	8	—	?	
+64th Catanzaro Division	64th Anti-tank Coy	AT	64	rr	D	2	2 × 47/32 Mod. 37	2	1	1	—	4	—	—	−1	—	15	15	1	
+64th Catanzaro Division	203 Artillery Regt	Artillery	64	kk	D	6; 3; 3	6 × 75/18 Gun-Howitzer; 3 × 105/28 Gun; 3 × Light AA (20mm M/35 Breda)	9+3	1; 1; (1)	0; 1; (1)	6; 9; —	0; 1; 2	—; —; 1	—; —; —	−1	—	15	15; 15; 15	1; 1; 1	
+64th Catanzaro Division	64th Engineer Bn	Engineer	64	bbb	D	(1)	—	(1)	0	(1)	—	—	—	—	−1	—	25	—	?	
+1 CCNN Division	1 CCNN Div HQ	HQ	—	g	D	1	—	1	—	—	—	—	—	—	0	—	20	—	?	
+1 CCNN Division	219 Legion HQ	HQ	1 CCNN	g	D	1	1 × 65/17 Gun	1	1	1	5	0	—	—	0	—	20	15	1	
+1 CCNN Division	129 Infantry Bn	Infantry	219	x	D	5	—	5	1	1	—	—	—	—	0	—	10	—	?	
+1 CCNN Division	133 Infantry Bn	Infantry	219	x	D	5	—	5	1	1	—	—	—	—	0	—	10	—	?	
+1 CCNN Division	146 Infantry Bn	Infantry	219	x	D	5	—	5	1	1	—	—	—	—	0	—	10	—	?	
+1 CCNN Division	233 Legion HQ	HQ	1 CCNN	g	D	1	1 × 65/17 Gun	1	1	1	5	0	—	—	0	—	20	15	1	
+1 CCNN Division	114 Infantry Bn	Infantry	233	x	D	5	—	5	1	1	—	—	—	—	0	—	10	—	?	
+1 CCNN Division	116 Infantry Bn	Infantry	233	x	D	5	—	5	1	1	—	—	—	—	0	—	10	—	?	
+1 CCNN Division	118 Infantry Bn	Infantry	233	x	D	5	—	5	1	1	—	—	—	—	0	—	10	—	?	
+1 CCNN Division	201 Machinegun Bn	MG	1 CCNN	bb	D	2	—	2	5	7	—	—	—	—	0	—	8	—	?	
+1 CCNN Division	201 Artillery Regt	Artillery	1 CCNN	kk	D	6; 3; 2	6 × 75/27 Gun (pre-GT63); 3 × 100/17 Howitzer; 2 × Heavy AA (75/46 Mod. 34)	9+3	1; 1; (1)	1; 0; (1)	6; 8; —	0; 0; (5)	—; —; 2	—; —; —	0	—	15	15; 15; 15	1; 1; 1	
+1 CCNN Division	201 Engineer Bn	Engineer	1 CCNN	bbb	D	(1)	—	(1)	0	(1)	—	—	—	—	0	—	25	—	?	
+1 CCNN Division	201 Bersaglieri Mitrg Coy	Recce	1 CCNN	aaa	D	1	—	1	4	3	—	—	—	—	0	—	25	—	?	
+2 CCNN Division	2 CCNN Div HQ	HQ	—	g	D	1	—	1	—	—	—	—	—	—	0	—	20	—	?	
+2 CCNN Division	238 Legion HQ	HQ	2 CCNN	g	D	1	1 × 65/17 Gun	1	1	1	5	0	—	—	0	—	20	15	1	
+2 CCNN Division	138 Infantry Bn	Infantry	238	x	D	5	—	5	1	1	—	—	—	—	0	—	10	—	?	
+2 CCNN Division	140 Infantry Bn	Infantry	238	x	D	5	—	5	1	1	—	—	—	—	0	—	10	—	?	
+2 CCNN Division	145 Infantry Bn	Infantry	238	x	D	5	—	5	1	1	—	—	—	—	0	—	10	—	?	
+2 CCNN Division	231 Legion HQ	HQ	2 CCNN	g	D	1	1 × 65/17 Gun	1	1	1	5	0	—	—	0	—	20	15	1	
+2 CCNN Division	131 Infantry Bn	Infantry	231	x	D	5	—	5	1	1	—	—	—	—	0	—	10	—	?	
+2 CCNN Division	132 Infantry Bn	Infantry	231	x	D	5	—	5	1	1	—	—	—	—	0	—	10	—	?	
+2 CCNN Division	135 Infantry Bn	Infantry	231	x	D	5	—	5	1	1	—	—	—	—	0	—	10	—	?	
+2 CCNN Division	202 Machinegun Bn	MG	2 CCNN	bb	D	2	—	2	5	7	—	—	—	—	0	—	8	—	?	
+2 CCNN Division	202 Artillery Regt	Artillery	2 CCNN	kk	D	3; 6; 2	3 × 75/18 Gun-Howitzer; 6 × 100/17 Howitzer; 2 × Heavy AA (75/46 Mod. 34)	9+3	1; 1; (1)	0; 0; (1)	6; 8; —	0; 0; (5)	—; —; 2	—; —; —	0	—	15	15; 15; 15	1; 1; 1	
+2 CCNN Division	202 Engineer Bn	Engineer	2 CCNN	bbb	D	(1)	—	(1)	0	(1)	—	—	—	—	0	—	25	—	?	
+2 CCNN Division	202 Bersaglieri Mitrg Coy	Recce	2 CCNN	aaa	D	1	—	1	4	3	—	—	—	—	0	—	25	—	?	
+4 CCNN Division	4 CCNN Div HQ	HQ	—	b	D	(1)	—	(1)	0	(1)	—	—	—	—	0	—	30	—	?	
+4 CCNN Division	240 Legion HQ	HQ	4 CCNN	h	D	1	1 × 65/17 Gun	1	1	1	5	0	—	—	0	—	20*	15	1	
+4 CCNN Division	70 Infantry Bn	Infantry	240	x	D	5	—	5	1	1	—	—	—	—	0	—	10	—	?	
+4 CCNN Division	119 Infantry Bn	Infantry	240	x	D	5	—	5	1	1	—	—	—	—	0	—	10	—	?	
+4 CCNN Division	176 Infantry Bn	Infantry	240	x	D	5	—	5	1	1	—	—	—	—	0	—	10	—	?	
+4 CCNN Division	270 Legion HQ	HQ	4 CCNN	h	D	1	1 × 65/17 Gun	1	1	1	5	0	—	—	0	—	20*	15	1	
+4 CCNN Division	3 Infantry Bn	Infantry	270	x	D	5	—	5	1	1	—	—	—	—	0	—	10	—	?	
+4 CCNN Division	17 Infantry Bn	Infantry	270	x	D	5	—	5	1	1	—	—	—	—	0	—	10	—	?	
+4 CCNN Division	170 Infantry Bn	Infantry	270	x	D	5	—	5	1	1	—	—	—	—	0	—	10	—	?	
+4 CCNN Division	204 Machinegun Bn	MG	4 CCNN	bb	D	2	—	2	5	7	—	—	—	—	0	—	8	—	?	
+4 CCNN Division	204 Artillery Regt	Artillery	4 CCNN	kk	D	6; 3; 2	6 × 75/18 Gun-Howitzer; 3 × 105/28 Gun; 2 × Heavy AA (75/46 Mod. 34)	9+3	1; 1; (1)	0; 1; (1)	6; 9; —	0; 1; (5)	—; —; 2	—; —; —	0	—	15	15; 15; 15	1; 1; 1	
+4 CCNN Division	204 Engineer Bn	Engineer	4 CCNN	bbb	D	(1)	—	(1)	0	(1)	—	—	—	—	0	—	25	—	?	
+3 CCNN Division dispersed elements (no divisional HQ counter)	250 Legion HQ	HQ	—	g	D	1	—	1	—	—	—	—	—	—	−2	—	20	—	?	
+3 CCNN Division dispersed elements (no divisional HQ counter)	81 Infantry Bn	Infantry	250	x	D	5	—	5	1	1	—	—	—	—	−2	—	10	—	?	
+3 CCNN Division dispersed elements (no divisional HQ counter)	156 Infantry Bn	Infantry	250	x	D	5	—	5	1	1	—	—	—	—	−2	—	10	—	?	
+3 CCNN Division dispersed elements (no divisional HQ counter)	158 Infantry Bn	Infantry	250	x	D	5	—	5	1	1	—	—	—	—	−2	—	10	—	?	
+3 CCNN Division dispersed elements (no divisional HQ counter)	203 Machinegun Bn	MG	—	bb	D	2	—	2	5	7	—	—	—	—	−2	—	8	—	?	
+3 CCNN Division dispersed elements (no divisional HQ counter)	214 Artillery Regt	Artillery	—	kk	D	6; 3	6 × 75/18 Gun-Howitzer; 3 × 100/17 Howitzer	9+3	1; 1	0; 0	6; 8	0; 0	—; —	—; —	−2	—	15	15; 15	1; 1	
+3 CCNN Division dispersed elements (no divisional HQ counter)	203 Engineer Bn	Engineer	—	bbb	D	(1)	—	(1)	0	(1)	—	—	—	—	−2	—	25	—	?	
+61st Sirte Division	61 Sirte Div HQ	HQ	—	b	3/10	(1)	—	(1)	0	(1)	—	—	—	—	−1	—	30	—	?	
+61st Sirte Division	69 Infantry Regt HQ	HQ	61	h	3/10	1	1 × 65/17 Gun	1	1	1	5	0	—	—	−1	—	20*	15	1	
+61st Sirte Division	I/69 Infantry Bn	Infantry	69	u	3/10	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+61st Sirte Division	II/69 Infantry Bn	Infantry	69	u	3/10	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+61st Sirte Division	III/69 Infantry Bn	Infantry	69	u	3/10	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+61st Sirte Division	70 Infantry Regt HQ	HQ	61	h	3/10	1	1 × 65/17 Gun	1	1	1	5	0	—	—	−1	—	20*	15	1	
+61st Sirte Division	I/70 Infantry Bn	Infantry	70	u	3/10	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+61st Sirte Division	II/70 Infantry Bn	Infantry	70	u	3/10	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+61st Sirte Division	III/70 Infantry Bn	Infantry	70	u	3/10	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+61st Sirte Division	61 Machinegun Bn	MG	61	bb	3/10	2	—	2	5	7	—	—	—	—	−1	—	8	—	?	
+61st Sirte Division	61 Anti-tank Coy	AT	61	rr	3/10	2	2 × 47/32 Mod. 37	2	1	1	—	4	—	—	−1	—	15	15	1	
+61st Sirte Division	43 Artillery Regt	Artillery	61	kk	3/10	6; 3; 6	6 × 75/27 Gun (pre-GT63); 3 × 100/17 Howitzer; 6 × Light AA (20mm M/35 Breda)	9+3	1; 1; (1)	1; 0; (1)	6; 8; —	0; 0; 2	—; —; 1	—; —; —	−1	—	15	15; 15; 15	1; 1; 1	
+61st Sirte Division	61 Engineer Bn	Engineer	61	bbb	3/10	(1)	—	(1)	0	(1)	—	—	—	—	−1	—	25	—	?	
+61st Sirte Division	61 Brs	Recce	61	aaa	3/10	1	—	1	4	3	—	—	—	—	−1	—	25	—	?	
+62nd Marmarica Division	62 Marmarica Div HQ	HQ	—	b	D	(1)	—	(1)	0	(1)	—	—	—	—	−1	—	30	—	?	
+62nd Marmarica Division	115 Infantry Regt HQ	HQ	62	h	D	1	1 × 65/17 Gun	1	1	1	5	0	—	—	−1	—	20*	15	1	
+62nd Marmarica Division	I/115 Infantry Bn	Infantry	115	u	D	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+62nd Marmarica Division	II/115 Infantry Bn	Infantry	115	u	D	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+62nd Marmarica Division	III/115 Infantry Bn	Infantry	115	u	D	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+62nd Marmarica Division	116 Infantry Regt HQ	HQ	62	h	D	1	1 × 65/17 Gun	1	1	1	5	0	—	—	−1	—	20*	15	1	
+62nd Marmarica Division	I/116 Infantry Bn	Infantry	116	u	D	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+62nd Marmarica Division	II/116 Infantry Bn	Infantry	116	u	D	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+62nd Marmarica Division	III/116 Infantry Bn	Infantry	116	u	D	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+62nd Marmarica Division	62 Machinegun Bn	MG	62	bb	D	2	—	2	5	7	—	—	—	—	−1	—	8	—	?	
+62nd Marmarica Division	62 Anti-tank Coy	AT	62	rr	D	2	2 × 47/32 Mod. 37	2	1	1	—	4	—	—	−1	—	15	15	1	
+62nd Marmarica Division	44 Artillery Regt	Artillery	62	kk	D	6; 3; 3	6 × 75/27 Gun (pre-GT63); 3 × 105/28 Gun; 3 × Light AA (20mm M/35 Breda)	9+3	1; 1; (1)	1; 1; (1)	6; 9; —	0; 1; 2	—; —; 1	—; —; —	−1	—	15	15; 15; 15	1; 1; 1	
+62nd Marmarica Division	62 Engineer Bn	Engineer	62	bbb	D	(1)	—	(1)	0	(1)	—	—	—	—	−1	—	25	—	?	
+63rd Cirene Division	63 Cirene Div HQ	HQ	—	b	D	(1)	—	(1)	0	(1)	—	—	—	—	−1	—	30	—	?	
+63rd Cirene Division	157 Infantry Regt HQ	HQ	63	h	D	1	1 × 65/17 Gun	1	1	1	5	0	—	—	−1	—	20*	15	1	
+63rd Cirene Division	I/157 Infantry Bn	Infantry	157	u	D	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+63rd Cirene Division	II/157 Infantry Bn	Infantry	157	u	D	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+63rd Cirene Division	III/157 Infantry Bn	Infantry	157	u	D	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+63rd Cirene Division	158 Infantry Regt HQ	HQ	63	h	D	1	1 × 65/17 Gun	1	1	1	5	0	—	—	−1	—	20*	15	1	
+63rd Cirene Division	I/158 Infantry Bn	Infantry	158	u	D	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+63rd Cirene Division	II/158 Infantry Bn	Infantry	158	u	D	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+63rd Cirene Division	III/158 Infantry Bn	Infantry	158	u	D	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+63rd Cirene Division	63 Machinegun Bn	MG	63	bb	D	2	—	2	5	7	—	—	—	—	−1	—	8	—	?	
+63rd Cirene Division	63 Anti-tank Coy	AT	63	rr	D	2	2 × 47/32 Mod. 37	2	1	1	—	4	—	—	−1	—	15	15	1	
+63rd Cirene Division	45 Artillery Regt	Artillery	63	kk	D	6; 3; 3	6 × 75/18 Gun-Howitzer; 3 × 100/17 Howitzer; 3 × Light AA (20mm M/35 Breda)	9+3	1; 1; (1)	0; 0; (1)	6; 8; —	0; 0; 2	—; —; 1	—; —; —	−1	—	15	15; 15; 15	1; 1; 1	
+63rd Cirene Division	63 Engineer Bn	Engineer	63	bbb	D	(1)	—	(1)	0	(1)	—	—	—	—	−1	—	25	—	?	
+63rd Cirene Division	63 Brs	Recce	63	aaa	D	1	—	1	4	3	—	—	—	—	−1	—	25	—	?	
+Compass-era independent Italian infantry/recce	XVIII Libyan Bn	Infantry	—	x	D	5	—	5	1	1	—	—	—	—	−2	—	10	—	?	
+Compass-era independent Italian infantry/recce	XXXII Libyan Bn	Infantry	—	x	D	5	—	5	1	1	—	—	—	—	−2	—	10	—	?	
+Compass-era independent Italian infantry/recce	XXXIII Libyan Bn	Infantry	—	x	2/10	5	—	5	1	1	—	—	—	—	−2	—	10	—	?	
+Compass-era independent Italian infantry/recce	XXXIV Libyan Bn	Infantry	—	x	2/12	5	—	5	1	1	—	—	—	—	−2	—	10	—	?	
+Compass-era independent Italian infantry/recce	XXXV Libyan Bn	Infantry	—	x	2/15	5	—	5	1	1	—	—	—	—	−2	—	10	—	?	
+Compass-era independent Italian infantry/recce	II/87 Fanterie Bn	Infantry	—	u	2/15	7	—	7	1	1	—	—	—	—	0	—	10	—	?	
+Compass-era independent Italian infantry/recce	10th Bersaglieri Regt HQ	HQ	—	c	1/11	(1)	—	(1)	(3)	(2)	—	(1)	—	(1)	+1	—	30*	—	?	
+Compass-era independent Italian infantry/recce	16th Bersaglieri Mtr Bn	Infantry	—	t	1/11	7	—	7	3	2	—	1	—	1	+1	—	10+	—	?	
+Compass-era independent Italian infantry/recce	34th Bersaglieri Mtr Bn	Infantry	—	t	1/11	7	—	7	3	2	—	1	—	1	+1	—	10+	—	?	
+Compass-era independent Italian infantry/recce	35th Bersaglieri Mtr Bn	Infantry	—	t	1/11	7	—	7	3	2	—	1	—	1	+1	—	10+	—	?	
+Compass-era independent Italian infantry/recce	22nd Bersaglieri Mitrg Coy	Infantry	—	aaa	1/10	1	—	1	4	3	—	—	—	—	+1	—	25	—	?	
+Compass-era independent Italian infantry/recce	Libyan Parachute Regt HQ	HQ	—	f	D	(1)	—	(1)	0	(1)	—	—	—	—	−2	—	20	—	?	
+Compass-era independent Italian infantry/recce	1st Libyan Parachute Bn	Infantry	—	x	D	5	—	5	1	1	—	—	—	—	−2	—	10	—	?	
+Compass-era independent Italian infantry/recce	1st Carabinieri Bn	Infantry	—	x	D	5	—	5	1	1	—	—	—	—	−2	—	10	—	?	
+Compass-era independent Italian infantry/recce	4th Fanterie Mtr Regt (4/10 Army)	Infantry	—	m	D	10	—	10	1	1	—	—	—	—	−1	—	10	—	?	
+Independent Italian tanks arriving through GT20	I(L) Tank Bn	Tank	—	?	1/18	4	4 × CV33 (L3/35)	?	1	2	—	0	0	1	0	—	?	25	1	
+Independent Italian tanks arriving through GT20	II(L) Tank Bn	Tank	—	?	1/18	4	4 × CV33 (L3/35)	?	1	2	—	0	0	1	0	—	?	25	1	
+Independent Italian tanks arriving through GT20	V(M) Tank Bn	Tank	—	?	3/13	7	7 × M13/40	?	3	3	—	3	1	3	0	—	?	20	2	
+Independent Italian tanks arriving through GT20	XXI(M) Tank Bn	Tank	—	?	3/17	7	7 × M13/40	?	3	3	—	3	1	3	0	—	?	20	2	
+132nd Ariete Division (theater arrival 1/18; not a Compass engagement claim)	Ariete (132nd) Div HQ	HQ	—	d	1/18	1	1 × M13/40	1	3	3	—	3	1	3	+1	—	30*	20	2	
+132nd Ariete Division (theater arrival 1/18; not a Compass engagement claim)	132 Regt Corazzata HQ	HQ	Ariete	d	1/18	1	1 × M13/40	1	3	3	—	3	1	3	+1	—	30*	20	2	
+132nd Ariete Division (theater arrival 1/18; not a Compass engagement claim)	VII(M) Tank Bn	Tank	132 RC	l	1/18	7	7 × M13/40	7	3	3	—	3	1	3	+1	—	30	20	2	
+132nd Ariete Division (theater arrival 1/18; not a Compass engagement claim)	VIII(M) Tank Bn	Tank	132 RC	l	1/18	7	7 × M13/40	7	3	3	—	3	1	3	+1	—	30	20	2	
+132nd Ariete Division (theater arrival 1/18; not a Compass engagement claim)	IX(M) Tank Bn	Tank	132 RC	l	1/18	7	7 × M13/40	7	3	3	—	3	1	3	+1	—	30	20	2	
+132nd Ariete Division (theater arrival 1/18; not a Compass engagement claim)	8th Bersaglieri Regt HQ	HQ	Ariete	c	1/18	(1)	—	(1)	(3)	(2)	—	(1)	—	(1)	+1	—	30*	—	?	
+132nd Ariete Division (theater arrival 1/18; not a Compass engagement claim)	3th Bersaglieri Mitrg Bn	Infantry	8 Brs	n	1/18	6	—	6	4	3	—	—	—	—	+1	—	25	—	?	
+132nd Ariete Division (theater arrival 1/18; not a Compass engagement claim)	5th Bersaglieri Mitrg Bn	Infantry	8 Brs	t	1/18	7	—	7	3	2	—	1	—	1	+1	—	10+	—	?	
+132nd Ariete Division (theater arrival 1/18; not a Compass engagement claim)	12th Bersaglieri Mitrg Bn	Infantry	8 Brs	t	1/18	7	—	7	3	2	—	1	—	1	+1	—	10+	—	?	
+132nd Ariete Division (theater arrival 1/18; not a Compass engagement claim)	2nd Anti-tank Bn	AT	Ariete	qq	1/18	6	6 × 47/32 Mod. 37	6	1	1	—	4	—	—	+1	—	15	15	1	
+132nd Ariete Division (theater arrival 1/18; not a Compass engagement claim)	RECo Nizza Cavalleria	Recce	Ariete	ww	1/18	6	—	6	3	2	—	—	—	1	+1	—	45	—	?	
+132nd Ariete Division (theater arrival 1/18; not a Compass engagement claim)	132nd Artillery Regt	Artillery	Ariete	kk	1/18	3; 3; 3; 6	3 × 75/27 Gun (pre-GT63); 3 × 75/18 Gun-Howitzer; 3 × 105/28 Gun; 6 × Light AA (20mm M/35 Breda)	9+3	1; 1; 1; (1)	1; 0; 1; (1)	6; 6; 9; —	0; 0; 1; 2	—; —; —; 1	—; —; —; —	+1	—	15	15; 15; 15; 15	1; 1; 1; 1	
+Saharan Detachment	Saharan Detachment HQ	HQ	—	b	D	(1)	—	(1)	0	(1)	—	—	—	—	+1	—	30	—	?	
+Saharan Detachment	1 Saharan/Libyan Bn	Infantry	Sahara	x	D	5	—	5	1	1	—	—	—	—	+1	—	10	—	?	
+Saharan Detachment	2 Saharan/Libyan Bn	Infantry	Sahara	x	D	5	—	5	1	1	—	—	—	—	+1	—	10	—	?	
+Saharan Detachment	Sahara Machinegun Bn	MG	Sahara	z	D	5	—	5	2	7	—	—	—	—	+1	—	8	—	?	
+Saharan Detachment	Sahara Mtr Machinegun Coy	MG	Sahara	hh	D	1	—	1	5	7	—	—	—	—	+1	—	8+	—	?	
+Saharan Detachment	Saharan Artillery Battery	Artillery	Sahara	mm	D	3; 2	3 × 65/17 Gun; 2 × Light AA (20mm M/35 Breda)	4	1; (1)	1; (1)	5; —	0; 2	—; 1	—; —	+1	—	15	15; 15	1; 1	
+Saharan Detachment	Meharisiti Camel Cavalry	Camel	Sahara	yy	D	2	—	5	1	1	—	—	—	—	+1	—	15	—	?	
+Independent Italian guns through GT20	6th GaF Artillery Regt	Artillery	—	mm	D	3	3 × 75/27 Gun (pre-GT63)	4	1	1	6	0	—	—	−2	—	15	15	1	
+Independent Italian guns through GT20	16th GaF Artillery Regt	Artillery	—	mm	D	2	2 × 75/18 Gun-Howitzer	4	1	0	6	0	—	—	−2	—	15	15	1	
+Independent Italian guns through GT20	22nd GaF Artillery Regt	Artillery	—	mm	D	3	3 × 75/27 Gun (pre-GT63)	4	1	1	6	0	—	—	−2	—	15	15	1	
+Independent Italian guns through GT20	42nd GaF Artillery Regt	Artillery	—	mm	D	4	4 × 100/17 Howitzer	4	1	0	8	0	—	—	−2	—	15	15	1	
+Independent Italian guns through GT20	350th GaF Artillery Regt	Artillery	—	mm	D	2	2 × 105/28 Gun	4	1	1	9	1	—	—	−2	—	15	15	1	
+Independent Italian guns through GT20	131st Artiglieri Bn	Infantry	—	mm	D	2	2 × 100/17 Howitzer	4	1	0	8	0	—	—	−1	—	15	15	1	
+Independent Italian guns through GT20	147th Artiglieri Bn	Infantry	—	mm	D	2	2 × 75/27 Gun (pre-GT63)	4	1	1	6	0	—	—	−1	—	15	15	1	
+Independent Italian guns through GT20	5th Bn, 1st Artiglieri	Infantry	—	mm	D	4	4 × 75/27 Gun (pre-GT63)	4	1	1	6	0	—	—	−1	—	15	15	1	
+Independent Italian guns through GT20	2nd Bn, 24th Artiglieri	Infantry	—	mm	D	3	3 × 75/27 Gun (pre-GT63)	4	1	1	6	0	—	—	−1	—	15	15	1	
+Independent Italian guns through GT20	1st Bn, 1 Arty Raggruppamento	Artillery	—	mm	D	3	3 × 75/27 Gun (pre-GT63)	4	1	1	6	0	—	—	−1	—	15	15	1	
+Independent Italian guns through GT20	2nd Bn, 1 Arty Raggruppamento	Artillery	—	mm	D	3	3 × 75/18 Gun-Howitzer	4	1	0	6	0	—	—	−1	—	15	15	1	
+Independent Italian guns through GT20	3rd Bn, 1 Arty Raggruppamento	Artillery	—	mm	D	3	3 × 105/28 Gun	4	1	1	9	1	—	—	−1	—	15	15	1	
+Independent Italian guns through GT20	4th Bn, 1 Arty Raggruppamento	Artillery	—	mm	D	3	3 × 100/17 Howitzer	4	1	0	8	0	—	—	−1	—	15	15	1	
+Independent Italian guns through GT20	X Corps Artillery Regt	Artillery	—	kk	D	4	4 × 100/17 Howitzer	9+3	1	0	8	0	—	—	−2	—	15	15	1	
+Independent Italian guns through GT20	XXI Corps Artillery Regt	Artillery	—	kk	D	3; 6; 3	3 × 75/27 Gun (pre-GT63); 6 × 100/17 Howitzer; 3 × Light AA (20mm M/35 Breda)	9+3	1; 1; (1)	1; 0; (1)	6; 8; —	0; 0; 2	—; —; 1	—; —; —	0	—	15	15; 15; 15	1; 1; 1	
+Independent Italian guns through GT20	XXII Corps Artillery Regt	Artillery	—	kk	D	9; 3	9 × 100/17 Howitzer; 3 × Light AA (20mm M/35 Breda)	9+3	1; (1)	0; (1)	8; —	0; 2	—; 1	—; —	0	—	15	15; 15	1; 1	
+Independent Italian guns through GT20	XXIII Corps Artillery Regt	Artillery	—	kk	D	9; 3	9 × 100/17 Howitzer; 3 × Light AA (20mm M/35 Breda)	9+3	1; (1)	0; (1)	8; —	0; 2	—; 1	—; —	0	—	15	15; 15	1; 1	
+Independent Italian guns through GT20	XXV Corps Artillery Regt	Artillery	—	kk	2/9	9; 3	9 × 105/28 Gun; 3 × Light AA (20mm M/35 Breda)	9+3	1; (1)	1; (1)	9; —	1; 2	—; 1	—; —	0	—	15	15; 15	1; 1	
+Independent Italian guns through GT20	XXVI Corps Artillery Regt	Artillery	—	kk	D	9; 3	9 × 75/27 Gun (pre-GT63); 3 × Light AA (20mm M/35 Breda)	9+3	1; (1)	1; (1)	6; —	0; 2	—; 1	—; —	0	—	15	15; 15	1; 1	
+Benghazi Garrison	II Libyan Coastal Defense Bn	Infantry	—	x	D	5	—	5	1	1	—	—	—	—	−3	—	10	—	?	
+Benghazi Garrison	VII Coastal Defense Arty/AA Group	AA	—	tt	D	6	6 × I Light AA	6	(1)	(1)	—	2	1	—	−3	—	15	0+	1	
+Benghazi Garrison	XX Corps Artillery Regt	Artillery	—	ll	D	6	6 × 100/17 Howitzer	9	1	0	8	0	—	—	−3	—	15	15	1	
+Benghazi Garrison	VIII/II Engineer Bn	Engineer	—	bb	D	2	—	2	5	7	—	—	—	—	−3	—	8	—	?	
+Tobruk Garrison	31 GaF HQ	HQ	—	f	D	(1)	—	(1)	0	(1)	—	—	—	—	−3	—	20	—	?	
+Tobruk Garrison	I/31 GaF Bn	Infantry	31 GaF	x	D	5	—	5	1	1	—	—	—	—	−3	—	10	—	?	
+Tobruk Garrison	II/31 GaF Bn	Infantry	31 GaF	x	D	5	—	5	1	1	—	—	—	—	−3	—	10	—	?	
+Tobruk Garrison	III/31 GaF Bn	Infantry	31 GaF	x	D	5	—	5	1	1	—	—	—	—	−3	—	10	—	?	
+Tobruk Garrison	32 GaF HQ	HQ	—	f	D	(1)	—	(1)	0	(1)	—	—	—	—	−3	—	20	—	?	
+Tobruk Garrison	I/32 GaF Bn	Infantry	32 GaF	v	D	6	—	6	1	1	—	—	—	—	−3	—	10	—	?	
+Tobruk Garrison	II/32 GaF Bn	Infantry	32 GaF	v	D	6	—	6	1	1	—	—	—	—	−3	—	10	—	?	
+Tobruk Garrison	III/32 GaF Bn	Infantry	32 GaF	v	D	6	—	6	1	1	—	—	—	—	−3	—	10	—	?	
+Tobruk Garrison	Marine Regimental HQ	HQ	—	f	D	(1)	—	(1)	0	(1)	—	—	—	—	−3	—	20	—	?	
+Tobruk Garrison	1 Marine Bn	Infantry	Marines	x	D	5	—	5	1	1	—	—	—	—	−3	—	10	—	?	
+Tobruk Garrison	2 Marine Bn	Infantry	Marines	x	D	5	—	5	1	1	—	—	—	—	−3	—	10	—	?	
+Tobruk Garrison	3 Marine Bn	Infantry	Marines	x	D	5	—	5	1	1	—	—	—	—	−3	—	10	—	?	
+Tobruk Garrison	XXXI Libyan Coastal Defense Bn	Infantry	—	x	D	5	—	5	1	1	—	—	—	—	−3	—	10	—	?	
+Tobruk Garrison	5 Artiglieri Regt	Infantry	—	mm	D	2	2 × 100/17 Howitzer	4	1	0	8	0	—	—	−3	—	15	15	1	
+Tobruk Garrison	6 Artiglieri Regt	Infantry	—	mm	D	2	2 × 149mm Vichy French	4	0	1	10	1	—	—	−3	—	15	15	1	
+Tobruk Garrison	7 Artiglieri Regt	Infantry	—	mm	D	2	2 × 149/13 Howitzer	4	1	0	15	0	—	—	−3	—	15	15	1	
+Tobruk Garrison	1 Tobruk Coastal Defense Arty Group	Artillery	—	pp	D	2	2 × 149/13 Howitzer	8 AA	—	—	15	0	—	—	−3	—	0	0	1	
+Tobruk Garrison	2 Tobruk Coastal Defense Arty Group	Artillery	—	pp	D	6; 6	6 × 100/17 Howitzer; 6 × I Light AA	8 AA	—	—	8; —	0; 2	—; 1	—; —	−3	—	0	0; 0	1; 1	
+Tobruk Garrison	3 Tobruk Coastal Defense Arty Group	Artillery	—	pp	D	4; 8	4 × 75/18 Gun-Howitzer; 8 × I Light AA	8 AA	—	—	6; —	0; 2	—; 1	—; —	−3	—	0	0; 0	1; 1	
+Tobruk Garrison	4 Tobruk Coastal Defense Arty Group	Artillery	—	pp	D	6; 4	6 × 105/28 Gun; 4 × I Heavy AA	8 AA	—	—	9; —	1; (5)	—; 2	—; —	−3	—	0	0; 0	1; 0	
+Tobruk Garrison	5 Tobruk Coastal Defense Arty Group	Artillery	—	pp	D	6; 2	6 × 149/13 Howitzer; 2 × I Heavy AA	8 AA	—	—	15; —	0; (5)	—; 2	—; —	−3	—	0	0; 0	1; 0	
+Tobruk Garrison	Tobruk Light AA Bn	AA	—	ss	D	8	8 × I Light AA	8	(1)	(1)	—	2	1	—	−3	—	15	0+	1	
+Tobruk Garrison	San Giorgio	Naval	—	?	?	?	—	?	?	?	?	?	?	?	?	—	?	—	?	
+Bardia Garrison	30th GaF HQ	HQ	—	f	D	(1)	—	(1)	0	(1)	—	—	—	—	−3	—	20	—	?	
+Bardia Garrison	I/30 GaF Bn	Infantry	30 GaF	u	D	7	—	7	1	1	—	—	—	—	−3	—	10	—	?	
+Bardia Garrison	II/30 GaF Bn	Infantry	30 GaF	u	D	7	—	7	1	1	—	—	—	—	−3	—	10	—	?	
+Bardia Garrison	III/30 GaF Bn	Infantry	30 GaF	u	D	7	—	7	1	1	—	—	—	—	−3	—	10	—	?	
+Bardia Garrison	VEC Machinegun Bn	MG	—	aa	D	3	—	3	2	3	—	—	—	—	−3	—	8	—	?	
+Bardia Garrison	30 GaF Anti-tank Bn	AT	—	qq	D	6	6 × 47/32 Mod. 37	6	1	1	—	4	—	—	−3	—	15	15	1	
+Bardia Garrison	8 GaF Artillery Regt	Artillery	—	ll	D	4	4 × 100/17 Howitzer	9	1	0	8	0	—	—	−3	—	15	15	1	
+Bardia Garrison	9 GaF Artillery Regt	Artillery	—	ll	D	4; 2	4 × 100/17 Howitzer; 2 × 75/27 Gun (pre-GT63)	9	1; 1	0; 1	8; 6	0; 0	—; —	—; —	−3	—	15	15; 15	1; 1	
+Bardia Garrison	10 GaF Artillery Regt	Artillery	—	ll	D	4; 3	4 × 105/28 Gun; 3 × 100/17 Howitzer	9	1; 1	1; 0	9; 8	1; 0	—; —	—; —	−3	—	15	15; 15	1; 1	
+Bardia Garrison	V Coastal Defense Arty Group	Artillery	—	pp	D	1; 1; 1	1 × 75/27 Gun (pre-GT63); 1 × 100/17 Howitzer; 1 × 105/28 Gun	8 AA	—	—	6; 8; 9	0; 0; 1	—; —; —	—; —; —	−3	—	0	0; 0; 0	1; 1; 1	
+Bardia Garrison	XVII Anti-air Group	AA	—	ss	D	8	8 × Light AA (20mm M/35 Breda)	8	(1)	(1)	—	2	1	—	−3	—	15	15	1	
+Derna Garrison	54th Territorial Infantry Regt	Infantry	—	m	D	10	—	10	1	1	—	—	—	—	−3	—	10	—	?	
+Derna Garrison	IV Coastal Defense Arty Group	Artillery	—	pp	D	5	5 × 75/18 Gun-Howitzer	8 AA	—	—	6	0	—	—	−3	—	0	0	1	
+Derna Garrison	VI Coastal Defense Arty Group	Artillery	—	pp	D	2	2 × 75/18 Gun-Howitzer	8 AA	—	—	6	0	—	—	−3	—	0	0	1	
+Derna Garrison	XV Coastal Defense AA Group	AA	—	tt	D	6	6 × Light AA (20mm M/35 Breda)	6	(1)	(1)	—	2	1	—	−3	—	15	15	1	
+Giarabub Oasis Complex Garrison	Giarabub Oasis Mtr MG Bn	MG	—	hh	D	1	—	1	5	7	—	—	—	—	0	—	8+	—	?	
+Giarabub Oasis Complex Garrison	Giarabub Oasis Infantry Bn	Infantry	—	gg	D	1	—	1	1	1	—	—	—	—	0	—	10	—	?	
+Giarabub Oasis Complex Garrison	Giarabub Oasis MG Bn	MG	—	y	D	4	—	6	4	6	—	—	—	—	0	—	8	—	?	
+Giarabub Oasis Complex Garrison	Giarabub Oasis Anti-tank Coy	AT	—	rr	D	2	2 × 47/32 Mod. 37	2	1	1	—	4	—	—	0	—	15	15	1	
+Giarabub Oasis Complex Garrison	Giarabub Oasis Artillery Battery	Artillery	—	mm	D	1	1 × 65/17 Gun	4	1	1	5	0	—	—	0	—	15	15	1	
+Giarabub Oasis Complex Garrison	Giarabub Oasis Anti-Air Battery	AA	—	uu	D	3	3 × Light AA (20mm M/35 Breda)	3	(1)	(1)	—	2	1	—	0	—	15	15	1	
+Minor Italian garrisons	Sceferzen Oasis Garrison Bn	Infantry	—	dd	D	1	—	1	2	2	5	1	1	—	−3	—	15	—	?	
+Minor Italian garrisons	Fort Maddalena Garrison Bn	Infantry	—	q	D	2	—	3	3	3	6	4	1	—	−3	—	15	—	?	
+Minor Italian garrisons	EGUG Garrison Bn (el Grein)	Infantry	—	ee	D	1	—	1	2	2	—	4	1	—	−3	—	15	—	?	
+Minor Italian garrisons	Mechili Garrison Bn	Infantry	—	r	D	2	—	3	1	2	6	4	1	—	−3	—	15	—	?	
+Minor Italian garrisons	Benina AA Battery	AA	—	uu	D	2	2 × Light AA (20mm M/35 Breda)	3	(1)	(1)	—	2	1	—	−3	—	15	15	1	
+Minor Italian garrisons	Soluch Garrison Anti-tank Coy	AT	—	rr	D	2	2 × 47/32 Mod. 37	2	1	1	—	4	—	—	−3	—	15	15	1	
+Minor Italian garrisons	Soluch Garrison Arty Regt	Artillery	—	jj	D	12	12 × 100/17 Howitzer	12	1	0	8	0	—	—	−3	—	15	15	1	
+Independent Blackshirt arrival through GT20	140th CCNN Bn	Infantry	—	x	3/13	5	—	5	1	1	—	—	—	—	0	—	10	—	?	
+1st Armored Division	1st Armored Div HQ	HQ		b		1	1 × Stuart		4	4	—	4	1	3	+2	+1	30*	35		
+1st Armored Division	2nd Armored Bde HQ	HQ		b		1	1 × Stuart		4	4	—	4	1	3	+2	+1	30*	35		
+1st Armored Division	2nd Bays	Tank		g		8; 2	8 × Crusader I; 2 × A13		3; 2	4; 3	—; —	3; 3	1; 0	3; 2	+2	+1	25	25; 30		
+1st Armored Division	10th Royal Hussars	Tank		g		9; 1	9 × Crusader I; 1 × A13		3; 2	4; 3	—; —	3; 3	1; 0	3; 2	+2	+1	25	25; 30		
+1st Armored Division	9th Lancers	Tank		g		10	10 × Stuart		4	4	—	4	1	3	+2	+1	25	35		
+1st Armored Division	1st Rifle Brigade	Infantry		l		6	—		2	2	—	—	—	—	+2	+1	10+	—		
+1st Armored Division	2nd KRRC	Infantry		l		6	—		2	2	—	—	—	—	+2	+1	10+	—		
+1st Armored Division	1st Support Group HQ	HQ		a		—	—		—	—	—	—	—	—	+2	+1	30	—		
+1st Armored Division	76th Anti-tank Regt	Anti-tank		aa		8	8 × 2-pdr		1	1	—	4	—	—	+2	+1	15	15		
+1st Armored Division	11th Royal Horse Arty	Artillery		x		6	6 × 25-pdr		1	1	8	5	—	—	+2	+1	20	15		
+1st Armored Division	61st Light AA Regt	Light AA		ee		6	6 × Light AA		(1)	(1)	—	(1)	1	—	+2	+1	15	15		
+1st Armored Division	12th Lancers Bn	Recce		ll		8	—		2	3	—	—	—	1	+2	+1	45	—		
+8th Armored Division	8th Armored Div HQ	HQ		d		1	1 × Crusader II		4	4	—	3	1	4	+1	0	20*	25		
+8th Armored Division	23rd Armored Bde HQ	HQ		d		1	1 × Crusader II		4	4	—	3	1	4	+1	0	20*	25		
+8th Armored Division	24th Armored Bde HQ	HQ		d		1	1 × Crusader II		4	4	—	3	1	4	+1	0	20*	25		
+8th Armored Division	40th Royal Tank Regt	Tank		g		1; 9	1 × Matilda; 9 × Valentine		3; 3	4; 4	—; —	3; 3	0; 0	6; 5	+1	0	25	15; 15		
+8th Armored Division	46th Royal Tank Regt	Tank		g		1; 9	1 × Matilda; 9 × Valentine		3; 3	4; 4	—; —	3; 3	0; 0	6; 5	+1	0	25	15; 15		
+8th Armored Division	50th Royal Tank Regt	Tank		g		1; 9	1 × Matilda; 9 × Valentine		3; 3	4; 4	—; —	3; 3	0; 0	6; 5	+1	0	25	15; 15		
+8th Armored Division	41st Royal Tank Regt	Tank		g		1; 9	1 × Matilda; 9 × Valentine		3; 3	4; 4	—; —	3; 3	0; 0	6; 5	+1	0	25	15; 15		
+8th Armored Division	45th Royal Tank Regt	Tank		g		1; 9	1 × Matilda; 9 × Valentine		3; 3	4; 4	—; —	3; 3	0; 0	6; 5	+1	0	25	15; 15		
+8th Armored Division	47th Royal Tank Regt	Tank		g		1; 9	1 × Matilda; 9 × Valentine		3; 3	4; 4	—; —	3; 3	0; 0	6; 5	+1	0	25	15; 15		
+8th Armored Division	7th Rifle Brigade	Infantry		l		6	—		2	2	—	—	—	—	+1	0	10+	—		
+8th Armored Division	11th KRRC	Infantry		l		6	—		2	2	—	—	—	—	+1	0	10+	—		
+8th Armored Division	2nd Derbyshire Yeomanry	Recce		hh		8	—		3	3	—	1	—	2	+1	0	45	—		
+44th (Home Counties) Infantry Division	44th Infantry Div HQ	HQ		a		—	—		—	—	—	—	—	—	+2	—	30	—		
+44th (Home Counties) Infantry Division	131st Infantry Bde HQ	HQ		a		—	—		—	—	—	—	—	—	+2	—	30	—		
+44th (Home Counties) Infantry Division	132nd Infantry Bde HQ	HQ		a		—	—		—	—	—	—	—	—	+2	—	30	—		
+44th (Home Counties) Infantry Division	133rd Infantry Bde HQ	HQ		a		—	—		—	—	—	—	—	—	+2	—	30	—		
+44th (Home Counties) Infantry Division	1/5 Queens	Infantry		m		6	—		2	2	—	—	—	—	+2	—	10	—		
+44th (Home Counties) Infantry Division	1/6 Queens	Infantry		m		6	—		2	2	—	—	—	—	+2	—	10	—		
+44th (Home Counties) Infantry Division	1/7 Queens	Infantry		m		6	—		2	2	—	—	—	—	+2	—	10	—		
+44th (Home Counties) Infantry Division	4th Royal West Kents	Infantry		m		6	—		2	2	—	—	—	—	+2	—	10	—		
+44th (Home Counties) Infantry Division	5th Royal West Kents	Infantry		m		6	—		2	2	—	—	—	—	+2	—	10	—		
+44th (Home Counties) Infantry Division	2nd Buffs	Infantry		m		6	—		2	2	—	—	—	—	+2	—	10	—		
+44th (Home Counties) Infantry Division	2nd Royal Sussex	Infantry		m		6	—		2	2	—	—	—	—	+2	—	10	—		
+44th (Home Counties) Infantry Division	4th Royal Sussex	Infantry		m		6	—		2	2	—	—	—	—	+2	—	10	—		
+44th (Home Counties) Infantry Division	5th Royal Sussex	Infantry		m		6	—		2	2	—	—	—	—	+2	—	10	—		
+44th (Home Counties) Infantry Division	6th Cheshire MG Bn	MG		u		3	—		4	6	—	—	—	—	+2	—	8	—		
+44th (Home Counties) Infantry Division	44th Recce Regt	Recce		ll		8	—		2	3	—	—	—	1	+2	—	45	—		
+44th (Home Counties) Infantry Division	57th Anti-tank Regt	Anti-tank		aa		6; 2	6 × 6-pdr; 2 × 2-pdr		1; 1	1; 1	—; —	7; 4	—; —	—; —	+2	—	15	15; 15		
+44th (Home Counties) Infantry Division	57th Field Artillery Regt	Artillery		x		6	6 × 25-pdr		1	1	8	5	—	—	+2	—	20	15		
+44th (Home Counties) Infantry Division	58th Field Artillery Regt	Artillery		x		6	6 × 25-pdr		1	1	8	5	—	—	+2	—	20	15		
+44th (Home Counties) Infantry Division	65th Field Artillery Regt	Artillery		x		6	6 × 25-pdr		1	1	8	5	—	—	+2	—	20	15		
+44th (Home Counties) Infantry Division	30th Light AA Regt	Light AA		ee		6	6 × Light AA		(1)	(1)	—	(1)	1	—	+2	—	15	15		
+10th Armored Division	10th Armored Div HQ	HQ		b		1	1 × Stuart		4	4	—	4	1	3	+1	−1	30*	35		
+10th Armored Division	8th Armored Bde HQ	HQ		b		1	1 × Stuart		4	4	—	4	1	3	+1	−1	30*	35		
+10th Armored Division	9th Armored Bde HQ	HQ		b		1	1 × Stuart		4	4	—	4	1	3	+1	−1	30*	35		
+10th Armored Division	Nottinghamshire Yeoman	Tank		g		9	9 × Grant		6	5	—	7	1	4	+1	−1	25	20		
+10th Armored Division	Royal Wiltshire Yeoman	Tank		g		9	9 × Grant		6	5	—	7	1	4	+1	−1	25	20		
+10th Armored Division	Warwick Yeoman	Tank		g		9	9 × Grant		6	5	—	7	1	4	+1	−1	25	20		
+10th Armored Division	Staffordshire Yeoman	Tank		g		8; 2	8 × Grant; 2 × Crusader II		6; 4	5; 4	—; —	7; 3	1; 1	4; 4	+1	−1	25	20; 25		
+10th Armored Division	Royal Scots Greys	Tank		g		5; 4	5 × Grant; 4 × Stuart		6; 4	5; 4	—; —	7; 4	1; 1	4; 3	+1	−1	25	20; 35		
+50th (Northumbrian) Infantry Division	50th Infantry Div HQ	HQ		a		—	—		—	—	—	—	—	—	+1	—	30	—		
+50th (Northumbrian) Infantry Division	69th Infantry Bde HQ	HQ		a		—	—		—	—	—	—	—	—	+1	—	30	—		
+50th (Northumbrian) Infantry Division	150th Infantry Bde HQ	HQ		a		—	—		—	—	—	—	—	—	+1	—	30	—		
+50th (Northumbrian) Infantry Division	151st Infantry Bde HQ	HQ		a		—	—		—	—	—	—	—	—	+1	—	30	—		
+50th (Northumbrian) Infantry Division	5th East Yorkshires	Infantry		m		6	—		2	2	—	—	—	—	+1	—	10	—		
+50th (Northumbrian) Infantry Division	6th Green Howards	Infantry		m		6	—		2	2	—	—	—	—	+1	—	10	—		
+50th (Northumbrian) Infantry Division	7th Green Howards	Infantry		m		6	—		2	2	—	—	—	—	+1	—	10	—		
+50th (Northumbrian) Infantry Division	4th East Yorkshires	Infantry		m		6	—		2	2	—	—	—	—	+1	—	10	—		
+50th (Northumbrian) Infantry Division	4th Green Howards	Infantry		m		6	—		2	2	—	—	—	—	+1	—	10	—		
+50th (Northumbrian) Infantry Division	5th Green Howards	Infantry		m		6	—		2	2	—	—	—	—	+1	—	10	—		
+50th (Northumbrian) Infantry Division	6th Durham Light Inf	Infantry		m		6	—		2	2	—	—	—	—	+1	—	10	—		
+50th (Northumbrian) Infantry Division	8th Durham Light Inf	Infantry		m		6	—		2	2	—	—	—	—	+1	—	10	—		
+50th (Northumbrian) Infantry Division	9th Durham Light Inf	Infantry		m		6	—		2	2	—	—	—	—	+1	—	10	—		
+50th (Northumbrian) Infantry Division	2nd Cheshire MG Bn	MG		u		4 (overstrength)	—		4	6	—	—	—	—	+1	—	8	—		
+50th (Northumbrian) Infantry Division	50th Recce Regt	Recce		ll		6 (understrength)	—		2	3	—	—	—	1	+1	—	45	—		
+50th (Northumbrian) Infantry Division	72nd Field Artillery Regt	Artillery		x		6	6 × 25-pdr		1	1	8	5	—	—	+1	—	20	15		
+50th (Northumbrian) Infantry Division	74th Field Artillery Regt	Artillery		x		6	6 × 25-pdr		1	1	8	5	—	—	+1	—	20	15		
+50th (Northumbrian) Infantry Division	124th Field Artillery Regt	Artillery		x		6	6 × 25-pdr		1	1	8	5	—	—	+1	—	20	15		
+1st Army Tank Brigade	1st Army Tank Bde HQ	HQ		d		1	1 × A9		3	3	—	3	1	—	+1	0	20*	25		
+1st Army Tank Brigade	8th Royal Tank Regt	Tank		g		10	10 × Matilda		3	4	—	3	0	6	+1	0	25	15		
+1st Army Tank Brigade	42nd Royal Tank Regt	Tank		g		10	10 × Matilda		3	4	—	3	0	6	+1	0	25	15		
+1st Army Tank Brigade	44th Royal Tank Regt	Tank		g		10	10 × Matilda		3	4	—	3	0	6	+1	0	25	15		
+51st (Highland) Infantry Division	51st Infantry Div HQ	HQ		a		—	—		—	—	—	—	—	—	+1	—	30	—		
+51st (Highland) Infantry Division	152nd Infantry Bde HQ	HQ		a		—	—		—	—	—	—	—	—	+1	—	30	—		
+51st (Highland) Infantry Division	153rd Infantry Bde HQ	HQ		a		—	—		—	—	—	—	—	—	+1	—	30	—		
+51st (Highland) Infantry Division	154th Infantry Bde HQ	HQ		a		—	—		—	—	—	—	—	—	+1	—	30	—		
+51st (Highland) Infantry Division	2nd Seaforth Highlander	Infantry		m		6	—		2	2	—	—	—	—	+1	—	10	—		
+51st (Highland) Infantry Division	5th Seaforth Highlander	Infantry		m		6	—		2	2	—	—	—	—	+1	—	10	—		
+51st (Highland) Infantry Division	5th Cameron Highlander	Infantry		m		6	—		2	2	—	—	—	—	+1	—	10	—		
+51st (Highland) Infantry Division	5th Black Watch	Infantry		m		6	—		2	2	—	—	—	—	+1	—	10	—		
+51st (Highland) Infantry Division	1st Gordons	Infantry		m		6	—		2	2	—	—	—	—	+1	—	10	—		
+51st (Highland) Infantry Division	5/7 Gordon	Infantry		m		6	—		2	2	—	—	—	—	+1	—	10	—		
+51st (Highland) Infantry Division	1st Black Watch	Infantry		m		6	—		2	2	—	—	—	—	+1	—	10	—		
+51st (Highland) Infantry Division	7th Black Watch	Infantry		m		6	—		2	2	—	—	—	—	+1	—	10	—		
+51st (Highland) Infantry Division	7th Argyll & Sutherland	Infantry		m		6	—		2	2	—	—	—	—	+1	—	10	—		
+51st (Highland) Infantry Division	1/7 Middlesex MG Bn	MG		u		3	—		4	6	—	—	—	—	+1	—	8	—		
+51st (Highland) Infantry Division	51st Recce Regt	Recce		ll		8	—		2	3	—	—	—	1	+1	—	45	—		
+51st (Highland) Infantry Division	61st Anti-tank Regt	Anti-tank		aa		6; 2	6 × 6-pdr; 2 × 2-pdr		1; 1	1; 1	—; —	7; 4	—; —	—; —	+1	—	15	15; 15		
+51st (Highland) Infantry Division	126th Field Artillery Regt	Artillery		x		6	6 × 25-pdr		1	1	8	5	—	—	+1	—	20	15		
+51st (Highland) Infantry Division	127th Field Artillery Regt	Artillery		x		6	6 × 25-pdr		1	1	8	5	—	—	+1	—	20	15		
+51st (Highland) Infantry Division	128th Field Artillery Regt	Artillery		x		6	6 × 25-pdr		1	1	8	5	—	—	+1	—	20	15		
+51st (Highland) Infantry Division	40th Light AA Regt	Light AA		ee		6	6 × Light AA		(1)	(1)	—	(1)	1	—	+1	—	15	15		
+70th Infantry Division later counters	70th Infantry Div HQ	HQ		a		—	—		—	—	—	—	—	—	+1	—	30	—		
+70th Infantry Division later counters	14th Infantry Bde HQ	HQ		c		3	3 × 4.5 how		1	0	9	0	—	—	+1	—	30	15		
+70th Infantry Division later counters	1st Bedfords & Herts	Infantry		m		6	—		2	2	—	—	—	—	+1	—	10	—		
+70th Infantry Division later counters	2nd Yorks & Lancashires	Infantry		m		6	—		2	2	—	—	—	—	+1	—	10	—		
+70th Infantry Division later counters	2nd Black Watch	Infantry		m		6	—		2	2	—	—	—	—	+1	—	10	—		
+70th Infantry Division later counters	4th Borderers	Infantry		m		6	—		2	2	—	—	—	—	+1	—	10	—		
+70th Infantry Division later counters	14th Bde Anti-tank Coy	Anti-tank		dd		2	2 × 2-pdr		1	1	—	4	—	—	+1	—	15	15		
+70th Infantry Division later counters	16th Bde Anti-tank Coy	Anti-tank		dd		2	2 × 2-pdr		1	1	—	4	—	—	+1	—	15	15		
+70th Infantry Division later counters	23rd Bde Anti-tank Coy	Anti-tank		dd		2	2 × 2-pdr		1	1	—	4	—	—	+1	—	15	15		
+70th Infantry Division later counters	23rd Infantry Bde HQ	HQ		c		3	3 × 25-pdr		1	1	8	5	—	—	+1	—	30	15		
+22nd Armored Brigade	2nd Ryl Gloucester Hussars	Tank		g		9; 1	9 × Crusader I; 1 × A9		3; 3	4; 3	—; —	3; 3	1; 1	3; —	+2	+1	25	25; 25		
+22nd Armored Brigade	3rd CLY Sharpshooters	Tank		g		9; 1	9 × Crusader I; 1 × A9		3; 3	4; 3	—; —	3; 3	1; 1	3; —	+2	+1	25	25; 25		
+22nd Armored Brigade	4th CLY Sharpshooters	Tank		g		9; 1	9 × Crusader I; 1 × A9		3; 3	4; 3	—; —	3; 3	1; 1	3; —	+2	+1	25	25; 25		
+22nd Armored Brigade	22nd Armored Bde HQ	HQ		d		1	1 × A10		3	3	—	3	1	2	+2	+1	20*	15		
+Independent anti-tank	13th Anti-tank Regt	Anti-tank		aa		8	8 × 6-pdr		1	1	—	7	—	—	+1	—	15	15		
+Independent anti-tank	84th Anti-tank Regt	Anti-tank		aa		8	8 × 6-pdr		1	1	—	7	—	—	+1	—	15	15		
+Independent anti-tank	95th Anti-tank Regt	Anti-tank		aa		8	8 × 2-pdr		1	1	—	4	—	—	+1	—	15	15		
+Independent anti-tank	102nd Anti-tank Regt	Anti-tank		aa		8	8 × 2-pdr		1	1	—	4	—	—	+1	—	15	15		
+Independent anti-tank	73rd Anti-tank Regt	Anti-tank		z		2; 8	2 × 18-pdr; 8 × 2-pdr		0; 1	1; 1	7; —	(2); 4	—; —	—; —	+1	—	15	15; 15		
+Independent infantry and recce	4th Royal Tank Regt	Tank		g		10	10 × Matilda		3	4	—	3	0	6	+1	—	25	15		
+Independent infantry and recce	10th, QVO Guides	Recce		mm		6	—		3	3	—	1	—	2	+1	—	45	—		
+Independent infantry and recce	1st, The Royal Dragoons	Recce		kk		8	—		2	3	—	—	—	2	+1	—	45	—		
+Independent infantry and recce	Special Air Service Bde	Infantry		j		4	—		2	2	—	—	—	—	+1	—	15	—		
+Independent infantry and recce	1st Sherwood Forresters	Infantry		l		6	—		2	2	—	—	—	—	+1	—	10+	—		
+Independent infantry and recce	Royal Yugoslav Guards	Infantry		t		3	—		1	1	—	—	—	—	+1	—	10+	—		
+Independent infantry and recce	14th Sherwood Forresters	Infantry		l		6	—		2	2	—	—	—	—	+1	—	10+	—		
+Independent infantry and recce	The Yorkshire Dragoons	Infantry		l		6	—		2	2	—	—	—	—	+1	—	10+	—		
+Independent artillery	3rd Field Artillery Regt	Artillery		x		6	6 × 3.7 how		0	0	7	0	—	—	+1	—	20	15		
+Independent artillery	111th Field Artillery Regt	Artillery		x		6	6 × 3.7 how		0	0	7	0	—	—	+1	—	20	15		
+Independent artillery	4th Field Artillery Regt	Artillery		x		6	6 × 25-pdr		1	1	8	5	—	—	+1	—	20	15		
+Independent artillery	11th Field Artillery Regt	Artillery		x		6	6 × 25-pdr		1	1	8	5	—	—	+1	—	20	15		
+Independent artillery	18th Field Artillery Regt	Artillery		x		6	6 × 25-pdr		1	1	8	5	—	—	+1	—	20	15		
+Independent artillery	32nd Field Artillery Regt	Artillery		x		6	6 × 25-pdr		1	1	8	5	—	—	+1	—	20	15		
+Independent artillery	53rd Field Artillery Regt	Artillery		x		6	6 × 25-pdr		1	1	8	5	—	—	+1	—	20	15		
+Independent artillery	60th Field Artillery Regt	Artillery		x		6	6 × 25-pdr		1	1	8	5	—	—	+1	—	20	15		
+Independent artillery	78th Field Artillery Regt	Artillery		x		6	6 × 25-pdr		1	1	8	5	—	—	+1	—	20	15		
+Independent artillery	98th Field Artillery Regt	Artillery		x		6	6 × 25-pdr		1	1	8	5	—	—	+1	—	20	15		
+Independent artillery	121st Field Artillery Regt	Artillery		x		6	6 × 25-pdr		1	1	8	5	—	—	+1	—	20	15		
+Independent artillery	146th Field Artillery Regt	Artillery		x		6	6 × 25-pdr		1	1	8	5	—	—	+1	—	20	15		
+Independent artillery	154th Field Artillery Regt	Artillery		x		6	6 × 25-pdr		1	1	8	5	—	—	+1	—	20	15		
+Independent artillery	27th Medium Artillery Regt	Artillery		x		6	6 × 4.5 gun		1	0	11	1	—	—	+1	—	20	15		
+Independent artillery	68th Medium Artillery Regt	Artillery		x		6	6 × 4.5 gun		1	0	11	1	—	—	+1	—	20	15		
+Independent artillery	67th Medium Artillery Regt	Artillery		x		6	6 × 155 how		1	0	15	1	—	—	+1	—	20	15		
+Independent artillery	69th Medium Artillery Regt	Artillery		x		6	6 × 5.5 gun		1	0	15	1	—	—	+1	—	20	15		
+Independent artillery	5th Royal Horse Arty Regt	Artillery		x		6	6 × 105 SP		2	3	9	2	1	4	+1	—	20	20		
+Independent anti-air	1st Light AA Regt	Light AA		ee		6	6 × Light AA		(1)	(1)	—	(1)	1	—	+1	—	15	15		
+Independent anti-air	14th Light AA Regt	Light AA		ee		6	6 × Light AA		(1)	(1)	—	(1)	1	—	+1	—	15	15		
+Independent anti-air	16th Light AA Regt	Light AA		ee		6	6 × Light AA		(1)	(1)	—	(1)	1	—	+1	—	15	15		
+Independent anti-air	25th Light AA Regt	Light AA		ee		6	6 × Light AA		(1)	(1)	—	(1)	1	—	+1	—	15	15		
+Independent anti-air	27th Light AA Regt	Light AA		ee		6	6 × Light AA		(1)	(1)	—	(1)	1	—	+1	—	15	15		
+Independent anti-air	34th Light AA Regt	Light AA		ee		6	6 × Light AA		(1)	(1)	—	(1)	1	—	+1	—	15	15		
+Independent anti-air	37th Light AA Regt	Light AA		ee		6	6 × Light AA		(1)	(1)	—	(1)	1	—	+1	—	15	15		
+Independent anti-air	42nd Light AA Regt	Light AA		ee		6	6 × Light AA		(1)	(1)	—	(1)	1	—	+1	—	15	15		
+Independent anti-air	53rd Light AA Regt	Light AA		ee		6	6 × Light AA		(1)	(1)	—	(1)	1	—	+1	—	15	15		
+Independent anti-air	56th Light AA Regt	Light AA		ee		6	6 × Light AA		(1)	(1)	—	(1)	1	—	+1	—	15	15		
+Independent anti-air	82nd Light AA Regt	Light AA		ee		6	6 × Light AA		(1)	(1)	—	(1)	1	—	+1	—	15	15		
+Independent anti-air	2nd Light AA Regt	Light AA		ee		6	6 × Light AA		(1)	(1)	—	(1)	1	—	+1	—	15	15		
+Independent anti-air	57th Heavy AA Regt	Heavy AA		gg		2	2 × Heavy AA		(1)	(1)	—	(7)	4	—	+1	—	15	15		
+Independent anti-air	61st Heavy AA Regt	Heavy AA		gg		2	2 × Heavy AA		(1)	(1)	—	(7)	4	—	+1	—	15	15		
+Independent anti-air	68th Heavy AA Regt	Heavy AA		gg		2	2 × Heavy AA		(1)	(1)	—	(7)	4	—	+1	—	15	15		
+Independent anti-air	69th Heavy AA Regt	Heavy AA		gg		2	2 × Heavy AA		(1)	(1)	—	(7)	4	—	+1	—	15	15		
+Independent anti-air	87th Heavy AA Regt	Heavy AA		gg		2	2 × Heavy AA		(1)	(1)	—	(7)	4	—	+1	—	15	15		
+Independent anti-air	88th Heavy AA Regt	Heavy AA		gg		2	2 × Heavy AA		(1)	(1)	—	(7)	4	—	+1	—	15	15		
+Independent anti-air	89th Heavy AA Regt	Heavy AA		gg		2	2 × Heavy AA		(1)	(1)	—	(7)	4	—	+1	—	15	15		
+Independent anti-air	94th Heavy AA Regt	Heavy AA		gg		2	2 × Heavy AA		(1)	(1)	—	(7)	4	—	+1	—	15	15		
+9th Australian Division later counters	24th Australian Inf Bde HQ	HQ		f		1	—		0	1	—	2	—	—	+1	—	20	—		
+9th Australian Division later counters	2/28 Aus Inf Bn	Infantry		p		6	—		1	2	—	—	—	—	+1	—	10	—		
+9th Australian Division later counters	2/32 Aus Inf Bn	Infantry		p		6	—		1	2	—	—	—	—	+1	—	10	—		
+9th Australian Division later counters	2/43 Aus Inf Bn	Infantry		p		6	—		1	2	—	—	—	—	+1	—	10	—		
+9th Australian Division later counters	9th Aus Div Cavalry Regt	Recce		ll		8	—		2	3	—	—	—	1	+1	—	45	—		
+9th Australian Division later counters	2/2 Aus MG Bn	MG		u		3	—		4	6	—	—	—	—	+1	—	8	—		
+9th Australian Division later counters	2/7 Aus Field Artillery Regt	Artillery		x		6	6 × 25-pdr		1	1	8	5	—	—	+1	—	20	15		
+9th Australian Division later counters	2/8 Aus Field Artillery Regt	Artillery		x		6	6 × 25-pdr		1	1	8	5	—	—	+1	—	20	15		
+9th Australian Division later counters	2/12 Aus Field Arty Regt	Artillery		x		6	6 × 4.5 how		1	0	9	0	—	—	+1	—	20	15		
+9th Australian Division later counters	2/1 Pioneer Bn	Pioneer/engineer		q		6	—		1	1	—	—	—	—	+1	—	10	—		
+9th Australian Division later counters	2/3 Aus Light AA Regt	Light AA		ee		6	6 × Light AA		(1)	(1)	—	(1)	1	—	+1	—	15	15		
+2nd Armored Division replacement HQ counter	32nd Army Tank Bde HQ	HQ		d		?	?		?	?	?	?	?	?	+2	+1	20*	?		
+7th Armored Division replacement HQ counter	7th Motor Bde HQ	HQ		a		—	—		—	—	—	—	—	—	+2	—	30	—		
+3rd Indian Motorized Brigade Group	3rd Indian Motor Bde HQ	HQ		a		—	—		—	—	—	—	—	—	+1	0	30	—		
+3rd Indian Motorized Brigade Group	2nd Royal Lancers	Infantry		l		6	—		2	2	—	—	—	—	+1	0	10+	—		
+3rd Indian Motorized Brigade Group	11th FF PAVO Cavalry	Infantry		l		6	—		2	2	—	—	—	—	+1	0	10+	—		
+3rd Indian Motorized Brigade Group	18th KEO Cavalry	Infantry		l		6	—		2	2	—	—	—	—	+1	0	10+	—		
+3rd Indian Motorized Brigade Group	2nd Indian Field Arty Regt	Artillery		x		6	6 × 25-pdr		1	1	8	5	—	—	+1	0	20	15		
+5th Indian Division	5th Indian Division HQ	HQ		a		—	—		—	—	—	—	—	—	+1	—	30	—		
+5th Indian Division	9th Indian Bde HQ	HQ		a		—	—		—	—	—	—	—	—	+1	—	30	—		
+5th Indian Division	10th Indian Bde HQ	HQ		a		—	—		—	—	—	—	—	—	+1	—	30	—		
+5th Indian Division	29th Indian Bde HQ	HQ		a		—	—		—	—	—	—	—	—	+1	—	30	—		
+5th Indian Division	2nd West Yorkshires	Infantry		p		6	—		1	2	—	—	—	—	+1	—	10	—		
+5th Indian Division	3/12 FFR Regt	Infantry		p		6	—		1	2	—	—	—	—	+1	—	10	—		
+5th Indian Division	3/5 Mahratta Light Inf	Infantry		p		6	—		1	2	—	—	—	—	+1	—	10	—		
+5th Indian Division	2nd Highland Light Inf	Infantry		p		6	—		1	2	—	—	—	—	+1	—	10	—		
+5th Indian Division	3/18 Royal Garhwal Rfl	Infantry		p		6	—		1	2	—	—	—	—	+1	—	10	—		
+5th Indian Division	4/10 Baluch Regt	Infantry		p		6	—		1	2	—	—	—	—	+1	—	10	—		
+5th Indian Division	1st Worcestershires	Infantry		p		6	—		1	2	—	—	—	—	+1	—	10	—		
+5th Indian Division	3/2 Punjab Regt	Infantry		p		6	—		1	2	—	—	—	—	+1	—	10	—		
+5th Indian Division	6/13 Frontier Force Rfl	Infantry		p		6	—		1	2	—	—	—	—	+1	—	10	—		
+5th Indian Division	144th Field Artillery Regt	Artillery		x		6	6 × 25-pdr		1	1	8	5	—	—	+1	—	20	15		
+5th Indian Division	28th Field Artillery Regt	Artillery		x		6	6 × 25-pdr		1	1	8	5	—	—	+1	—	20	15		
+5th Indian Division	1st Duke of York’s Cavalry	Recce		qq		6	—		2	3	—	—	—	1	+1	—	45	—		
+Independent Indian units	2/5 Mahratta Light Inf	Infantry		p		6	—		1	2	—	—	—	—	+1	—	10	—		
+Independent Indian units	3/10 Baluch Regt	Infantry		p		6	—		1	2	—	—	—	—	+1	—	10	—		
+Independent Indian units	1/1 Punjab Regt	Infantry		p		6	—		1	2	—	—	—	—	+1	—	10	—		
+Independent Indian units	1/4 The Essex Regt	Infantry		p		6	—		1	2	—	—	—	—	+1	—	10	—		
+Independent Indian units	2/4 Gurkha Rifles	Infantry		p		6	—		1	2	—	—	—	—	+1	—	10	—		
+Independent Indian units	3/9 The Jat Regt	Infantry		p		6	—		1	2	—	—	—	—	+1	—	10	—		
+Independent Indian units	1/5 Mahratta Light Inf	Infantry		p		6	—		1	2	—	—	—	—	+1	—	10	—		
+Independent Indian units	2/7 Gurkha Rifles	Infantry		p		6	—		1	2	—	—	—	—	+1	—	10	—		
+Independent Indian units	2/8 Gurkha Rifles	Infantry		p		6	—		1	2	—	—	—	—	+1	—	10	—		
+Independent Indian units	3/14 Punjab Regt	Infantry		p		6	—		1	2	—	—	—	—	+1	—	10	—		
+Independent Indian units	1/2 Gurkha Rifles	Infantry		p		6	—		1	2	—	—	—	—	+1	—	10	—		
+Independent Indian units	6th Rajputana Rifles Bn	MG		u		4 (overstrength)	—		4	6	—	—	—	—	+1	—	8	—		
+Independent Indian units	13th DCO Lancers	Recce		ll		8	—		2	3	—	—	—	1	+1	—	45	—		
+10th Indian Division	10th Indian Div HQ	HQ		a		—	—		—	—	—	—	—	—	+1	—	30	—		
+10th Indian Division	20th Indian Bde Group HQ	HQ		a		—	—		—	—	—	—	—	—	+1	—	30	—		
+10th Indian Division	21st Indian Bde Group HQ	HQ		a		—	—		—	—	—	—	—	—	+1	—	30	—		
+10th Indian Division	25th Indian Bde Group HQ	HQ		a		—	—		—	—	—	—	—	—	+1	—	30	—		
+10th Indian Division	1st S. Wales Borderers	Infantry		p		6	—		1	2	—	—	—	—	+1	—	10	—		
+10th Indian Division	1st DCLI	Infantry		p		6	—		1	2	—	—	—	—	+1	—	10	—		
+10th Indian Division	4/13 Frontier Force Rfl	Infantry		p		6	—		1	2	—	—	—	—	+1	—	10	—		
+10th Indian Division	1st King’s Own Ryl Regt	Infantry		p		6	—		1	2	—	—	—	—	+1	—	10	—		
+10th Indian Division	2/11 Sikhs	Infantry		p		6	—		1	2	—	—	—	—	+1	—	10	—		
+10th Indian Division	97th Field Artillery Regt	Artillery		x		6	6 × 25-pdr		1	1	8	5	—	—	+1	—	20	15		
+10th Indian Division	157th Field Arty Regt	Artillery		x		6	6 × 25-pdr		1	1	8	5	—	—	+1	—	20	15		
+10th Indian Division	164th Field Arty Regt	Artillery		x		6	6 × 25-pdr		1	1	8	5	—	—	+1	—	20	15		
+18th Indian Brigade	18th Indian Bde HQ	HQ		a		—	—		—	—	—	—	—	—	+1	—	30	—		
+18th Indian Brigade	2/5 Essex	Infantry		p		6	—		1	2	—	—	—	—	+1	—	10	—		
+18th Indian Brigade	2/3 Gurkha Rifles	Infantry		p		6	—		1	2	—	—	—	—	+1	—	10	—		
+161st Indian Motor Brigade	161st Indian Motor Bde HQ	HQ		a		—	—		—	—	—	—	—	—	+1	—	30	—		
+161st Indian Motor Brigade	1/2 Punjab Regt	Infantry		n		6	—		1	2	—	—	—	—	+1	—	10+	—		
+161st Indian Motor Brigade	3/7 Rajput Regt	Infantry		n		6	—		1	2	—	—	—	—	+1	—	10+	—		
+2nd New Zealand Division later counters	5th New Zealand Bde HQ	HQ		a		—	—		—	—	—	—	—	—	+1	—	30	—		
+2nd New Zealand Division later counters	21st NZ Bn	Infantry		m		2 (understrength)	—		2	2	—	—	—	—	+1	—	10	—		
+2nd New Zealand Division later counters	22nd NZ Bn	Infantry		m		2 (understrength)	—		2	2	—	—	—	—	+1	—	10	—		
+2nd New Zealand Division later counters	23rd NZ Bn	Infantry		m		2 (understrength)	—		2	2	—	—	—	—	+1	—	10	—		
+2nd New Zealand Division later counters	28th Maori Inf Bn	Infantry		k		2 (understrength)	—		2	2	—	—	—	—	+1	—	10	—		
+2nd New Zealand Division later counters	7th NZ Anti-tank Regt	Anti-tank		aa		8	8 × 2-pdr		1	1	—	4	—	—	+1	—	15	15		
+2nd New Zealand Division later counters	5th NZ Field Artillery Regt	Artillery		x		6	6 × 25-pdr		1	1	8	5	—	—	+1	—	20	15		
+2nd New Zealand Division later counters	14th NZ Light AA Regt	Light AA		ee		6	6 × Light AA		(1)	(1)	—	(1)	1	—	+1	—	15	15		
+Independent South African and New Zealand construction/recce	4th SA Armored Car Regt	Recce		rr		4	—		3	3	—	—	—	2	+1	—	45	—		
+Independent South African and New Zealand construction/recce	6th SA Armored Car Regt	Recce		rr		4	—		3	3	—	—	—	2	+1	—	45	—		
+Independent South African and New Zealand construction/recce	1st SA Road Construction Bn	Road/RR construction		uu		(1)	—		0	(1)	—	—	—	—	+1	—	25	—		
+Independent South African and New Zealand construction/recce	10th NZ RR Construction Coy	Road/RR construction		uu		(1)	—		0	(1)	—	—	—	—	+1	—	25	—		
+Independent South African and New Zealand construction/recce	13th NZ RR Construction Coy	Road/RR construction		uu		(1)	—		0	(1)	—	—	—	—	+1	—	25	—		
+1st South African Infantry Division	1st South African Div HQ	HQ		a		—	—		—	—	—	—	—	—	0	−3	30	—		
+1st South African Infantry Division	1st S. African Bde HQ	HQ		a		—	—		—	—	—	—	—	—	0	−3	30	—		
+1st South African Infantry Division	2nd S. African Bde HQ	HQ		a		—	—		—	—	—	—	—	—	0	−3	30	—		
+1st South African Infantry Division	5th S. African Bde HQ	HQ		a		—	—		—	—	—	—	—	—	0	−3	30	—		
+1st South African Infantry Division	Royal Natal Carbineers	Infantry		p		6	—		1	2	—	—	—	—	0	−3	10	—		
+1st South African Infantry Division	1st Transvaal Scot	Infantry		p		6	—		1	2	—	—	—	—	0	−3	10	—		
+1st South African Infantry Division	DEO Rifles	Infantry		p		6	—		1	2	—	—	—	—	0	−3	10	—		
+1st South African Infantry Division	Natal Mounted Rifles	Infantry		p		6	—		1	2	—	—	—	—	0	−3	10	—		
+1st South African Infantry Division	Cape Town Highlanders	Infantry		p		6	—		1	2	—	—	—	—	0	−3	10	—		
+1st South African Infantry Division	1/2 Field Force Bn	Infantry		p		6	—		1	2	—	—	—	—	0	−3	10	—		
+1st South African Infantry Division	South Africa Irish	Infantry		p		6	—		1	2	—	—	—	—	0	−3	10	—		
+1st South African Infantry Division	2nd Regt Botha	Infantry		p		6	—		1	2	—	—	—	—	0	−3	10	—		
+1st South African Infantry Division	3rd Transvaal Scot	Infantry		p		6	—		1	2	—	—	—	—	0	−3	10	—		
+1st South African Infantry Division	Regt Presid’nt Steyn MG Bn	MG		u		3	—		4	6	—	—	—	—	0	−3	8	—		
+1st South African Infantry Division	3rd SA Armored Car Bn	Recce		jj		8	—		3	3	—	—	—	2	0	−3	45	—		
+1st South African Infantry Division	1st SA Anti-tank Regt	Anti-tank		z		8; 3	8 × 2-pdr; 3 × 18-pdr		1; 0	1; 1	—; 7	4; (2)	—; —	—; —	0	−3	15	15; 15		
+1st South African Infantry Division	3rd SA Field Artillery Regt (THA)	Artillery		x		4	4 × 18/25-pdr		1	1	8	2	—	—	0	−3	20	15		
+1st South African Infantry Division	4th SA Field Artillery Regt	Artillery		x		4	4 × 25-pdr		1	1	8	5	—	—	0	−3	20	15		
+1st South African Infantry Division	7th SA Field Artillery Regt	Artillery		x		4	4 × 25-pdr		1	1	8	5	—	—	0	−3	20	15		
+1st South African Infantry Division	1st SA Light AA Regt	Light AA		ee		6	6 × Light AA		(1)	(1)	—	(1)	1	—	0	−3	15	15		
+2nd South African Infantry Division	2nd South African Div HQ	HQ		a		—	—		—	—	—	—	—	—	0	−1	30	—		
+2nd South African Infantry Division	3rd S. African Bde HQ	HQ		a		—	—		—	—	—	—	—	—	0	−1	30	—		
+2nd South African Infantry Division	4th S. African Bde HQ	HQ		a		—	—		—	—	—	—	—	—	0	−1	30	—		
+2nd South African Infantry Division	6th S. African Bde HQ	HQ		a		—	—		—	—	—	—	—	—	0	−1	30	—		
+2nd South African Infantry Division	1st Imperial Light Horse	Infantry		p		6	—		1	2	—	—	—	—	0	−1	10	—		
+2nd South African Infantry Division	1st Ryl Durban Light Inf	Infantry		p		6	—		1	2	—	—	—	—	0	−1	10	—		
+2nd South African Infantry Division	1st Rand Light Inf	Infantry		p		6	—		1	2	—	—	—	—	0	−1	10	—		
+2nd South African Infantry Division	Umvoti Mounted Rifles	Infantry		p		6	—		1	2	—	—	—	—	0	−1	10	—		
+2nd South African Infantry Division	2nd Ryl Durban Light Inf	Infantry		p		6	—		1	2	—	—	—	—	0	−1	10	—		
+2nd South African Infantry Division	Kaffrarian Rifles	Infantry		p		6	—		1	2	—	—	—	—	0	−1	10	—		
+2nd South African Infantry Division	2nd Transvaal Scot	Infantry		p		6	—		1	2	—	—	—	—	0	−1	10	—		
+2nd South African Infantry Division	1st S. African Police	Infantry		p		6	—		1	2	—	—	—	—	0	−1	10	—		
+2nd South African Infantry Division	2nd S. African Police	Infantry		p		6	—		1	2	—	—	—	—	0	−1	10	—		
+2nd South African Infantry Division	Die Middellandse MG Regt	MG		u		3	—		4	6	—	—	—	—	0	−1	8	—		
+2nd South African Infantry Division	7th S. African Recce Bn	Recce		nn		6	—		3	3	—	—	—	1	0	−1	45	—		
+2nd South African Infantry Division	2nd SA Anti-tank Regt	Anti-tank		aa		8	8 × 2-pdr		1	1	—	4	—	—	0	−1	15	15		
+2nd South African Infantry Division	1st SA Field Artillery Regt	Artillery		x		4	4 × 25-pdr		1	1	8	5	—	—	0	−1	20	15		
+2nd South African Infantry Division	2nd SA Field Artillery Regt	Artillery		x		4	4 × 25-pdr		1	1	8	5	—	—	0	−1	20	15		
+2nd South African Infantry Division	5th SA Field Artillery Regt	Artillery		x		4	4 × 4.5 how		1	0	9	0	—	—	0	−1	20	15		
+2nd South African Infantry Division	2nd SA Light AA Regt	Light AA		ee		6	6 × Light AA		(1)	(1)	—	(1)	1	—	0	−1	15	15		
+1st Free French Brigade	1st Free French Bde HQ	HQ		a		—	—		—	—	—	—	—	—	+1	—	30	—		
+1st Free French Brigade	2nd Bn de legion etrangere	Infantry		r		5	—		1	2	—	1	—	—	+1	—	10	—		
+1st Free French Brigade	3rd Bn de legion etrangere	Infantry		r		5	—		1	2	—	1	—	—	+1	—	10	—		
+1st Free French Brigade	2nd Bn de marche	Infantry		r		5	—		1	2	—	1	—	—	+1	—	10	—		
+1st Free French Brigade	1st Bn d’inf de marine	Infantry		r		5	—		1	2	—	1	—	—	+1	—	10	—		
+1st Free French Brigade	1st Bn du Pacifique	Infantry		r		5	—		1	2	—	1	—	—	+1	—	10	—		
+1st Free French Brigade	1st Regt d’artillerie	Artillery		y		4	4 × 149mm Vichy French		0	1	10	1	—	—	+1	—	20	15		
+1st Free French Brigade	2nd NA Anti-tank Coy	Anti-tank		cc		4	4 × 2-pdr		1	1	—	4	—	—	+1	—	15	15		
+1st Free French Brigade	1st Bn de fusiliers	Light AA		ff		4	4 × Light AA		(1)	(1)	—	(1)	1	—	+1	—	15	15		
+1st Free French Brigade	1st Free Fr Flying Column	Recce		tt		3	—		4	4	—	2	1	3	+1	—	35	—		
+2nd Free French Brigade	2nd Free French Bde HQ	HQ		a		—	—		—	—	—	—	—	—	+1	—	30	—		
+2nd Free French Brigade	5th Bn de marche	Infantry		s		5	—		1	2	—	—	—	—	+1	—	10	—		
+2nd Free French Brigade	11th Bn de marche	Infantry		s		5	—		1	2	—	—	—	—	+1	—	10	—		
+2nd Free French Brigade	23 NA Anti-tank Coy	Anti-tank		cc		3	3 × 2-pdr		1	1	—	4	—	—	+1	—	15	15		
+1st Greek Infantry Brigade Group	1st Greek Bde HQ	HQ		a		—	—		—	—	—	—	—	—	0	—	30	—		
+1st Greek Infantry Brigade Group	1st Greek Infantry Bn	Infantry		m		6	—		2	2	—	—	—	—	0	—	10	—		
+1st Greek Infantry Brigade Group	2nd Greek Infantry Bn	Infantry		m		6	—		2	2	—	—	—	—	0	—	10	—		
+1st Greek Infantry Brigade Group	3rd Greek Infantry Bn	Infantry		m		6	—		2	2	—	—	—	—	0	—	10	—		
+1st Greek Infantry Brigade Group	1st Greek Field Arty Regt	Artillery		x		6	6 × 25-pdr		1	1	8	5	—	—	0	—	20	15		
+Replacement HQ counter (same formation as prior 22nd Guards HQ)	200th Guards Brigade HQ	HQ		a		—	—		—	—	—	—	—	—	?	—	30	—		
+Countersheet-only desert raiders	LRDG 1	Desert raider		?		?	?		?	?	?	?	?	?	?	?	?	?		
+Countersheet-only desert raiders	LRDG 2	Desert raider		?		?	?		?	?	?	?	?	?	?	?	?	?		
+Countersheet-only Australian road units	1 Rd (Australian)	Road construction		?		?	—		?	?	?	?	?	?	?	?	?	—		
+Countersheet-only Australian road units	31 Rd (Australian)	Road construction		?		?	—		?	?	?	?	?	?	?	?	?	—		
+133rd Littorio Division	Littorio (133rd) Div HQ	HQ	—	d	3/62	1	1 × L6/40	1	2	2	—	1	0	2	0	—	30*	25	2	
+133rd Littorio Division	133rd Regt Corazzata HQ	HQ	Littorio	d	3/62	1	1 × L6/40	1	2	2	—	1	0	2	0	—	30*	25	2	
+133rd Littorio Division	X(M) Tank Bn	Tank	133 RC	l	3/62	5; 2	5 × M13/40; 2 × M14/41	7	3; 3	3; 3	—; —	3; 3	1; 1	3; 3	0	—	30	20; 20	2; 2	
+133rd Littorio Division	XI(M) Tank Bn	Tank	133 RC	l	3/62	7	7 × M14/41	7	3	3	—	3	1	3	0	—	30	20	2	
+133rd Littorio Division	XII(M) Tank Bn	Tank	133 RC	l	3/62	4; 3	4 × M13/40; 3 × M14/41	7	3; 3	3; 3	—; —	3; 3	1; 1	3; 3	0	—	30	20; 20	2; 2	
+133rd Littorio Division	12th Bersaglieri Regt HQ	HQ	Littorio	c	3/62	(1)	—	(1)	(3)	(2)	—	(1)	—	(1)	0	—	30*	—	?	
+133rd Littorio Division	23th Bersaglieri Mtr Bn	Motor infantry	12 Brs	t	3/62	7	—	7	3	2	—	1	—	1	0	—	10+	—	?	
+133rd Littorio Division	36th Bersaglieri Mtr Bn	Motor infantry	12 Brs	t	3/62	7	—	7	3	2	—	1	—	1	0	—	10+	—	?	
+133rd Littorio Division	RECo Lancieri di Novara	Recce	Littorio	vv	3/62	6	—	6	3	2	—	1	—	1	0	—	45	—	?	
+133rd Littorio Division	21st Artillery Bn (21/3)	Artillery	Littorio	kk	3/62	3; 6	3 × 100/17 Howitzer; 6 × Light AA (20mm M/35 Breda)	9+3	1; (1)	0; (1)	8; —	0; 2	—; 1	—; —	0	—	15	15; 15	1; 1	
+133rd Littorio Division	V Articelere Bn (V/3)	Artillery	Littorio	mm	3/62	2	2 × 75/18 SP Gun	4	3	3	6	6	—	3	0	—	15	20	2	
+133rd Littorio Division	VI Articelere Bn (VI/3)	Artillery	Littorio	mm	3/62	2	2 × 75/18 SP Gun	4	3	3	6	6	—	3	0	—	15	20	2	
+16th Pistoia Division	16th Pistoia Div HQ	HQ	—	b	2/92	(1)	—	(1)	0	(1)	—	—	—	—	−1	—	30	—	?	
+16th Pistoia Division	35th Fanteria Regt HQ	HQ	16 Pistoia	h	2/92	1	1 × 65/17 Gun	1	1	1	5	0	—	—	−1	—	20*	15	1	
+16th Pistoia Division	I/35 Infantry Bn	Infantry	35	u	2/92	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+16th Pistoia Division	II/35 Infantry Bn	Infantry	35	u	2/92	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+16th Pistoia Division	III/35 Infantry Bn	Infantry	35	u	2/92	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+16th Pistoia Division	36th Fanteria Regt HQ	HQ	16 Pistoia	h	2/92	1	1 × 65/17 Gun	1	1	1	5	0	—	—	−1	—	20*	15	1	
+16th Pistoia Division	I/36 Infantry Bn	Infantry	36	u	2/92	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+16th Pistoia Division	II/36 Infantry Bn	Infantry	36	u	2/92	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+16th Pistoia Division	III/36 Infantry Bn	Infantry	36	u	2/92	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+16th Pistoia Division	30th Artillery Regt	Artillery	16 Pistoia	kk	2/92	3; 3; 3	3 × 75/27 Gun; 3 × 100/17 Howitzer; 3 × Heavy AA (75/46 Mod. 34)	9+3	1; 1; (1)	1; 0; (1)	6; 8; —	0→2 at GT63; 0; (5)	—; —; 2	—; —; —	−1	—	15	15; 15; 15	1; 1; 1	
+16th Pistoia Division	16th Engineer Bn	Engineer	16 Pistoia	bbb	2/92	(1)	—	(1)	0	(1)	—	—	—	—	−1	—	25	—	?	
+16th Pistoia Division	57th Bersaglieri Mitrg Coy	Motorcycle infantry	16 Pistoia	n	2/99	6	—	6	4	3	—	—	—	—	−1	—	25	—	?	
+16th Pistoia Division	III Monferrato Squadrone	Recce	16 Pistoia	vv	2/92	4	—	6	3	2	—	1	—	1	−1	—	45	—	?	
+17th Pavia Division	17th Div HQ	HQ	—	e	2/22	4	—	4	0	(1)	—	—	1	—	−1	—	30*	—	?	
+17th Pavia Division	27 Infantry Regt HQ	HQ	17	h	2/22	1	1 × 65/17 Gun	1	1	1	5	0	—	—	−1	—	20*	15	1	
+17th Pavia Division	I/27 Infantry Bn	Infantry	27	u	2/22	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+17th Pavia Division	II/27 Infantry Bn	Infantry	27	u	2/22	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+17th Pavia Division	III/27 Infantry Bn	Infantry	27	u	2/22	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+17th Pavia Division	28 Infantry Regt HQ	HQ	17	h	2/22	1	1 × 65/17 Gun	1	1	1	5	0	—	—	−1	—	20*	15	1	
+17th Pavia Division	I/28 Infantry Bn	Infantry	28	u	2/22	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+17th Pavia Division	II/28 Infantry Bn	Infantry	28	u	2/22	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+17th Pavia Division	III/28 Infantry Bn	Infantry	28	u	2/22	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+17th Pavia Division	17th Machinegun Bn	MG	17	bb	2/22	2	—	2	5	7	—	—	—	—	−1	—	8	—	?	
+17th Pavia Division	17th Anti-tank Coy	AT	17	rr	2/22	2	2 × 47/32 Mod. 37	2	1	1	—	4	—	—	−1	—	15	15	1	
+17th Pavia Division	26 Artillery Regt	Artillery	17	kk	2/22	6; 3; 2	6 × 75/27 Gun; 3 × 100/17 Howitzer; 2 × Heavy AA (75/46 Mod. 34)	9+3	1; 1; (1)	1; 0; (1)	6; 8; —	0→2 at GT63; 0; (5)	—; —; 2	—; —; —	−1	—	15	15; 15; 15	1; 1; 1	
+17th Pavia Division	17th Engineer Bn	Engineer	17	bbb	2/22	(1)	—	(1)	0	(1)	—	—	—	—	−1	—	25	—	?	
+25th Bologna Division	25th Div HQ	HQ	—	e	1/24	4	—	4	0	(1)	—	—	1	—	−1	—	30*	—	?	
+25th Bologna Division	39 Infantry Regt HQ	HQ	25	h	1/24	1	1 × 65/17 Gun	1	1	1	5	0	—	—	−1	—	20*	15	1	
+25th Bologna Division	I/39 Infantry Bn	Infantry	39	u	1/24	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+25th Bologna Division	II/39 Infantry Bn	Infantry	39	u	1/24	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+25th Bologna Division	III/39 Infantry Bn	Infantry	39	u	1/24	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+25th Bologna Division	40 Infantry Regt HQ	HQ	25	h	1/24	1	1 × 65/17 Gun	1	1	1	5	0	—	—	−1	—	20*	15	1	
+25th Bologna Division	I/40 Infantry Bn	Infantry	40	u	1/24	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+25th Bologna Division	II/40 Infantry Bn	Infantry	40	u	1/24	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+25th Bologna Division	III/40 Infantry Bn	Infantry	40	u	1/24	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+25th Bologna Division	25th Machinegun Bn	MG	25	bb	1/24	2	—	2	5	7	—	—	—	—	−1	—	8	—	?	
+25th Bologna Division	25th Anti-tank Coy	AT	25	rr	1/24	2	2 × 47/32 Mod. 37	2	1	1	—	4	—	—	−1	—	15	15	1	
+25th Bologna Division	10 Artillery Regt	Artillery	25	kk	1/24	6; 3; 2	6 × 75/27 Gun; 3 × 100/17 Howitzer; 2 × Heavy AA (75/46 Mod. 34)	9+3	1; 1; (1)	1; 0; (1)	6; 8; —	0→2 at GT63; 0; (5)	—; —; 2	—; —; —	−1	—	15	15; 15; 15	1; 1; 1	
+25th Bologna Division	25th Engineer Bn	Engineer	25	bbb	1/24	(1)	—	(1)	0	(1)	—	—	—	—	−1	—	25	—	?	
+55th Savona Division	55th Div HQ	HQ	—	e	1/25	4	—	4	0	(1)	—	—	1	—	−1	—	30*	—	?	
+55th Savona Division	15 Infantry Regt HQ	HQ	55	h	1/25	1	1 × 65/17 Gun	1	1	1	5	0	—	—	−1	—	20*	15	1	
+55th Savona Division	I/15 Infantry Bn	Infantry	15	u	1/25	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+55th Savona Division	II/15 Infantry Bn	Infantry	15	u	1/25	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+55th Savona Division	III/15 Infantry Bn	Infantry	15	u	1/25	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+55th Savona Division	16 Infantry Regt HQ	HQ	55	h	1/25	1	1 × 65/17 Gun	1	1	1	5	0	—	—	−1	—	20*	15	1	
+55th Savona Division	I/16 Infantry Bn	Infantry	16	u	1/25	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+55th Savona Division	II/16 Infantry Bn	Infantry	16	u	1/25	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+55th Savona Division	III/16 Infantry Bn	Infantry	16	u	1/25	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+55th Savona Division	55th Machinegun Bn	MG	55	bb	1/25	2	—	2	5	7	—	—	—	—	−1	—	8	—	?	
+55th Savona Division	55th Anti-tank Coy	AT	55	rr	1/25	2	2 × 47/32 Mod. 37	2	1	1	—	4	—	—	−1	—	15	15	1	
+55th Savona Division	12 Artillery Regt	Artillery	55	kk	1/25	6; 3; 2	6 × 75/18 Gun-Howitzer; 3 × 100/17 Howitzer; 2 × Heavy AA (75/46 Mod. 34)	9+3	1; 1; (1)	0; 0; (1)	6; 8; —	0; 0; (5)	—; —; 2	—; —; —	−1	—	15	15; 15; 15	1; 1; 1	
+55th Savona Division	55th Engineer Bn	Engineer	55	bbb	1/25	(1)	—	(1)	0	(1)	—	—	—	—	−1	—	25	—	?	
+27th Brescia Division	27th Div HQ	HQ	—	b	2/21	(1)	—	(1)	0	(1)	—	—	—	—	−1	—	30	—	?	
+27th Brescia Division	19 Infantry Regt HQ	HQ	27	h	2/21	1	1 × 65/17 Gun	1	1	1	5	0	—	—	−1	—	20*	15	1	
+27th Brescia Division	I/19 Infantry Bn	Infantry	19	u	2/21	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+27th Brescia Division	II/19 Infantry Bn	Infantry	19	u	2/21	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+27th Brescia Division	III/19 Infantry Bn	Infantry	19	u	2/21	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+27th Brescia Division	20 Infantry Regt HQ	HQ	27	h	2/21	1	1 × 65/17 Gun	1	1	1	5	0	—	—	−1	—	20*	15	1	
+27th Brescia Division	I/20 Infantry Bn	Infantry	20	u	2/21	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+27th Brescia Division	II/20 Infantry Bn	Infantry	20	u	2/21	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+27th Brescia Division	III/20 Infantry Bn	Infantry	20	u	2/21	7	—	7	1	1	—	—	—	—	−1	—	10	—	?	
+27th Brescia Division	27th Machinegun Bn	MG	27	bb	2/21	2	—	2	5	7	—	—	—	—	−1	—	8	—	?	
+27th Brescia Division	27th Anti-tank Coy	AT	27	rr	2/21	2	2 × 47/32 Mod. 37	2	1	1	—	4	—	—	−1	—	15	15	1	
+27th Brescia Division	57 Artillery Regt	Artillery	27	kk	2/21	6; 3; 2	6 × 75/18 Gun-Howitzer; 3 × 100/17 Howitzer; 2 × Heavy AA (75/46 Mod. 34)	9+3	1; 1; (1)	0; 0; (1)	6; 8; —	0; 0; (5)	—; —; 2	—; —; —	−1	—	15	15; 15; 15	1; 1; 1	
+27th Brescia Division	27th Engineer Bn	Engineer	27	bbb	2/21	(1)	—	(1)	0	(1)	—	—	—	—	−1	—	25	—	?	
+101st Trieste Division	101st Trieste Div HQ	HQ	—	b	3/50	(1)	—	(1)	0	(1)	—	—	—	—	0	—	30	—	?	
+101st Trieste Division	65th Regt Mtr HQ	HQ	101 Trieste	j	3/50	2	2 × 65/17 Gun	2	1	1	5	0	—	—	0	—	20*	15	1	
+101st Trieste Division	I/65 Bn	Infantry	65	u	3/50	7	—	7	1	1	—	—	—	—	0	—	10+	—	?	
+101st Trieste Division	II/65 Bn	Infantry	65	u	3/50	7	—	7	1	1	—	—	—	—	0	—	10+	—	?	
+101st Trieste Division	III/65 Bn	Heavy weapons	65	p	3/50	4	—	4	2	3	2	5	2	—	0	—	15	—	?	
+101st Trieste Division	66th Regt Mtr HQ	HQ	101 Trieste	j	3/50	2	2 × 65/17 Gun	2	1	1	5	0	—	—	0	—	20*	15	1	
+101st Trieste Division	I/66 Bn	Infantry	66	u	3/50	7	—	7	1	1	—	—	—	—	0	—	10+	—	?	
+101st Trieste Division	II/66 Bn	Infantry	66	u	3/50	7	—	7	1	1	—	—	—	—	0	—	10+	—	?	
+101st Trieste Division	III/66 Bn	Infantry	66	u	3/50	7	—	7	1	1	—	—	—	—	0	—	10+	—	?	
+101st Trieste Division	IV/66 Support Coy	Support company	66	ff	3/50	1	—	1	1	1	—	5	2	—	0	—	15	—	?	
+101st Trieste Division	9th Bersaglieri Regt HQ	HQ	101 Trieste	c	3/50	(1)	—	(1)	(3)	(2)	—	(1)	—	(1)	0	—	30*	—	?	
+101st Trieste Division	28th Bersaglieri Bn	Motor infantry	9 Brs	t	3/50	7	—	7	3	2	—	1	—	1	0	—	10+	—	?	
+101st Trieste Division	30th Bersaglieri Bn	Motor infantry	9 Brs	t	3/50	7	—	7	3	2	—	1	—	1	0	—	10+	—	?	
+101st Trieste Division	32th Bersaglieri Bn	Motorcycle infantry	9 Brs	n	3/50	6	—	6	4	3	—	—	—	—	0	—	25	—	?	
+101st Trieste Division	40th Bersaglieri Bn	Heavy weapons	9 Brs	p	3/50	4	—	4	2	3	2	5	2	—	0	—	15	—	?	
+101st Trieste Division	101st Heavy Wpns Bn	Heavy weapons	101 Trieste	p	3/50	4	—	4	2	3	2	5	2	—	0	—	15	—	?	
+101st Trieste Division	21st Artillery Regt	Artillery	101 Trieste	jj	3/50	6; 3; 3	6 × 75/27 Gun; 3 × 100/17 Howitzer; 3 × 105/28 Gun	12	1; 1; 1	1; 0; 1	6; 8; 9	0→2 at GT63; 0; 1	—; —; —	—; —; —	0	—	15	15; 15; 15	1; 1; 1	
+101st Trieste Division	21st Anti-air Gruppo	AA	101 Trieste	tt	3/50	6	6 × Light AA (20mm M/35 Breda)	6	(1)	(1)	—	2	1	—	0	—	15	15	1	
+101st Trieste Division	8th Armored Bersaglieri Bn	Recce	101 Trieste	vv	2/70	6	—	6	3	2	—	1	—	1	0	—	45	—	?	
+101st Trieste Division	101st Engineer Bn	Engineer	101 Trieste	bbb	3/50	(1)	—	(1)	0	(1)	—	—	—	—	0	—	25	—	?	
+102nd Trento Division	102nd Trento Div HQ	HQ	—	b	1/21	(1)	—	(1)	0	(1)	—	—	—	—	0	—	30	—	?	
+102nd Trento Division	61th Regt Mtr HQ	HQ	102 Trento	j	1/21	2	2 × 65/17 Gun	2	1	1	5	0	—	—	0	—	20*	15	1	
+102nd Trento Division	I/61 Bn	Infantry	61	u	1/21	7	—	7	1	1	—	—	—	—	0	—	10+	—	?	
+102nd Trento Division	II/61 Bn	Infantry	61	u	1/21	7	—	7	1	1	—	—	—	—	0	—	10+	—	?	
+102nd Trento Division	III/61 Bn	Infantry	61	u	1/21	7	—	7	1	1	—	—	—	—	0	—	10+	—	?	
+102nd Trento Division	62th Regt Mtr HQ	HQ	102 Trento	j	1/21	2	2 × 65/17 Gun	2	1	1	5	0	—	—	0	—	20*	15	1	
+102nd Trento Division	I/62 Bn	Infantry	62	u	1/21	7	—	7	1	1	—	—	—	—	0	—	10+	—	?	
+102nd Trento Division	II/62 Bn	Infantry	62	u	1/21	7	—	7	1	1	—	—	—	—	0	—	10+	—	?	
+102nd Trento Division	III/62 Bn	Infantry	62	u	1/21	7	—	7	1	1	—	—	—	—	0	—	10+	—	?	
+102nd Trento Division	7th Bersaglieri Regt HQ	HQ	102 Trento	c	1/21	(1)	—	(1)	(3)	(2)	—	(1)	—	(1)	0	—	30*	—	?	
+102nd Trento Division	8th Bersaglieri Bn	Motorcycle infantry	7 Brs	n	1/21	6	—	6	4	3	—	—	—	—	0	—	25	—	?	
+102nd Trento Division	10th Bersaglieri Bn	Motor infantry	7 Brs	t	1/21	7	—	7	3	2	—	1	—	1	0	—	10+	—	?	
+102nd Trento Division	11th Bersaglieri Bn	Motor infantry	7 Brs	t	1/21	7	—	7	3	2	—	1	—	1	0	—	10+	—	?	
+102nd Trento Division	551st Machinegun Bn	MG	102 Trento	bb	1/21	2	—	2	5	7	—	—	—	—	0	—	8	—	?	
+102nd Trento Division	102nd Anti-tank Bn	AT	102 Trento	qq	1/21	8	8 × 47/32 Mod. 37	6	1	1	—	4	—	—	0	—	15	15	1	
+102nd Trento Division	46th Artillery Regt	Artillery	102 Trento	jj	1/21	6; 3	6 × 75/27 Gun; 3 × 100/17 Howitzer	12	1; 1	1; 0	6; 8	0→2 at GT63; 0	—; —	—; —	0	—	15	15; 15	1; 1	
+102nd Trento Division	51st Engineer Bn	Engineer	102 Trento	bbb	1/21	(1)	—	(1)	0	(1)	—	—	—	—	0	—	25	—	?	
+102nd Trento Division	102nd Anti-aircraft Bn	AA	102 Trento	ss	1/21	8	8 × Light AA (20mm M/35 Breda)	8	(1)	(1)	—	2	1	—	0	—	15	15	1	
+136th Giovani Fascisti Division	136th Giovani Fascisti Div HQ	HQ	—	b	1/97	(1)	—	(1)	0	(1)	—	—	—	—	−3	—	30	—	?	
+136th Giovani Fascisti Division	136th Fanteria Regt HQ	HQ	136 GGFF	h	1/97	1	1 × 65/17 Gun	1	1	1	5	0	—	—	−3	—	20*	15	1	
+136th Giovani Fascisti Division	I/136 Infantry Bn	Infantry	136	u	1/97	7	—	7	1	1	—	—	—	—	−3	—	10	—	?	
+136th Giovani Fascisti Division	II/136 Infantry Bn	Infantry	136	u	1/97	7	—	7	1	1	—	—	—	—	−3	—	10	—	?	
+136th Giovani Fascisti Division	III/136 Heavy Wpns Bn	Heavy weapons	136	s	1/97	7	—	7	3	3	—	2	—	—	−3	—	10	—	?	
+136th Giovani Fascisti Division	136th Artiglieria Regt	Artillery	136 GGFF	kk	1/97	6; 2; 3	6 × 75/27 Gun; 2 × 100/17 Howitzer; 3 × Heavy AA (75/46 Mod. 34)	9+3	1; 1; (1)	1; 0; (1)	6; 8; —	0→2 at GT63; 0; (5)	—; —; 2	—; —; —	−3	—	15	15; 15; 15	1; 1; 1	
+185th Folgore Division	185th Folgore Div HQ	HQ	—	b	2/94	(1)	—	(1)	0	(1)	—	—	—	—	+1	—	30	—	?	
+185th Folgore Division	186th Airborne Regt HQ	HQ	185 Folgore	h	2/94	1	1 × 47/32 Mod. 37	1	1	1	—	4	—	—	+1	—	20*	15	1	
+185th Folgore Division	V/186 Bn	Airborne infantry	186	v	2/94	6	—	6	1	1	—	—	—	—	+1	—	10	—	?	
+185th Folgore Division	VI/186 Bn	Airborne infantry	186	v	2/94	6	—	6	1	1	—	—	—	—	+1	—	10	—	?	
+185th Folgore Division	VII/186 Bn	Airborne infantry	186	v	2/94	6	—	6	1	1	—	—	—	—	+1	—	10	—	?	
+185th Folgore Division	187th Airborne Regt HQ	HQ	185 Folgore	h	2/94	1	1 × 47/32 Mod. 37	1	1	1	—	4	—	—	+1	—	20*	15	1	
+185th Folgore Division	II/187 Bn	Airborne infantry	187	v	2/94	6	—	6	1	1	—	—	—	—	+1	—	10	—	?	
+185th Folgore Division	IV/187 Bn	Airborne infantry	187	v	2/94	6	—	6	1	1	—	—	—	—	+1	—	10	—	?	
+185th Folgore Division	IX/187 Bn	Airborne infantry	187	v	2/94	6	—	6	1	1	—	—	—	—	+1	—	10	—	?	
+185th Folgore Division	185th Artiglieria Regt	Artillery	185 Folgore	kk	2/94	6; 3	6 × ParaArt; 3 × Heavy AA (75/46 Mod. 34)	9+3	1; (1)	1; (1)	2; —	2; (5)	—; 2	—; —	+1	—	15	15; 15	1; 1	
+RECAM	RECAM HQ	HQ	—	a	1/45	1	1 × vv reconnaissance TOE	(1)	3	2	—	1	—	1	−1	—	45	—	?	
+RECAM	R. Gessi PAI Bn	Recce	RECAM	vv	1/45	6	—	6	3	2	—	1	—	1	−1	—	45	—	?	
+RECAM	I/Santamaria Machinegun Coy	MG company	RECAM	cc	1/45	1	—	1	5	7	—	—	—	—	−1	—	25	—	?	
+RECAM	RECAM Artiglierie Regt	Artillery	RECAM	ll	1/45	6	6 × 65/17 Gun	9	1	1	5	0	—	—	−1	—	15	15	1	
+RECAM	31 Guastatori Engineer Bn	Engineer	RECAM	bbb	1/45	(1)	—	(1)	0	(1)	—	—	—	—	−1	—	25	—	?	
+Later independent armor	III(M) Tank Bn	Tank	—	?	1/55	7	7 × M13/40	?	3	3	—	3	1	3	0	—	?	20	2	
+Later independent armor	IV(M) Tank Bn	Tank	—	?	2/90	7	7 × M13/40	?	3	3	—	3	1	3	0	—	?	20	2	
+Later independent armor	XIII(M) Tank Bn	Tank	—	?	1/92	7	7 × M14/41	?	3	3	—	3	1	3	0	—	?	20	2	
+Later independent armor	LI(M) Tank Bn	Tank	—	?	3/71	7	7 × M13/40	?	3	3	—	3	1	3	0	—	?	20	2	
+Later independent armor	LII(M) Tank Bn	Tank	—	?	3/55	7	7 × M13/40	?	3	3	—	3	1	3	0	—	?	20	2	
+Later independent infantry and reconnaissance	I/78 Fanterie Bn	Infantry	—	u	3/94	7	—	7	1	1	—	—	—	—	−3	—	10	—	?	
+Later independent infantry and reconnaissance	III/133 Fanterie Bn	Infantry	—	u	2/97	7	—	7	1	1	—	—	—	—	−2	—	10	—	?	
+Later independent infantry and reconnaissance	5th Desert Patrol	Recce	—	xx	3/62	3	—	3	1	2	—	—	—	—	0	—	35	—	?	
+Later independent infantry and reconnaissance	23rd Desert Patrol	Recce	—	xx	3/62	3	—	3	1	2	—	—	—	—	0	—	35	—	?	
+Later independent infantry and reconnaissance	IV Genoa Machinegun Bn	MG	—	y	3/51	6	—	6	4	6	—	—	—	—	−2	—	8	—	?	
+Later independent infantry and reconnaissance	VI Aosta Machinegun Bn	MG	—	y	2/59	6	—	6	4	6	—	—	—	—	−2	—	8	—	?	
+Later independent artillery	DLIV Articelere Bn	Artillery	—	mm	3/71	2	2 × 75/18 SP Gun	4	3	3	6	6	—	3	0	—	15	20	2	
+Later independent artillery	DLVI Articelere Bn	Artillery	—	mm	3/71	2	2 × 75/18 SP Gun	4	3	3	6	6	—	3	0	—	15	20	2	
+Later independent artillery	I Articelere Regt	Artillery	—	ll	1/55	4; 4	4 × 75/27 Gun; 4 × 100/17 Howitzer	9	1; 1	1; 0	6; 8	0→2 at GT63; 0	—; —	—; —	0	—	15	15; 15	1; 1	
+Later independent artillery	II Articelere Regt	Artillery	—	ll	1/55	4; 3	4 × 75/27 Gun; 3 × 100/17 Howitzer	9	1; 1	1; 0	6; 8	0→2 at GT63; 0	—; —	—; —	0	—	15	15; 15	1; 1	
+Later independent artillery	1st Bn, 2 Arty Raggruppamento	Artillery	—	mm	1/26	3	3 × 75/27 Gun	4	1	1	6	0→2 at GT63	—	—	−1	—	15	15	1	
+Later independent artillery	2nd Bn, 2 Arty Raggruppamento	Artillery	—	mm	1/26	3	3 × 75/18 Gun-Howitzer	4	1	0	6	0	—	—	−1	—	15	15	1	
+Later independent artillery	3rd Bn, 2 Arty Raggruppamento	Artillery	—	mm	1/26	3	3 × 100/17 Howitzer	4	1	0	8	0	—	—	−1	—	15	15	1	
+Later independent artillery	4th Bn, 2 Arty Raggruppamento	Artillery	—	mm	1/26	3	3 × 105/28 Gun	4	1	1	9	1	—	—	−1	—	15	15	1	
+Independent Blackshirts attached to later divisions	7th CCNN Legion HQ	HQ	attached 55 Savona	b	1/25	(1)	—	(1)	0	(1)	—	—	—	—	0	—	30	—	?	
+Independent Blackshirts attached to later divisions	7th CCNN Bn	Infantry	7 CCNN	x	1/25	5	—	5	1	1	—	—	—	—	0	—	10	—	?	
+Independent Blackshirts attached to later divisions	9th CCNN Legion HQ	HQ	attached 17 Pavia	h	2/22	1	1 × 65/17 Gun	1	1	1	5	0	—	—	0	—	20*	15	1	
+Independent Blackshirts attached to later divisions	59th CCNN Bn	Infantry	9 CCNN	x	2/22	5	—	5	1	1	—	—	—	—	0	—	10	—	?	
+Independent Blackshirts attached to later divisions	60th CCNN Bn	Infantry	9 CCNN	x	2/22	5	—	5	1	1	—	—	—	—	0	—	10	—	?	
+Independent Blackshirts attached to later divisions	32nd CCNN Bn	Infantry	attached 25 Bologna	x	1/24	5	—	5	1	1	—	—	—	—	0	—	10	—	?	
+Independent Blackshirts attached to later divisions	33rd CCNN Bn	Infantry	attached 27 Brescia	x	2/21	5	—	5	1	1	—	—	—	—	0	—	10	—	?	
+Independent Blackshirts attached to later divisions	56th CCNN Bn	Infantry	attached 27 Brescia	x	2/21	5	—	5	1	1	—	—	—	—	0	—	10	—	?	
+5th Light / 21st Panzer	5th Light Panzer Div HQ	HQ		c	3/21	1	1 × PzII	1	2	3	—	1	0	2	+2		30†	35		—
+5th Light / 21st Panzer	5th Panzer Regt HQ	HQ		c	2/21	1	1 × PzII	1	2	3	—	1	0	2	+2		30†	35		—
+5th Light / 21st Panzer	I/5 Panzer Bn	Tank		f	1/22	1; 4; 1; 7; 1	1 × PzI; 4 × PzII; 1 × PzIIIE; 7 × PzIIIH; 1 × PzIVD	15	2; 2; ?; 4; 5	2; 3; ?; 4; 4	—; —; —; —; —	0; 1; 4; 4; 6	1; 0; 1; 1; 1	1; 2; 4/4; 4; 3	+2		25	24; 35; 25; 25; 25		Pz III E assault printed as lone 3; off/def split unknown.
+5th Light / 21st Panzer	II/5 Panzer Bn	Tank		f	2/22	5; 6; 2; 1	5 × PzII; 6 × PzIIIH; 2 × PzIVD; 1 × PzIVE	15	2; 4; 5; 5	3; 4; 4; 5	—; —; —; —	1; 4; 6; 6	0; 1; 1; 1	2; 4; 3; 3	+2		25	35; 25; 25; 25		—
+5th Light / 21st Panzer	2nd Machinegewehr Bn	MG		n	2/24	9	—	9	4	6	—	—	—	—	+2		8+	—		—
+5th Light / 21st Panzer	8th Machinegewehr Bn	MG		n	1/26	9	—	9	4	6	—	—	—	—	+2		8+	—		—
+5th Light / 21st Panzer	39th Panzerjaeger Bn	AT		x	1/21	5; 3	5 × 3.7cm; 3 × 5cm	8	1; 1	1; 1	—; —	2; 5	—; —	—; —	+2		20	15; 15		—
+5th Light / 21st Panzer	605th SP Panzerjaeger Bn	AT		y	3/22	3	3 × PzjgI	6	2	2	—	4	—	1	+2		20	30		—
+5th Light / 21st Panzer	I/75 Artillery Bn	Artillery		v	1/23	3	3 × 10.5cm Med Gun	3	1	1	9	1	—	—	+2		20	15		—
+5th Light / 21st Panzer	I/33 Flak Bn	Light AA		bb	3/22	6	6 × Light AA	6	(1)	(1)	—	(1)	1	—	+2		15	15		—
+5th Light / 21st Panzer	606 Flak Bn	Heavy AA		cc	2/22	4	4 × Heavy AA	4	2	1	—	13	3	—	+2		15	15		—
+5th Light / 21st Panzer	3rd Aufklarungs Bn	Recce		ff	1/21	8	—	8	3	2	—	—	—	1	+2		45	—		—
+5th Light / 21st Panzer	200th Pioneer Bn (5th Light)	Engineer		gg	2/21	(1)	—	(1)	0	(1)	—	—	—	—	+2		25	—		—
+5th Light / 21st Panzer	21st Panzer Div HQ	HQ		c	2/58	?	—	1	—	—	—	—	—	—	+2		30†	—		Replacement for 5th Light HQ; inherits its extant tank TOE, not a new fixed weapon allocation.
+Sonderverband 288	Sonderverband 288 HQ	HQ		e	2/76	3	—	3	0	(1)	—	—	1	—	+1		30	—		—
+Sonderverband 288	3/288 SchwInf Bn	Heavy infantry		p	2/76	4	—	4	5	7	—	1	1	—	+1		8+	—		—
+Sonderverband 288	4/288 Machinegewehr	MG		q	2/76	4	—	4	4	6	—	—	—	—	+1		8+	—		—
+Sonderverband 288	288 Panzerjaeger Bn	AT		y	2/76	2	2 × 5cm	6	1	1	—	5	—	—	+1		20	15		—
+Sonderverband 288	288 Pioneer Coy	Engineer		gg	2/76	(1)	—	(1)	0	(1)	—	—	—	—	+1		25	—		—
+Sonderverband 288	2/288 Gebirgs Inf Bn	Mountain infantry		m	2/76	3	—	4	2	2	—	—	—	—	+1		10+	—		—
+15th Panzer Division	15th Panzer Div HQ	HQ		c	3/29	1	1 × PzIIIH	1	4	4	—	4	1	4	+2		30†	25		—
+15th Panzer Division	8th Panzer Regiment HQ	HQ		c	2/31	1	1 × PzIIIH	1	4	4	—	4	1	4	+2		30†	25		—
+15th Panzer Division	I/8 Panzer Bn	Tank		f	2/31	4; 8; 2	4 × PzII; 8 × PzIIIH; 2 × PzIVE	15	2; 4; 5	3; 4; 5	—; —; —	1; 4; 6	0; 1; 1	2; 4; 3	+2		25	35; 25; 25		—
+15th Panzer Division	II/8 Panzer Bn	Tank		f	1/32	4; 7; 4	4 × PzII; 7 × PzIIIH; 4 × PzIVD	15	2; 4; 5	3; 4; 4	—; —; —	1; 4; 6	0; 1; 1	2; 4; 3	+2		25	35; 25; 25		—
+15th Panzer Division	200th Schutzen Regt HQ	HQ		b	2/27	—	—	—	—	—	—	—	—	—	+2		30	—		—
+15th Panzer Division	15th Kradschutzen Bn	Motorcycle infantry		g	2/27	7	—	7	3	2	—	—	—	—	+2		25	—		—
+15th Panzer Division	15th Schutzen Bde HQ	HQ		b	1/28	—	—	—	—	—	—	—	—	—	+2		30	—		—
+15th Panzer Division	104th Schutzen Regt HQ	HQ		d	1/28	1	1 × 7.5cm Lt Inf Gun	1	1	1	6	0→3 at 1/63	—	—	+2		30†	15		—
+15th Panzer Division	I/104 Schutzen Bn	Motor infantry		j	1/28	7	—	7	2	2	—	1	—	1	+2		10+‡	—		—
+15th Panzer Division	II/104 Schutzen Bn	Motor infantry		j	1/29	7	—	7	2	2	—	1	—	1	+2		10+‡	—		—
+15th Panzer Division	115th Schutzen Regt HQ	HQ		d	1/30	1	1 × 7.5cm Lt Inf Gun	1	1	1	6	0→3 at 1/63	—	—	+2		30†	15		—
+15th Panzer Division	I/115 Schutzen Bn	Motor infantry		j	1/30	7	—	7	2	2	—	1	—	1	+2		10+‡	—		—
+15th Panzer Division	II/115 Schutzen Bn	Motor infantry		j	1/30	7	—	7	2	2	—	1	—	1	+2		10+‡	—		—
+15th Panzer Division	33rd Panzerjaeger Bn	AT		x	3/24	5; 3	5 × 3.7cm; 3 × 5cm	8	1; 1	1; 1	—; —	2; 5	—; —	—; —	+2		20	15; 15		—
+15th Panzer Division	33rd Artillery Regt	Artillery		u	1/33	2	2 × 15cm Med Inf Gun	6	1	1	14	1	—	—	+2		20	15		—
+15th Panzer Division	I/115 Artillery Bn	Artillery		u	2/30	4	4 × 7.5cm Lt Inf Gun	6	1	1	6	0→3 at 1/63	—	—	+2		20	15		—
+15th Panzer Division	140th Artillery Regt	Artillery		u	2/34	3	3 × 15cm Gun	6	1	1	15	1	—	—	+2		20	15		—
+15th Panzer Division	33rd Aufklarungs Bn	Recce		ee	3/28	8	—	8	3	3	—	1	—	2	+2		45	—		—
+15th Panzer Division	33rd Pioneer Bn	Engineer		gg	1/28	(1)	—	(1)	0	(1)	—	—	—	—	+2		25	—		—
+300th Oasis Battalion companies	1 Oasis Koy	Infantry company		r	1/25	1	—	1	1	1	—	—	—	—	0		25	—		—
+300th Oasis Battalion companies	2 Oasis Koy	Infantry company		r	1/25	1	—	1	1	1	—	—	—	—	0		25	—		—
+300th Oasis Battalion companies	3 Oasis Koy	Infantry company		r	2/25	1	—	1	1	1	—	—	—	—	0		25	—		—
+300th Oasis Battalion companies	4 Oasis Koy	Infantry company		r	1/27	1	—	1	1	1	—	—	—	—	0		25	—		—
+300th Oasis Battalion companies	5 Oasis Koy	Infantry company		r	2/29	1	—	1	1	1	—	—	—	—	0		25	—		—
+300th Oasis Battalion companies	6 Oasis Koy	Infantry company		r	2/30	1	—	1	1	1	—	—	—	—	0		25	—		—
+300th Oasis Battalion companies	7 Oasis Koy	Infantry company		r	2/30	1	—	1	1	1	—	—	—	—	0		25	—		—
+300th Oasis Battalion companies	8 Oasis Koy	Infantry company		r	2/31	1	—	1	1	1	—	—	—	—	0		25	—		—
+300th Oasis Battalion companies	9 Oasis Koy	Infantry company		r	2/31	1	—	1	1	1	—	—	—	—	0		25	—		—
+300th Oasis Battalion companies	10 Oasis Koy	Infantry company		r	3/33	1	—	1	1	1	—	—	—	—	0		25	—		—
+300th Oasis Battalion companies	11 Oasis Koy	Infantry company		r	3/34	1	—	1	1	1	—	—	—	—	0		25	—		—
+300th Oasis Battalion companies	12 Oasis Koy	Infantry company		r	2/35	1	—	1	1	1	—	—	—	—	0		25	—		—
+300th Oasis Battalion companies	13 Oasis Koy	Infantry company		r	1/39	1	—	1	1	1	—	—	—	—	0		25	—		—
+164th Light Afrika Division	164th Light Div HQ	HQ		b	1/93	—	—	—	—	—	—	—	—	—	+1		30	—		—
+164th Light Afrika Division	125th PnzrGrndr Regt HQ	HQ		b	3/93	—	—	—	—	—	—	—	—	—	+1		30	—		—
+164th Light Afrika Division	I/125 PnzrGrndr Bn	Panzergrenadier		k	3/93	7	—	7	2	2	—	—	—	—	+1		10+	—		—
+164th Light Afrika Division	II/125 PnzrGrndr Bn	Panzergrenadier		k	3/93	7	—	7	2	2	—	—	—	—	+1		10+	—		—
+164th Light Afrika Division	III/125 PnzrGrndr Bn	Panzergrenadier		k	3/93	7	—	7	2	2	—	—	—	—	+1		10+	—		—
+164th Light Afrika Division	382nd PnzrGrndr Regt HQ	HQ		b	1/94	—	—	—	—	—	—	—	—	—	+1		30	—		—
+164th Light Afrika Division	433rd PnzrGrndr Regt HQ	HQ		b	3/95	—	—	—	—	—	—	—	—	—	+1		30	—		—
+164th Light Afrika Division	I/433 PnzrGrndr Bn	Panzergrenadier		k	3/95	7	—	7	2	2	—	—	—	—	+1		10+	—		—
+164th Light Afrika Division	II/433 PnzrGrndr Bn	Panzergrenadier		k	3/95	7	—	7	2	2	—	—	—	—	+1		10+	—		—
+164th Light Afrika Division	III/433 PnzrGrndr Bn	Panzergrenadier		k	3/95	7	—	7	2	2	—	—	—	—	+1		10+	—		—
+164th Light Afrika Division	165th Aufklarungs Bn (counter 164)	Recce		ff	2/94	8	—	8	3	2	—	—	—	1	+1		45	—		—
+164th Light Afrika Division	609 Flak Bn	Light AA		bb	1/93	6	6 × Light AA	6	(1)	(1)	—	(1)	1	—	+1		15	15		—
+164th Light Afrika Division	220th Artillery Regt HQ	HQ		b	1/95	—	—	—	—	—	—	—	—	—	+1		30	—		—
+164th Light Afrika Division	I/220 Artillery Bn	Artillery		u	1/95	6	6 × 10.5cm Med Gun	6	1	1	9	1	—	—	+1		20	15		—
+164th Light Afrika Division	II/220 Artillery Bn	Artillery		u	1/95	2	2 × 15cm Med Field Howitzer	6	0	1	15	1	—	—	+1		20	15		—
+164th Light Afrika Division	III/220 Artillery Bn	Artillery		u	1/95	6	6 × 10.5cm Lt Field Howitzer	6	1	1	9	2	—	—	+1		20	15		—
+164th Light Afrika Division	IV/220 Artillery Bn	Artillery		u	1/95	6	6 × 15cm Gun	6	1	1	15	1	—	—	+1		20	15		—
+164th Light Afrika Division	200th Pioneer Bn (164th Light)	Engineer		gg	3/93	(1)	—	(1)	0	(1)	—	—	—	—	+1		25	—		—
+164th Light Afrika Division	I/382 PnzrGrndr Bn	Panzergrenadier		k	1/94	8	—	7	2	2	—	—	—	—	+1		10+	—		OA O@8 exceeds profile maximum 7.
+164th Light Afrika Division	II/382 PnzrGrndr Bn	Panzergrenadier		k	1/94	8	—	7	2	2	—	—	—	—	+1		10+	—		OA O@8 exceeds profile maximum 7.
+164th Light Afrika Division	III/382 PnzrGrndr Bn	Panzergrenadier		k	1/94	8	—	7	2	2	—	—	—	—	+1		10+	—		OA O@8 exceeds profile maximum 7.
+Ramcke Brigade	Ramcke Bde HQ	HQ		b	2/86	—	—	—	—	—	—	—	—	—	+2		30	—		—
+Ramcke Brigade	I Bn (Kroh)	Airborne infantry		h	1/91	7; 1	7 × airborne infantry; 1 × 7.5cm Lt Inf Gun	7	3; 1	5; 1	—; 6	—; 0→3 at 1/63	—; —	—; —	+2		10	—; 15		Vector order: infantry; 1 gun. Infantry 3/5, — barrage/AT/AA/armor, CPA weapon —; gun 1/1, barrage 6, AT 0→3 at 1/63, AA/armor —, CPA weapon 15.
+Ramcke Brigade	II Bn (von der Heydte)	Airborne infantry		h	1/92	7; 1	7 × airborne infantry; 1 × 7.5cm Lt Inf Gun	7	3; 1	5; 1	—; 6	—; 0→3 at 1/63	—; —	—; —	+2		10	—; 15		Vector order: infantry; 1 gun. Infantry 3/5, — barrage/AT/AA/armor, CPA weapon —; gun 1/1, barrage 6, AT 0→3 at 1/63, AA/armor —, CPA weapon 15.
+Ramcke Brigade	III Bn (Hubner)	Airborne infantry		h	1/93	7; 1	7 × airborne infantry; 1 × 7.5cm Lt Inf Gun	7	3; 1	5; 1	—; 6	—; 0→3 at 1/63	—; —	—; —	+2		10	—; 15		Vector order: infantry; 1 gun. Infantry 3/5, — barrage/AT/AA/armor, CPA weapon —; gun 1/1, barrage 6, AT 0→3 at 1/63, AA/armor —, CPA weapon 15.
+Ramcke Brigade	IV Bn (Schweiger)	Airborne infantry		h	2/87	7; 1	7 × airborne infantry; 1 × 7.5cm Lt Inf Gun	7	3; 1	5; 1	—; 6	—; 0→3 at 1/63	—; —	—; —	+2		10	—; 15		Vector order: infantry; 1 gun. Infantry 3/5, — barrage/AT/AA/armor, CPA weapon —; gun 1/1, barrage 6, AT 0→3 at 1/63, AA/armor —, CPA weapon 15.
+Ramcke Brigade	V Bn (Burchardt)	Airborne infantry		h	2/86	7; 1	7 × airborne infantry; 1 × 7.5cm Lt Inf Gun	7	3; 1	5; 1	—; 6	—; 0→3 at 1/63	—; —	—; —	+2		10	—; 15		Vector order: infantry; 1 gun. Infantry 3/5, — barrage/AT/AA/armor, CPA weapon —; gun 1/1, barrage 6, AT 0→3 at 1/63, AA/armor —, CPA weapon 15.
+Unassigned infantry and engineers	Deutsches Afrika Korps HQ (Rommel)	HQ		a	2/20	—	—	—	—	—	—	—	—	—	+1		60	—		—
+Unassigned infantry and engineers	707 SchwInf Koy	Heavy infantry company		t	2/66	1	—	1	5	7	—	—	1	—	+1		8	—		—
+Unassigned infantry and engineers	708 SchwInf Koy	Heavy infantry company		t	3/76	1	—	1	5	7	—	—	1	—	+1		8	—		—
+Unassigned infantry and engineers	13th Koy/Brandenburg Regt	Infantry company		s	1/85	2	—	2	2	2	—	—	—	—	+1		10	—		—
+Unassigned infantry and engineers	778 Naval Engineer Koy	Engineer		gg	3/66	(1)	—	(1)	0	(1)	—	—	—	—	+1		25	—		—
+Kampfgruppen HQ counters	Kampfgruppe Badde HQ	HQ		b	?	—	—	—	—	—	—	—	—	—	attached units		30	—		Ad hoc HQ; morale follows attached units, not a fixed +1/+2.
+Kampfgruppen HQ counters	Kampfgruppe Bach HQ	HQ		b	?	—	—	—	—	—	—	—	—	—	attached units		30	—		Ad hoc HQ; morale follows attached units, not a fixed +1/+2.
+Kampfgruppen HQ counters	Kampfgruppe Dedeking HQ	HQ		b	?	—	—	—	—	—	—	—	—	—	attached units		30	—		Ad hoc HQ; morale follows attached units, not a fixed +1/+2.
+Kampfgruppen HQ counters	Kampfgruppe Fischer HQ	HQ		b	?	—	—	—	—	—	—	—	—	—	attached units		30	—		Ad hoc HQ; morale follows attached units, not a fixed +1/+2.
+Kampfgruppen HQ counters	Kampfgruppe Graf HQ	HQ		b	?	—	—	—	—	—	—	—	—	—	attached units		30	—		Ad hoc HQ; morale follows attached units, not a fixed +1/+2.
+Kampfgruppen HQ counters	Kampfgruppe Kaiser HQ	HQ		b	?	—	—	—	—	—	—	—	—	—	attached units		30	—		Ad hoc HQ; morale follows attached units, not a fixed +1/+2.
+Kampfgruppen HQ counters	Kampfgruppe Knabe HQ	HQ		b	?	—	—	—	—	—	—	—	—	—	attached units		30	—		Ad hoc HQ; morale follows attached units, not a fixed +1/+2.
+Kampfgruppen HQ counters	Kampfgruppe Kost HQ	HQ		b	?	—	—	—	—	—	—	—	—	—	attached units		30	—		Ad hoc HQ; morale follows attached units, not a fixed +1/+2.
+Kampfgruppen HQ counters	Kampfgruppe Marcks HQ	HQ		b	?	—	—	—	—	—	—	—	—	—	attached units		30	—		Ad hoc HQ; morale follows attached units, not a fixed +1/+2.
+Kampfgruppen HQ counters	Kampfgruppe Menny HQ	HQ		b	?	—	—	—	—	—	—	—	—	—	attached units		30	—		Ad hoc HQ; morale follows attached units, not a fixed +1/+2.
+Kampfgruppen HQ counters	Kampfgruppe Mitte HQ	HQ		b	?	—	—	—	—	—	—	—	—	—	attached units		30	—		Ad hoc HQ; morale follows attached units, not a fixed +1/+2.
+Kampfgruppen HQ counters	Kampfgruppe Pfeiffer HQ	HQ		b	?	—	—	—	—	—	—	—	—	—	attached units		30	—		Ad hoc HQ; morale follows attached units, not a fixed +1/+2.
+Kampfgruppen HQ counters	Kampfgruppe Schwerin HQ	HQ		b	?	—	—	—	—	—	—	—	—	—	attached units		30	—		Ad hoc HQ; morale follows attached units, not a fixed +1/+2.
+Kampfgruppen HQ counters	Kampfgruppe Voss HQ	HQ		b	?	—	—	—	—	—	—	—	—	—	attached units		30	—		Ad hoc HQ; morale follows attached units, not a fixed +1/+2.
+Non-divisional artillery	1st Afrika Arty Regt HQ	HQ		b	2/80	—	—	—	—	—	—	—	—	—	+1		30	—		—
+Non-divisional artillery	2nd Afrika Arty Regt HQ	HQ		b	3/97	—	—	—	—	—	—	—	—	—	+1		30	—		—
+Non-divisional artillery	Artillery Command 104 HQ (ArKo 104)	HQ		b	3/31	—	—	—	—	—	—	—	—	—	+1		30	—		—
+Non-divisional artillery	149 Coastal Def Arty Bn	Artillery		v	1/45	3	3 × 10.5cm Med Gun	3	1	1	9	1	—	—	+1		20	15		—
+Non-divisional artillery	362 Artillery Bty	AT		x	2/30	1	1 × 17cm Gun	8	1	0	15	0	—	—	+1		20	15		—
+Non-divisional artillery	408 SP Artillery Bn	Artillery		v	2/30	3	3 × 15cm SP Gun	3	2	2	14	1	—	2	+1		20	25		—
+Non-divisional artillery	528 Artillery Bn	Artillery		v	3/24	3	3 × 155mm Fr 1915 short	3	1	1	13	0	—	—	+1		20	15		—
+Non-divisional artillery	155th Artillery Regt HQ	HQ		b	3/35	—	—	—	—	—	—	—	—	—	+1		30	—		—
+Non-divisional artillery	I/155 Artillery Bn	Artillery		v	3/32	3	3 × 15cm Med Gun	3	?	?	?	?	?	?	+1		20	?		—
+Non-divisional artillery	III/155 Artillery Bn	Artillery		v	2/34	3	3 × 15cm Gun	3	1	1	15	1	—	—	+1		20	15		—
+Non-divisional artillery	364 Artillery Bty	Artillery battery		w	1/74	1	1 × 17cm Gun	1	1	0	15	0	—	—	+1		20	15		—
+Non-divisional artillery	523 Coastal Def Arty Bn	Artillery		v	3/24	3	3 × 155mm Fr 1915 short	3	1	1	13	0	—	—	+1		20	15		—
+Non-divisional artillery	526 Coastal Def Arty Bn	Artillery		v	3/71	3	3 × 10.5cm Med Gun	3	1	1	9	1	—	—	+1		20	15		—
+Non-divisional artillery	529 Coastal Def Arty Bn	Artillery		v	2/24	3	3 × 155mm Fr 1915 short	3	1	1	13	0	—	—	+1		20	15		—
+Non-divisional artillery	532 Coastal Def Arty Bn	Artillery		v	2/24	3	3 × 155mm Fr 1915 short	3	1	1	13	0	—	—	+1		20	15		—
+Non-divisional artillery	533 Coastal Def Arty Bn	Artillery		v	1/66	3	3 × 10.5cm Med Gun	3	1	1	9	1	—	—	+1		20	15		—
+Non-divisional artillery	557 Artillery Bn	Artillery		v	2/36	3	3 × 15cm Med Field Howitzer	3	0	1	15	1	—	—	+1		20	15		—
+Non-divisional artillery	I/722 Artillery Bty	Artillery battery		w	2/68	1	1 × 15cm Med Field Howitzer	1	0	1	15	1	—	—	+1		20	15		—
+Non-divisional artillery	I/902 Artillery Bty	Artillery battery		w	3/40	1	1 × 21cm Howitzer	1	1	0	18	0	—	—	+1		20	15		—
+Non-divisional artillery	II/155 Artillery Bn	Artillery		v	?	3	3 × 10.5cm Med Gun	3	1	1	9	1	—	—	+1		20	15		Replacement of I/75: nominal original 3 shown; inherits extant TOE, current strength variable.
+Unassigned anti-air	30th Flak Battery	Heavy AA		dd	1/39	1	1 × Heavy AA	2	2	1	—	13	3	—	+1		15	15		—
+Unassigned anti-air	II/5 Flak Bn	Heavy AA		cc	2/93	3	3 × Heavy AA	4	2	1	—	13	3	—	+1		15	15		—
+Unassigned anti-air	I/6 Flak Bn	Heavy AA		cc	1/68	4	4 × Heavy AA	4	2	1	—	13	3	—	+1		15	15		—
+Unassigned anti-air	II/12 Flak Bn	Light AA		aa	2/92	8	8 × Light AA	12	(1)	(1)	—	(1)	1	—	+1		15	15		—
+Unassigned anti-air	I/18 Flak Bn	Heavy AA		cc	3/52	4	4 × Heavy AA	4	2	1	—	13	3	—	+1		15	15		—
+Unassigned anti-air	II/25 Flak Bn	Heavy AA		cc	2/59	4	4 × Heavy AA	4	2	1	—	13	3	—	+1		15	15		—
+Unassigned anti-air	I/43 Flak Bn	Light AA		aa	1/67	8	8 × Light AA	12	(1)	(1)	—	(1)	1	—	+1		15	15		—
+Unassigned anti-air	II/46 Flak Bn	Light AA		bb	2/88	6	6 × Light AA	6	(1)	(1)	—	(1)	1	—	+1		15	15		—
+Unassigned anti-air	I/53 Flak Bn	Light AA		bb	2/59	6	6 × Light AA	6	(1)	(1)	—	(1)	1	—	+1		15	15		—
+Unassigned anti-air	I/54 Flak Bn	Light AA		bb	2/89	6	6 × Light AA	6	(1)	(1)	—	(1)	1	—	+1		15	15		—
+Unassigned anti-air	114 Flak Bn	Heavy AA		dd	2/66	2	2 × Heavy AA	2	2	1	—	13	3	—	+1		15	15		—
+Unassigned anti-air	192 Flak Bn	Light AA		bb	1/61	5	5 × Light AA	6	(1)	(1)	—	(1)	1	—	+1		15	15		—
+Unassigned anti-air	211 Flak Bn	Light AA		aa	3/89	12	12 × Light AA	12	(1)	(1)	—	(1)	1	—	+1		15	15		—
+Unassigned anti-air	243 Flak Bn	Light AA		aa	1/91	12	12 × Light AA	12	(1)	(1)	—	(1)	1	—	+1		15	15		—
+Unassigned anti-air	329 Flak Bn	Light AA		aa	3/91	8	8 × Light AA	12	(1)	(1)	—	(1)	1	—	+1		15	15		—
+Unassigned anti-air	358 Flak Bn	Light AA		bb	2/92	6	6 × Light AA	6	(1)	(1)	—	(1)	1	—	+1		15	15		—
+Unassigned anti-air	368 Heavy Flak Bn	Heavy AA		cc	3/60	3	3 × Heavy AA	4	2	1	—	13	3	—	+1		15	15		—
+Unassigned anti-air	442 Flak Bn	Light AA		aa	3/66	10	10 × Light AA	12	(1)	(1)	—	(1)	1	—	+1		15	15		—
+Unassigned anti-air	612 Army Flak Bn	Light AA		aa	1/58	8	8 × Light AA	12	(1)	(1)	—	(1)	1	—	+1		15	15		—
+Unassigned anti-air	617 Army Flak Bn	Light AA		aa	2/70	12	12 × Light AA	12	(1)	(1)	—	(1)	1	—	+1		15	15		—
+Unassigned anti-air	841 Light Flak Bn	Light AA		bb	1/61	6	6 × Light AA	6	(1)	(1)	—	(1)	1	—	+1		15	15		—
+Unassigned anti-air	860 Flak Bn	Light AA		aa	3/92	8	8 × Light AA	12	(1)	(1)	—	(1)	1	—	+1		15	15		—
+90th Light Afrika Division	90th Light Div HQ	HQ		b	2/44	—	—	—	—	—	—	—	—	—	+1		30	—		—
+90th Light Afrika Division	155th Schutzen Regt HQ	HQ		b	3/32	—	—	—	—	—	—	—	—	—	+1		30	—		—
+90th Light Afrika Division	I/155 Schutzen Bn	Panzergrenadier		k	3/32	7	—	7	2	2	—	—	—	—	+1		10+	—		—
+90th Light Afrika Division	II/155 Schutzen Bn	Panzergrenadier		k	3/32	7	—	7	2	2	—	—	—	—	+1		10+	—		—
+90th Light Afrika Division	III/155 Schutzen Bn	Panzergrenadier		k	3/32	7	—	7	2	2	—	—	—	—	+1		10+	—		—
+90th Light Afrika Division	361st Afrika Regt HQ	HQ		b	1/37	—	—	—	—	—	—	—	—	—	+1		30	—		—
+90th Light Afrika Division	361 Artillery Bn	Artillery		v	1/37	3	3 × 10.5cm Med Gun	3	1	1	9	1	—	—	+1		20	15		—
+90th Light Afrika Division	III/255 Schutzen Bn	Infantry		l	3/49	7	—	7	1	2	—	—	—	—	+1		10	—		—
+90th Light Afrika Division	III/347 Schutzen Bn	Infantry		l	3/49	7	—	7	1	2	—	—	—	—	+1		10	—		—
+90th Light Afrika Division	190th Artillery Regt	Artillery		u	2/82	3; 3	3 × 21cm Howitzer; 3 × 10.5cm Med Gun	6	1; 1	0; 1	18; 9	0; 1	—; —	—; —	+1		20	15; 15		—
+90th Light Afrika Division	613 Flak Bn	Mixed AA/artillery		z	1/37	3; 3	3 × 7.5cm Lt Inf Gun; 3 × Light AA	6	1; (1)	1; (1)	6; —	0→3 at 1/63; (1)	—; 1	—; —	+1		15**	15; 15		—
+90th Light Afrika Division	190th Panzerjaeger Bn	AT		x	1/91	4	4 × 5cm	8	1	1	—	5	—	—	+1		20	15		—
+90th Light Afrika Division	900th Pioneer Bn	Engineer		gg	1/34	(1)	—	(1)	0	(1)	—	—	—	—	+1		25	—		—
+90th Light Afrika Division	I/361 Bn	Infantry		l	1/37	3	—	7	1	2	—	—	—	—	+1		10	—		—
+90th Light Afrika Division	II/361 Bn	Infantry		l	1/37	6	—	7	1	2	—	—	—	—	+1		10	—		—
+90th Light Afrika Division	580th Aufklarungs Bn	Recce		ee	1/43	6	—	8	3	3	—	1	—	2	+1		45	—		—
+Sonderverband 288 replacement designation	PanzerGrenadier-Regiment Afrika	HQ		e	3/102	?	—	3	0	(1)	—	—	1	—	+1		30	—		Rename of Sonderverband 288; no independent TOE or additional-counter claim.

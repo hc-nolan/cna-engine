@@ -1,5 +1,8 @@
 # Operation Compass-era named-counter enumeration
 
+> The engine reads `crates/engine/data/elements.tsv`, converted from this file. Correct ratings there;
+> this file records the transcription and its sources.
+
 Mechanics-only extraction from SPI's *The Campaign for North Africa*. This begins the full named land-counter roster; it is not a list of 1,800 combat units. See [ob-structure.md](ob-structure.md) for the physical-counter manifest and the OA/chart joins.
 
 ## Scope and reading the numbers
