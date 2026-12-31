@@ -249,21 +249,26 @@ fn decide(obs: &Observation, failed: &HashSet<(UnitId, Hex)>) -> Action {
         }
     }
 
-    // 1. Attack any adjacent (or artillery-range) visible enemy.
+    // 1. Move one hex toward the nearest enemy, else the nearest objective.
+    // All movement comes before combat: the first attack halts every unit more
+    // than two hexes from the enemy (§8.23).
+    if let Some((uid, next)) = best_move(obs, &own, &enemy, failed) {
+        let cur = own.iter().find(|u| u.id == uid).unwrap().hex.unwrap();
+        return Action::Move {
+            unit: uid,
+            path: vec![cur, next],
+        };
+    }
+
+    // 2. Attack any adjacent (or artillery-range) visible enemy.
     for u in &own {
         if u.kind == UnitType::Air {
             continue; // air units sortie via recon/support, not direct attack
         }
-        if u.has_attacked || u.movement < 5 {
+        if !can_attack(u) {
             continue;
         }
-        if u.ammo == 0 || u.water == 0 {
-            continue;
-        }
-        let range = match u.kind {
-            UnitType::Artillery => 2,
-            _ => 1,
-        };
+        let range = attack_range(u);
         if let Some(t) = enemy.iter().find(|t| u.hex.unwrap().distance(t.hex.unwrap()) <= range) {
             let air: Vec<UnitId> = own
                 .iter()
@@ -277,15 +282,6 @@ fn decide(obs: &Observation, failed: &HashSet<(UnitId, Hex)>) -> Action {
                 air_support: air,
             };
         }
-    }
-
-    // 2. Move one hex toward the nearest enemy, else the nearest objective.
-    if let Some((uid, next)) = best_move(obs, &own, &enemy, failed) {
-        let cur = own.iter().find(|u| u.id == uid).unwrap().hex.unwrap();
-        return Action::Move {
-            unit: uid,
-            path: vec![cur, next],
-        };
     }
 
     // 3. Bomb an enemy depot in range (strategic supply disruption).
@@ -312,6 +308,17 @@ fn decide(obs: &Observation, failed: &HashSet<(UnitId, Hex)>) -> Action {
     }
 
     Action::EndTurn
+}
+
+fn can_attack(unit: &cna_engine::Unit) -> bool {
+    !unit.has_attacked && unit.movement >= 5 && unit.ammo > 0 && unit.water > 0
+}
+
+fn attack_range(unit: &cna_engine::Unit) -> i32 {
+    match unit.kind {
+        UnitType::Artillery => 2,
+        _ => 1,
+    }
 }
 
 fn nearest_target(obs: &Observation, cur: Hex, enemy: &[&cna_engine::Unit]) -> Hex {
@@ -350,7 +357,12 @@ fn best_move(
     sorted.sort_by_key(|u| u.id);
 
     for u in sorted {
-        if u.movement == 0 {
+        if u.movement == 0 || u.halted {
+            continue;
+        }
+        // A unit already in range stays to fight.
+        let range = attack_range(u);
+        if can_attack(u) && enemy.iter().any(|e| u.hex.unwrap().distance(e.hex.unwrap()) <= range) {
             continue;
         }
         if u.kind.is_mobile() && u.fuel == 0 {

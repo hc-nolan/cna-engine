@@ -58,6 +58,13 @@ impl GameState {
         // that is told "your path is broken" tries a different path and is refused
         // again.
         let break_off = u32::from(unit.break_off_cost());
+        if unit.halted {
+            return Err(ActionError::new(
+                ActionErrorKind::Halted,
+                "unit was more than two hexes from the enemy when combat began, \
+                 and may not move again until the next stage",
+            ));
+        }
         if unit.disorganized() {
             return Err(ActionError::new(
                 ActionErrorKind::NotEnoughMovement,
@@ -180,6 +187,10 @@ impl GameState {
             unit.fuel = unit.fuel.saturating_sub(fuel_spent);
         }
         unit.hex = Some(to);
+        // §8.22: moving after combat starts the next Movement Segment.
+        if unit.kind != UnitType::Air {
+            self.phase = crate::state::Phase::Movement;
+        }
 
         self.log.push(Event::Move {
             turn: self.turn,

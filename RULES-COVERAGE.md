@@ -18,6 +18,7 @@ implemented.
 |---|---|---|
 | Turn = 1 week = 3 Operations Stages | faithful | Per-stage initiative roll; weekly supply/attrition, per-stage CP reset |
 | Phase order: Supply → Attrition → Movement → Combat → Air → RearArea | faithful | Order fixed by engine |
+| Movement and combat segments (§8.2, §15.23) | partial | read from the order of a side's actions: a move after an attack, or a repeat attack, starts the next segment; units more than two hexes from the enemy when combat begins halt for the stage. No reaction (§8.5), reserves (§18) or separate barrage, anti-armour and retreat-before-assault steps |
 | Close-assault CRT | faithful | Exact 18-column table + dice-sum effects: capture, Engaged, 1/2/3-hex retreat (`charts.rs`, `docs/data/crt.md`) |
 | Combat column modifiers | approximated | Terrain and major-city shifts, organization (stacking points §9.4/§15.53), morale difference (§15.61), 2:1 raw strength (§15.51), air support; applied as column shifts (§15.27). Hexside terrain is not modelled |
 | Fortifications (§25) | partial | Major cities shift 3 columns (Cairo and Alexandria 4) and their garrisons ignore retreats (§15.82). Constructed forts, reduction and rebuilding are not modelled |

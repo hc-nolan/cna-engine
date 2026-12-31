@@ -45,6 +45,7 @@ export const REFUSAL_REASONS: Record<string, string> = {
   NotInRange: 'the target was out of range',
   NoMissions: 'the squadron had no missions left',
   AlreadyAttacked: 'that unit had already attacked',
+  Halted: 'that unit was too far from the enemy to move again',
   CannotRetreat: 'it had nowhere to retreat to',
   Engaged: 'the unit was engaged',
   InvalidAssignment: 'that truck assignment was not valid',
