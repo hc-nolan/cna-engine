@@ -71,6 +71,10 @@ pub struct Rating {
     pub battalions: u8,
     /// HQ and engineer TOE points (§51.13).
     pub hq_toe: u8,
+    /// Raw barrage points at full strength: sum(TOE × published Barrage).
+    pub raw_barrage: u16,
+    /// Non-gun battalion-equivalents (§10.34), one per roster row.
+    pub line_battalions: u8,
 }
 
 #[derive(Clone, Debug)]
@@ -85,6 +89,8 @@ struct Row {
     infantry_toe: u32,
     battalions: u32,
     hq_toe: u32,
+    raw_barrage: u32,
+    line_battalions: u32,
     morale: Option<i32>,
 }
 
@@ -204,6 +210,7 @@ fn reduce(row: &mut Row, toe: u32) {
     let scale = |v: u32| (v * toe + full / 2) / full;
     row.raw_off = scale(row.raw_off);
     row.raw_def = scale(row.raw_def);
+    row.raw_barrage = scale(row.raw_barrage);
     row.aa = scale(row.aa);
     row.fuel_rate = scale(row.fuel_rate);
     row.ammo_rate = scale(row.ammo_rate);
@@ -360,6 +367,8 @@ fn simulate(
                             aa: contribution.aa,
                             raw_off: contribution.raw_off,
                             raw_def: contribution.raw_def,
+                            raw_barrage: contribution.raw_barrage,
+                            line_battalions: contribution.line_battalions,
                             fuel_rate: contribution.fuel_rate,
                         });
                     }
@@ -403,6 +412,8 @@ fn apply_rating(spec: &mut crate::scenario::UnitSpec, r: Rating) {
     spec.infantry_toe = r.infantry_toe;
     spec.battalions = r.battalions;
     spec.hq_toe = r.hq_toe;
+    spec.raw_barrage = r.raw_barrage;
+    spec.line_battalions = r.line_battalions;
 }
 
 fn estimate_fallback(
@@ -447,6 +458,8 @@ fn mean_rating(rows: &[Rating]) -> Option<Rating> {
         infantry_toe: mean(|r| r.infantry_toe.into()) as u8,
         battalions: mean(|r| r.battalions.into()) as u8,
         hq_toe: mean(|r| r.hq_toe.into()) as u8,
+        raw_barrage: mean(|r| r.raw_barrage),
+        line_battalions: mean(|r| r.line_battalions.into()) as u8,
     })
 }
 
@@ -509,6 +522,8 @@ fn make_row(header: &[String], cells: &[String]) -> Option<Row> {
         infantry_toe: if is_infantry(kind) { toe_vec.iter().sum() } else { 0 },
         battalions: u32::from(is_infantry(kind)),
         hq_toe: if is_hq_or_engineer(kind) { toe_vec.iter().sum() } else { 0 },
+        raw_barrage: dot(&toe_vec, &numbers(get("Barrage"))),
+        line_battalions: u32::from(is_line_battalion(kind)),
         morale: parse_morale(get("Morale basic")),
     })
 }
@@ -572,6 +587,15 @@ fn is_infantry(kind: &str) -> bool {
         .any(|word| kind.contains(word))
 }
 
+/// §10.34: battalion-equivalents that are not guns. HQs and companies have no
+/// stacking points (§9.4).
+fn is_line_battalion(kind: &str) -> bool {
+    let lower = kind.to_ascii_lowercase();
+    kind != "HQ"
+        && !["artillery", "company"].iter().any(|word| lower.contains(word))
+        && !["AT", "Anti-tank", "AA", "Light AA", "Heavy AA"].contains(&kind)
+}
+
 /// §50.2: Ammunition Points to close assault once. Armor-class, Gun-class,
 /// machinegun and heavy-weapons TOE points use 2, all other infantry 1 (errata).
 /// Classes are §3.22's. A weapon component with a barrage rating is a gun
@@ -630,6 +654,8 @@ fn aggregate(rows: &[Row]) -> Option<Rating> {
     let mut infantry_toe: u32 = 0;
     let mut battalions: u32 = 0;
     let mut hq_toe: u32 = 0;
+    let mut raw_barrage: u32 = 0;
+    let mut line_battalions: u32 = 0;
     let mut morale_sum: i64 = 0;
     let mut morale_weight: i64 = 0;
 
@@ -643,6 +669,8 @@ fn aggregate(rows: &[Row]) -> Option<Rating> {
         infantry_toe += row.infantry_toe;
         battalions += row.battalions;
         hq_toe += row.hq_toe;
+        raw_barrage += row.raw_barrage;
+        line_battalions += row.line_battalions;
         if let Some(m) = row.morale {
             if row.toe > 0 {
                 let w = i64::from(row.toe);
@@ -666,6 +694,8 @@ fn aggregate(rows: &[Row]) -> Option<Rating> {
         infantry_toe: infantry_toe.min(u32::from(u8::MAX)) as u8,
         battalions: battalions.min(u32::from(u8::MAX)) as u8,
         hq_toe: hq_toe.min(u32::from(u8::MAX)) as u8,
+        raw_barrage: raw_barrage.min(u32::from(u16::MAX)) as u16,
+        line_battalions: line_battalions.min(u32::from(u8::MAX)) as u8,
     })
 }
 
@@ -748,6 +778,8 @@ mod tests {
                 infantry_toe: 12,
                 battalions: 2,
                 hq_toe: 3,
+                raw_barrage: 48,
+                line_battalions: 7,
             }
         );
         let fourth_indian = formation("4th Indian Division").expect("4th Indian Division");

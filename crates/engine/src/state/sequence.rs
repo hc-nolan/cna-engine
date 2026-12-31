@@ -210,6 +210,9 @@ impl GameState {
                 parent.sync_fuel();
                 parent.raw_off = parent.raw_off.saturating_sub(split.raw_off);
                 parent.raw_def = parent.raw_def.saturating_sub(split.raw_def);
+                parent.raw_barrage = parent.raw_barrage.saturating_sub(split.raw_barrage);
+                parent.line_battalions =
+                    parent.line_battalions.saturating_sub(split.line_battalions);
                 parent.aa = parent.aa.saturating_sub(split.aa);
                 overlap_max += removed_max;
                 overlap_current += moved;
@@ -258,7 +261,8 @@ impl GameState {
             );
             unit = unit
                 .with_fuel_rate(spec.fuel_rate)
-                .with_make_up(spec.ammo_rate, spec.infantry_toe, spec.battalions, spec.hq_toe);
+                .with_make_up(spec.ammo_rate, spec.infantry_toe, spec.battalions, spec.hq_toe)
+                .with_barrage(spec.raw_barrage, spec.line_battalions);
             unit.strength = child_strength;
             unit.refill_tanks();
             self.log.push(Event::Reinforcement {
@@ -293,12 +297,16 @@ impl GameState {
     /// Start the active side's Movement and Combat Phase.
     pub(crate) fn reset_stage(&mut self) {
         self.phase = Phase::Movement;
+        self.vacated.clear();
         let side = self.active;
         for unit in self.units.values_mut() {
             unit.defence_cp = 0;
             unit.has_attacked = false;
             unit.assaulted = false;
             unit.halted = false;
+            unit.zoc_stopped = false;
+            unit.close_assaulted = false;
+            unit.barraged = 0;
             if unit.side == side && !unit.eliminated() {
                 unit.missions = unit.missions_allowance;
             }
@@ -309,6 +317,11 @@ impl GameState {
     /// more than two hexes from every enemy combat unit move no more this phase
     /// (§8.23), and each side's combat limits start again.
     pub(crate) fn open_combat_segment(&mut self) {
+        // A hex the enemy left is open until the next Movement Segment is over
+        // (§10.24), however many Combat Segments come before it.
+        if self.phase != Phase::Combat {
+            self.vacated.clear();
+        }
         self.phase = Phase::Combat;
         let side = self.active;
         let enemies: Vec<Hex> = self
@@ -321,6 +334,7 @@ impl GameState {
             unit.defence_cp = 0;
             unit.has_attacked = false;
             unit.assaulted = false;
+            unit.zoc_stopped = false;
             if unit.side == side && unit.kind != UnitType::Air {
                 if let Some(hex) = unit.hex {
                     unit.halted |= !enemies.iter().any(|enemy| enemy.distance(hex) <= 2);

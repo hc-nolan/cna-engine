@@ -43,6 +43,10 @@ pub struct UnitSpec {
     pub battalions: u8,
     #[serde(default)]
     pub hq_toe: u8,
+    #[serde(default)]
+    pub raw_barrage: u16,
+    #[serde(default)]
+    pub line_battalions: u8,
     pub row: i16,
     pub col: i16,
 }
@@ -81,6 +85,8 @@ impl UnitSpec {
             infantry_toe: 0,
             battalions: 0,
             hq_toe: 0,
+            raw_barrage: 0,
+            line_battalions: 0,
             row,
             col,
         }
@@ -507,6 +513,7 @@ impl Scenario {
                 )
                 .with_fuel_rate(spec.fuel_rate)
                 .with_make_up(spec.ammo_rate, spec.infantry_toe, spec.battalions, spec.hq_toe)
+                .with_barrage(spec.raw_barrage, spec.line_battalions)
             })
             .collect()
     }

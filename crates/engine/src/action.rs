@@ -87,6 +87,10 @@ pub enum Action {
     DeclareInitiative { move_first: bool },
     Pass,
     EndTurn,
+    /// Issued by the match runner, never a player, to close a turn left open
+    /// with attacks still owed: the units concerned retreat (§10.36).
+    #[serde(rename = "forceEndTurn")]
+    ForceEndTurn,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
@@ -126,6 +130,10 @@ pub enum ActionErrorKind {
     /// A forward dump could not be built or stocked: no suitable unit or hex,
     /// an existing depot, a non-dump target, zero points, or insufficient stock.
     InvalidDump,
+    /// An enemy zone of control bars the move (§10.2).
+    ZoneOfControl,
+    /// An enemy hex that must be attacked has not been (§10.31).
+    MustAttack,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

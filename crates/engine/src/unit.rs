@@ -180,6 +180,21 @@ pub struct Unit {
     /// move again in this Movement and Combat Phase (§8.23).
     #[serde(default)]
     pub halted: bool,
+    /// Entered an enemy zone of control in this Movement Segment (§10.23).
+    #[serde(default)]
+    pub zoc_stopped: bool,
+    /// Close Assaulted since the Phasing side last moved (§10.31).
+    #[serde(default)]
+    pub close_assaulted: bool,
+    /// Raw Barrage Points that have hit it since then (§10.34).
+    #[serde(default)]
+    pub barraged: u16,
+    /// Raw Barrage Points at full strength, sum(TOE × Barrage).
+    #[serde(default)]
+    pub raw_barrage: u16,
+    /// Non-gun battalion-equivalents in the counter at full strength (§10.34).
+    #[serde(default)]
+    pub line_battalions: u8,
     /// Organizational size (§15.53).
     pub organization: Organization,
     /// Adjusted morale, −3..=+3 (§15.6).
@@ -311,6 +326,11 @@ impl Unit {
             has_attacked: false,
             assaulted: false,
             halted: false,
+            zoc_stopped: false,
+            close_assaulted: false,
+            barraged: 0,
+            raw_barrage: 0,
+            line_battalions: 0,
             organization,
             morale,
             contact: false,
@@ -387,13 +407,21 @@ impl Unit {
         Self::scaled(u32::from(self.aa), self.strength, self.max_strength)
     }
 
-    /// §8.66: an Engaged unit pays 4 CP to break off before it may move.
-    pub fn break_off_cost(&self) -> u8 {
-        if self.contact {
-            4
-        } else {
-            0
-        }
+    /// Raw Barrage Points at the current TOE.
+    pub fn current_raw_barrage(&self) -> u32 {
+        Self::scaled(u32::from(self.raw_barrage), self.strength, self.max_strength)
+    }
+
+    /// Non-gun battalion-equivalents still in the counter (§10.34).
+    pub fn non_gun_battalions(&self) -> u32 {
+        self.surviving(self.line_battalions)
+    }
+
+    /// Set the counter's barrage strength and non-gun battalions.
+    pub fn with_barrage(mut self, raw_barrage: u16, line_battalions: u8) -> Self {
+        self.raw_barrage = raw_barrage;
+        self.line_battalions = line_battalions;
+        self
     }
 
     /// The Cohesion Level that binds now: an Italian battalion at -10 or worse

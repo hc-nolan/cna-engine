@@ -192,6 +192,11 @@ pub struct Observation {
     /// §7.11: the viewer holds it and may still choose to move last this stage.
     #[serde(default)]
     pub can_declare: bool,
+    /// §10.31: enemy hexes the viewer must attack before it moves again after
+    /// combat or ends its turn. Those with no `attackers` will make the units
+    /// listed retreat.
+    #[serde(default)]
+    pub must_attack: Vec<crate::rules::MustAttack>,
     pub game_over: bool,
     pub winner: Option<Side>,
     /// Compact terrain grid (offset rows, char codes). Fog-of-war hides units,
@@ -504,6 +509,11 @@ impl GameState {
             viewer: side,
             initiative: self.initiative,
             can_declare: self.declaring && side == self.active,
+            must_attack: if side == self.active {
+                self.must_attack(side)
+            } else {
+                Vec::new()
+            },
             game_over: self.game_over,
             winner: self.winner,
             terrain,
@@ -696,10 +706,11 @@ impl GameState {
         if let Some(option) = self.move_menu(u).into_iter().find(|o| o.to == destination) {
             return Some(option.path);
         }
-        if u.disorganized() || u.movement <= u.break_off_cost() || (mobile && u.dry) {
+        let break_off = self.break_off_cost(u);
+        if u.disorganized() || u.movement <= break_off || (mobile && u.dry) {
             return None;
         }
-        let budget = u32::from(u.movement - u.break_off_cost());
+        let budget = u32::from(u.movement - break_off);
         let mut best: std::collections::HashMap<Hex, (u32, Vec<Hex>)> = std::collections::HashMap::new();
         let mut queue = std::collections::VecDeque::from([(start, 0u32, vec![start])]);
         best.insert(start, (0, vec![start]));
@@ -708,11 +719,14 @@ impl GameState {
         // to the named hex keeps the intent ("go there") and turns a refusal into a
         // partial move, which is what a staff officer would do.
         let mut closest: Option<(i32, u32, Vec<Hex>)> = None;
+        let controlled = self.enemy_zoc(u.side);
         while let Some((hex, cp, path)) = queue.pop_front() {
             if hex == destination && !self.occupied_by_any(hex) {
                 return Some(path);
             }
-            if hex != start {
+            // Falling short must not put a unit in an enemy zone it did not ask
+            // for.
+            if hex != start && (!controlled.contains(&hex) || controlled.contains(&destination)) {
                 let distance = hex.distance(destination);
                 let better = match &closest {
                     None => true,
@@ -725,7 +739,10 @@ impl GameState {
                 }
             }
             for next in hex.neighbors() {
-                if !self.map.enterable(next) || self.occupied_by_any(next) {
+                if !self.map.enterable(next)
+                    || self.occupied_by_any(next)
+                    || self.zoc_bars(u, &controlled, hex, next).is_some()
+                {
                     continue;
                 }
                 let total = cp + self.map.entry_cost(next, mobile) as u32;
@@ -891,11 +908,11 @@ impl GameState {
         let Some(start) = unit.hex else {
             return Vec::new();
         };
-        let break_off = u32::from(unit.break_off_cost());
+        let break_off = u32::from(self.break_off_cost(unit));
         // Vehicles need water to move (§52.4); infantry can march dry. Fuel only
         // applies to vehicles - an infantry unit with zero fuel can still walk.
         let mobile = unit.kind.is_mobile();
-        if unit.halted || unit.disorganized() || (mobile && unit.dry) {
+        if unit.halted || unit.zoc_stopped || unit.disorganized() || (mobile && unit.dry) {
             return Vec::new();
         }
         // Cheapest route first, so each hex is settled once. A step's cost
@@ -905,13 +922,17 @@ impl GameState {
         // Each hex's cost, hexes marched and the hex before it.
         let mut best: HashMap<Hex, (u32, u32, Hex)> = HashMap::from([(start, (0, 0, start))]);
         let mut queue = BinaryHeap::from([Reverse((0u32, 0u32, start.q, start.r))]);
+        let controlled = self.enemy_zoc(unit.side);
         while let Some(Reverse((cp, len, q, r))) = queue.pop() {
             let hex = Hex { q, r };
             if best[&hex].0 < cp {
                 continue;
             }
             for next in hex.neighbors() {
-                if !self.map.enterable(next) || occupied.contains(&next) {
+                if !self.map.enterable(next)
+                    || occupied.contains(&next)
+                    || self.zoc_bars(unit, &controlled, hex, next).is_some()
+                {
                     continue;
                 }
                 let step = self.map.entry_cost(next, mobile);
@@ -1000,12 +1021,14 @@ impl GameState {
             return false;
         };
         let mobile = unit.kind.is_mobile();
-        let break_off = u32::from(unit.break_off_cost());
+        let break_off = u32::from(self.break_off_cost(unit));
+        let controlled = self.enemy_zoc(unit.side);
         !(mobile && unit.dry)
             && start.neighbors().into_iter().any(|next| {
                 let step = self.map.entry_cost(next, mobile);
                 self.map.enterable(next)
                     && !self.occupied_by_any(next)
+                    && self.zoc_bars(unit, &controlled, start, next).is_none()
                     && step != u8::MAX
                     && (!mobile || unit.fuel_for(u32::from(step)) <= unit.fuel)
                     && unit.may_spend(u32::from(step) + break_off, u32::from(step))
@@ -1017,6 +1040,10 @@ impl GameState {
     pub fn role_observation(&self, role: Role, side: Side) -> Observation {
         let mut obs = self.observation(side);
         obs.units.retain(|u| u.side != side || role.controls(u));
+        obs.must_attack.retain(|owed| {
+            let mine = |id: &UnitId| self.units.get(id).is_some_and(|u| role.controls(u));
+            owed.units.iter().chain(&owed.attackers).any(mine)
+        });
         obs.supply.role = Some(role);
         obs
     }

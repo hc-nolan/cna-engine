@@ -57,7 +57,7 @@ impl GameState {
         // Why this unit cannot move comes before what is wrong with its path. A model
         // that is told "your path is broken" tries a different path and is refused
         // again.
-        let break_off = u32::from(unit.break_off_cost());
+        let break_off = u32::from(self.break_off_cost(unit));
         if unit.halted {
             return Err(ActionError::new(
                 ActionErrorKind::Halted,
@@ -86,6 +86,13 @@ impl GameState {
                 "a vehicle with no water cannot move",
             ));
         }
+        if unit.zoc_stopped {
+            return Err(ActionError::new(
+                ActionErrorKind::ZoneOfControl,
+                "unit stopped on entering an enemy zone of control and may not move \
+                 again until after combat",
+            ));
+        }
         // Boxed in is not a broken path. A unit that was never offered a move has no
         // destination to be wrong about, and telling it so stops it trying the same
         // order with a different hex next week.
@@ -112,6 +119,7 @@ impl GameState {
         let mut cp = 0u32;
         let mut step = 0u32;
         let mut prev = start;
+        let controlled = self.enemy_zoc(side);
         for &h in &path[1..] {
             if prev.distance(h) != 1 {
                 return Err(ActionError::new(
@@ -136,6 +144,9 @@ impl GameState {
                     ActionErrorKind::InvalidTarget,
                     "hex is occupied",
                 ));
+            }
+            if let Some(why) = self.zoc_bars(unit, &controlled, prev, h) {
+                return Err(ActionError::new(ActionErrorKind::ZoneOfControl, why));
             }
             step = u32::from(self.map.entry_cost(h, motorized));
             cp += step;
@@ -177,7 +188,9 @@ impl GameState {
         let unit = self.units.get_mut(&unit_id).unwrap();
         // §49.13: only CP spent moving burns fuel, not the cost of breaking off.
         let fuel_spent = unit.fuel_for(cp);
-        let break_off = unit.break_off_cost();
+        let break_off = self.break_off_cost(&self.units[&unit_id]);
+        let closes_segment = self.ends_combat_segment(unit_id);
+        let unit = self.units.get_mut(&unit_id).unwrap();
         let side = unit.side;
         let total = cp + u32::from(break_off);
         let spent = total.min(u32::from(u8::MAX)) as u8;
@@ -187,10 +200,19 @@ impl GameState {
             unit.fuel = unit.fuel.saturating_sub(fuel_spent);
         }
         unit.hex = Some(to);
-        // §8.22: moving after combat starts the next Movement Segment.
-        if unit.kind != UnitType::Air {
+        // §8.22: moving after combat starts the next Movement Segment, whose
+        // Combat Segment owes its own attacks.
+        if closes_segment {
             self.phase = crate::state::Phase::Movement;
+            for unit in self.units.values_mut() {
+                unit.close_assaulted = false;
+                unit.barraged = 0;
+                unit.has_attacked = false;
+            }
         }
+        // §10.23.
+        let stopped = self.units[&unit_id].kind != UnitType::Air && self.in_enemy_zoc(to, side);
+        self.units.get_mut(&unit_id).unwrap().zoc_stopped = stopped;
 
         self.log.push(Event::Move {
             turn: self.turn,

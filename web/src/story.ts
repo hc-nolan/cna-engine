@@ -24,6 +24,8 @@ export const REFUSAL_REASONS: Record<string, string> = {
   InvalidTarget: 'the target was not a valid one',
   Blocked: 'the unit was boxed in by units or terrain',
   NotControlled: 'the unit was not under that player’s control',
+  ZoneOfControl: 'an enemy zone of control barred the way',
+  MustAttack: 'an enemy in contact had not been attacked',
   ImpassableHex: 'the route crosses impassable ground',
   NotEnoughMovement: 'it did not have the movement points',
   NotAirUnit: 'that unit is not an air unit',

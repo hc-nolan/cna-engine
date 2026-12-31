@@ -85,6 +85,10 @@ pub struct GameState {
     /// same for every game reconstructed from it.
     #[serde(default)]
     pub(crate) depot_owners: HashMap<Hex, Side>,
+    /// Hexes the enemy left in the last Combat Segment, which may be advanced
+    /// into from one enemy zone of control to another (§10.24).
+    #[serde(default)]
+    pub(crate) vacated: Vec<Hex>,
     pub(crate) depot_stock: HashMap<Hex, Stock>,
     /// Forward supply dumps built by the sides. Map depots keep their printed
     /// owners in `depot_owners`/the map; these are player-built and disappear when
@@ -250,7 +254,8 @@ impl GameState {
                 hex,
             )
             .with_fuel_rate(spec.fuel_rate)
-            .with_make_up(spec.ammo_rate, spec.infantry_toe, spec.battalions, spec.hq_toe);
+            .with_make_up(spec.ammo_rate, spec.infantry_toe, spec.battalions, spec.hq_toe)
+            .with_barrage(spec.raw_barrage, spec.line_battalions);
             units.insert(next_id, unit);
             next_id += 1;
         }
@@ -290,6 +295,7 @@ impl GameState {
             declaring: false,
             winner: None,
             game_over: false,
+            vacated: Vec::new(),
             log: EventLog::default(),
             rng,
             next_unit_id: next_id,

@@ -86,6 +86,14 @@ fn decide(obs: &Observation, failed: &HashSet<(UnitId, Hex)>) -> Action {
         return Action::EndTurn;
     }
 
+    // Once combat has begun, the compulsory attacks come before anything else
+    // (§10.31): a further move or the end of the turn would be refused.
+    if own.iter().any(|u| u.has_attacked) {
+        if let Some(attack) = owed_attack(obs, &own) {
+            return attack;
+        }
+    }
+
     // 0. The mock is a competent player: it orders supply for every live unit
     // (in id order) whenever the standing order is missing one, then goes back
     // to moving and attacking. In 5v5 play only the CinC owns that order.
@@ -284,6 +292,11 @@ fn decide(obs: &Observation, failed: &HashSet<(UnitId, Hex)>) -> Action {
         }
     }
 
+    // An attack owed by a unit that chose not to fight above (§10.31).
+    if let Some(attack) = owed_attack(obs, &own) {
+        return attack;
+    }
+
     // 3. Bomb an enemy depot in range (strategic supply disruption).
     if let Some(a) = own.iter().find(|a| a.kind == UnitType::Air && a.missions > 0) {
         if let Some(depot) = obs
@@ -308,6 +321,15 @@ fn decide(obs: &Observation, failed: &HashSet<(UnitId, Hex)>) -> Action {
     }
 
     Action::EndTurn
+}
+
+/// A compulsory attack one of these units can make; in 5v5 play a role sees
+/// other roles' attackers too.
+fn owed_attack(obs: &Observation, own: &[&cna_engine::Unit]) -> Option<Action> {
+    obs.must_attack.iter().find_map(|owed| {
+        let attacker = *owed.attackers.iter().find(|&&id| own.iter().any(|u| u.id == id))?;
+        Some(Action::Attack { attacker, target: owed.target, air_support: Vec::new() })
+    })
 }
 
 fn can_attack(unit: &cna_engine::Unit) -> bool {

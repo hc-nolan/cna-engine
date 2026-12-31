@@ -1,5 +1,5 @@
 use super::*;
-use super::combat::{actual_strength, toe_losses, Retreat};
+use super::combat::{actual_strength, toe_losses, Retreat, RetreatCause};
 use crate::{default_scenario, Phase};
 
 #[test]
@@ -233,7 +233,7 @@ fn crowd(state: &mut GameState, id: UnitId, hexes: impl IntoIterator<Item = Hex>
 fn a_garrison_in_a_major_city_ignores_retreats() {
     let (mut state, axis, at, enemy) = assaulted();
     state.map.cities.push((at, 2));
-    let retreat = state.plan_retreat(axis, enemy, 3);
+    let retreat = state.plan_retreat(axis, enemy, 3, RetreatCause::Combat);
     assert!(retreat.path.is_empty());
     assert_eq!(retreat.short, 0);
 }
@@ -243,7 +243,7 @@ fn a_retreat_that_reaches_a_major_city_ends_there() {
     let (mut state, axis, at, enemy) = assaulted();
     let city = Hex::new(at.q + 1, at.r);
     state.map.cities.push((city, 2));
-    let retreat = state.plan_retreat(axis, enemy, 3);
+    let retreat = state.plan_retreat(axis, enemy, 3, RetreatCause::Combat);
     assert_eq!((retreat.path, retreat.short), (vec![city], 0));
 }
 
@@ -251,7 +251,7 @@ fn a_retreat_that_reaches_a_major_city_ends_there() {
 fn a_retreat_heads_away_from_the_enemy_to_the_nearest_dump() {
     let (mut state, axis, at, enemy) = assaulted();
     let before = state.units[&axis].clone();
-    let retreat = state.plan_retreat(axis, enemy, 3);
+    let retreat = state.plan_retreat(axis, enemy, 3, RetreatCause::Combat);
     let east: Vec<Hex> = (1..=3).map(|n| Hex::new(at.q + n, at.r)).collect();
     assert_eq!(retreat, Retreat { path: east.clone(), cp: 12, short: 0 });
 
@@ -269,7 +269,7 @@ fn a_retreat_heads_away_from_the_enemy_to_the_nearest_dump() {
 fn a_hemmed_in_unit_stands_for_every_hex_it_cannot_retreat() {
     let (mut state, axis, at, enemy) = assaulted();
     crowd(&mut state, axis, at.neighbors().into_iter().filter(|&h| h != enemy));
-    let retreat = state.plan_retreat(axis, enemy, 1);
+    let retreat = state.plan_retreat(axis, enemy, 1, RetreatCause::Combat);
     assert!(retreat.path.is_empty());
     assert_eq!(retreat.short, 1);
 
@@ -279,7 +279,7 @@ fn a_hemmed_in_unit_stands_for_every_hex_it_cannot_retreat() {
         .flat_map(|row| (0..21).map(move |col| Hex::from_offset(row, col)))
         .filter(|h| h.distance(at) == 2);
     crowd(&mut state, axis, ring.collect::<Vec<_>>());
-    let retreat = state.plan_retreat(axis, enemy, 3);
+    let retreat = state.plan_retreat(axis, enemy, 3, RetreatCause::Combat);
     assert_eq!((retreat.path.len(), retreat.short), (1, 2));
 }
 
@@ -289,7 +289,7 @@ fn a_retreat_avoids_enemy_zones_of_control() {
     let allied = state.units.values().find(|u| u.side == Side::Allied).unwrap().id;
     // A second division two hexes behind controls every hex between.
     crowd(&mut state, allied, [Hex::new(at.q + 2, at.r)]);
-    let retreat = state.plan_retreat(axis, enemy, 1);
+    let retreat = state.plan_retreat(axis, enemy, 1, RetreatCause::Combat);
     assert!(retreat.path.iter().all(|&h| !state.in_enemy_zoc(h, Side::Axis)));
     assert!(!retreat.path.contains(&Hex::new(at.q + 1, at.r)));
 
@@ -309,10 +309,10 @@ fn a_retreat_avoids_enemy_zones_of_control() {
 fn a_vehicle_that_cannot_move_stands() {
     let (mut state, axis, _, enemy) = assaulted();
     state.units.get_mut(&axis).unwrap().fuel = 0;
-    assert_eq!(state.plan_retreat(axis, enemy, 2).short, 2);
+    assert_eq!(state.plan_retreat(axis, enemy, 2, RetreatCause::Combat).short, 2);
     let (mut state, axis, _, enemy) = assaulted();
     state.units.get_mut(&axis).unwrap().dry = true;
-    assert_eq!(state.plan_retreat(axis, enemy, 2).short, 2);
+    assert_eq!(state.plan_retreat(axis, enemy, 2, RetreatCause::Combat).short, 2);
 }
 
 /// Attack a boxed-in defender under many seeds: a retreat result costs it 10% a
@@ -655,4 +655,179 @@ fn artillery_defends_an_assault_at_half_its_barrage_load() {
         u.ammo = 400;
     });
     assert_eq!(state.units[&allied].ammo, 200);
+}
+
+/// `assaulted`, with Axis to act and `steps` hexes of clear water between them.
+fn facing(steps: i16) -> (GameState, UnitId, UnitId, Hex, Hex) {
+    let (mut state, axis, at, enemy) = assaulted();
+    let allied = state.units.values().find(|u| u.id != axis).unwrap().id;
+    let at = Hex::new(at.q + steps - 1, at.r);
+    state.units.get_mut(&axis).unwrap().hex = Some(at);
+    state.active = Side::Axis;
+    state.declaring = false;
+    (state, axis, allied, at, enemy)
+}
+
+fn march(unit: UnitId, path: &[Hex]) -> Action {
+    Action::Move { unit, path: path.to_vec() }
+}
+
+fn refusal(state: &GameState, action: &Action) -> Option<ActionErrorKind> {
+    state.validate(state.active, action).err().map(|e| e.code)
+}
+
+#[test]
+fn a_unit_stops_on_entering_an_enemy_zone() {
+    let (mut state, axis, _, at, enemy) = facing(3);
+    let near = Hex::new(at.q - 1, at.r);
+    let contact = Hex::new(at.q - 2, at.r);
+    assert_eq!(contact.distance(enemy), 1);
+    let beyond = Hex::new(contact.q, contact.r - 1);
+    assert_eq!(
+        refusal(&state, &march(axis, &[at, near, contact, beyond])),
+        Some(ActionErrorKind::ZoneOfControl)
+    );
+    state.apply(Side::Axis, &march(axis, &[at, near, contact])).unwrap();
+    assert!(state.units[&axis].zoc_stopped);
+    assert_eq!(
+        refusal(&state, &march(axis, &[contact, near])),
+        Some(ActionErrorKind::ZoneOfControl)
+    );
+    assert!(state.move_options(axis).is_empty());
+}
+
+#[test]
+fn leaving_contact_costs_two_cp_and_may_not_reach_another_zone() {
+    let (mut state, axis, _, at, enemy) = facing(1);
+    let other = at.neighbors().into_iter().find(|h| h.distance(enemy) == 1).unwrap();
+    assert_eq!(
+        refusal(&state, &march(axis, &[at, other])),
+        Some(ActionErrorKind::ZoneOfControl)
+    );
+    // §10.24: unless the enemy has just left it.
+    state.vacated.push(other);
+    assert_eq!(refusal(&state, &march(axis, &[at, other])), None);
+
+    let before = state.units[&axis].movement;
+    let clear = Hex::new(at.q + 1, at.r);
+    state.apply(Side::Axis, &march(axis, &[at, clear])).unwrap();
+    let cost = state.map.entry_cost(clear, true);
+    assert_eq!(state.units[&axis].movement, before - cost - 2);
+}
+
+#[test]
+fn a_held_enemy_must_be_attacked_before_the_turn_ends() {
+    let (mut state, axis, allied, ..) = facing(1);
+    assert_eq!(
+        state.must_attack(Side::Axis),
+        vec![MustAttack { target: allied, units: vec![axis], attackers: vec![axis] }]
+    );
+    assert_eq!(refusal(&state, &Action::EndTurn), Some(ActionErrorKind::MustAttack));
+    let attack = Action::Attack { attacker: axis, target: allied, air_support: Vec::new() };
+    state.apply(Side::Axis, &attack).unwrap();
+    assert!(state.must_attack(Side::Axis).is_empty());
+    assert_eq!(refusal(&state, &Action::EndTurn), None);
+}
+
+#[test]
+fn a_unit_that_cannot_attack_retreats_three_hexes_and_disorganizes() {
+    let (mut state, axis, _, _, enemy) = facing(1);
+    state.units.get_mut(&axis).unwrap().dry = true;
+    state.units.get_mut(&axis).unwrap().kind = UnitType::Infantry;
+    state.apply(Side::Axis, &Action::EndTurn).unwrap();
+    let unit = &state.units[&axis];
+    assert_eq!(unit.hex.unwrap().distance(enemy), 4);
+    assert!(unit.cohesion <= -3);
+}
+
+#[test]
+fn an_attack_owed_and_not_made_is_settled_by_a_forced_end() {
+    let (mut state, axis, _, _, enemy) = facing(1);
+    state.apply(Side::Axis, &Action::ForceEndTurn).unwrap();
+    assert_eq!(state.units[&axis].hex.unwrap().distance(enemy), 4);
+}
+
+#[test]
+fn a_retreat_for_want_of_an_attack_cut_short_by_terrain_costs_losses() {
+    let (mut state, axis, _, at, enemy) = facing(1);
+    let ring: Vec<Hex> = at.neighbors().into_iter().filter(|&h| h != enemy).collect();
+    for hex in ring {
+        let (row, col) = hex.to_offset();
+        state.map.set_terrain(row, col, Terrain::Sea);
+    }
+    let unit = state.units.get_mut(&axis).unwrap();
+    unit.ammo = 0;
+    unit.strength = 10;
+    state.apply(Side::Axis, &Action::EndTurn).unwrap();
+    let unit = &state.units[&axis];
+    assert_eq!(unit.hex, Some(at));
+    assert_eq!(unit.strength, 7);
+    assert!(unit.cohesion <= -3);
+}
+
+#[test]
+fn a_retreat_for_want_of_an_attack_forced_into_enemy_zones_surrenders() {
+    let (mut state, axis, allied, at, _) = facing(1);
+    state.units.get_mut(&axis).unwrap().ammo = 0;
+    let behind: Vec<Hex> = (0..21)
+        .flat_map(|row| (0..21).map(move |col| Hex::from_offset(row, col)))
+        .filter(|h| h.distance(at) == 2)
+        .collect();
+    crowd(&mut state, allied, behind);
+    state.apply(Side::Axis, &Action::EndTurn).unwrap();
+    assert!(state.units[&axis].eliminated());
+}
+
+#[test]
+fn a_barrage_holds_off_only_if_heavy_enough() {
+    let (mut state, axis, allied, at, _) = facing(1);
+    let gun = state.next_unit_id;
+    crowd(&mut state, axis, [Hex::new(at.q + 1, at.r - 1)]);
+    let unit = state.units.get_mut(&gun).unwrap();
+    unit.kind = UnitType::Artillery;
+    unit.raw_barrage = 30;
+    state.units.get_mut(&allied).unwrap().line_battalions = 4;
+    // Three Actual Points cannot hold off four battalions.
+    assert_eq!(state.must_attack(Side::Axis)[0].attackers, vec![axis]);
+    state.units.get_mut(&gun).unwrap().raw_barrage = 40;
+    assert_eq!(state.must_attack(Side::Axis)[0].attackers, vec![axis, gun]);
+    let barrage = Action::Attack { attacker: gun, target: allied, air_support: Vec::new() };
+    state.apply(Side::Axis, &barrage).unwrap();
+    if !state.units[&allied].eliminated() {
+        assert!(state.must_attack(Side::Axis).is_empty());
+    }
+}
+
+#[test]
+fn lone_artillery_and_empty_ammunition_boxes_owe_and_exert_nothing() {
+    let (mut state, axis, allied, at, _) = facing(1);
+    state.units.get_mut(&axis).unwrap().kind = UnitType::Artillery;
+    assert!(state.must_attack(Side::Axis).is_empty());
+    assert!(state.in_enemy_zoc(at, Side::Axis));
+    state.units.get_mut(&allied).unwrap().ammo = 0;
+    assert!(!state.in_enemy_zoc(at, Side::Axis));
+}
+
+#[test]
+fn ammunition_left_behind_does_not_open_an_enemy_zone() {
+    let (mut state, axis, _, at, _) = facing(2);
+    let into = Hex::new(at.q - 1, at.r);
+    let capacity = GameState::forward_dump_capacity(Terrain::Desert);
+    state.forward_dumps.insert(at, ForwardDump { side: Side::Axis, capacity });
+    state.depot_stock.insert(at, Stock { ammo: 50, ..Stock::default() });
+    state.units.get_mut(&axis).unwrap().ammo = 0;
+    assert_eq!(
+        refusal(&state, &march(axis, &[at, into])),
+        Some(ActionErrorKind::ZoneOfControl)
+    );
+}
+
+#[test]
+fn a_retreat_for_want_of_an_attack_releases_the_engaged_enemy() {
+    let (mut state, axis, allied, ..) = facing(1);
+    for id in [axis, allied] {
+        state.units.get_mut(&id).unwrap().contact = true;
+    }
+    state.apply(Side::Axis, &Action::ForceEndTurn).unwrap();
+    assert!(!state.units[&allied].contact);
 }
