@@ -15,6 +15,12 @@ impl GameState {
     /// §32.16, §10.26, §10.29: the hexes no supply line of `side` may be traced
     /// through: enemy zones of control and enemy-held hexes, unless a friendly
     /// combat unit is there.
+    ///
+    /// Undetected enemies count too, in forecasts and order validation as in the
+    /// supply run, so a shortage or refusal can give one away. §3.6 lets a
+    /// player examine any stack on the map, keeping only its contents secret,
+    /// and filtering by detection would let stock move through a real zone
+    /// (CNA-124).
     pub(crate) fn supply_blocked(&self, side: Side) -> HashSet<Hex> {
         let mut blocked = self.enemy_zoc(side);
         let ground = || {
