@@ -881,7 +881,7 @@ impl GameState {
         // Vehicles need water to move (§52.4); infantry can march dry. Fuel only
         // applies to vehicles - an infantry unit with zero fuel can still walk.
         let mobile = unit.kind.is_mobile();
-        if unit.disorganized() || (mobile && unit.dry) {
+        if unit.halted || unit.disorganized() || (mobile && unit.dry) {
             return Vec::new();
         }
         // Cheapest route first, so each hex is settled once. A step's cost

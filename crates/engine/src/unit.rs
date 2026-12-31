@@ -171,7 +171,15 @@ pub struct Unit {
     pub weeks_without_stores: u8,
     /// `None` once eliminated (or not yet deployed).
     pub hex: Option<Hex>,
+    /// Has attacked in the current Combat Segment.
     pub has_attacked: bool,
+    /// Has been Close Assaulted in the current Combat Segment (§15.23).
+    #[serde(default)]
+    pub assaulted: bool,
+    /// Ended a Movement Segment more than two hexes from the enemy, so may not
+    /// move again in this Movement and Combat Phase (§8.23).
+    #[serde(default)]
+    pub halted: bool,
     /// Organizational size (§15.53).
     pub organization: Organization,
     /// Adjusted morale, −3..=+3 (§15.6).
@@ -296,6 +304,8 @@ impl Unit {
             weeks_without_stores: 0,
             hex: Some(hex),
             has_attacked: false,
+            assaulted: false,
+            halted: false,
             organization,
             morale,
             contact: false,

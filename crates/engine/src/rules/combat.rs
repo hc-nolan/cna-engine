@@ -1,6 +1,7 @@
 //! Ammunition, close assault, losses and retreats.
 
 use super::*;
+use crate::state::Phase;
 use std::collections::BTreeMap;
 
 /// CP a Phasing unit expends to attack (§11.22).
@@ -71,12 +72,6 @@ impl GameState {
         }
         if a.side != side {
             return Err(ActionError::new(ActionErrorKind::NotYourUnit, "not your unit"));
-        }
-        if a.has_attacked {
-            return Err(ActionError::new(
-                ActionErrorKind::AlreadyAttacked,
-                "unit already attacked this turn",
-            ));
         }
         if !a.may_spend(ATTACK_CP, ATTACK_CP) {
             return Err(ActionError::new(
@@ -177,13 +172,25 @@ impl GameState {
     }
 
     pub(super) fn resolve_attack(&mut self, attacker: UnitId, target: UnitId, air_support: &[UnitId]) {
+        // Artillery fires a barrage; everything else makes a close assault.
+        let close_assault = self.units[&attacker].kind != UnitType::Artillery;
+        // §8.22: the first attack after movement ends the Movement Segment. A
+        // unit attacks once, and a hex is assaulted once, in a Combat Segment
+        // (§15.23), so a repeat is the next segment's combat (§8.25).
+        if self.phase != Phase::Combat
+            || self.units[&attacker].has_attacked
+            || (close_assault && self.units[&target].assaulted)
+        {
+            self.open_combat_segment();
+        }
         self.fire(attacker);
+        if close_assault {
+            self.units.get_mut(&target).unwrap().assaulted = true;
+        }
         // §6.22: CP are spent, and any DP earned, before the combat is resolved.
         let au = self.units.get_mut(&attacker).unwrap();
         au.spend_cp(ATTACK_CP);
         au.has_attacked = true;
-        // Artillery fires a barrage; everything else makes a close assault.
-        let close_assault = au.kind != UnitType::Artillery;
         // §15.88: assaulted at -17 or worse, a unit surrenders. §50.12: so does
         // one with no ammunition, which may not even defend.
         let broken = close_assault && self.units[&target].effective_cohesion() <= SURRENDERS_AT;

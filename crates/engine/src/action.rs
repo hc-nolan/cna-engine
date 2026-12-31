@@ -107,7 +107,10 @@ pub enum ActionErrorKind {
     NotAirUnit,
     NoMissions,
     InvalidTarget,
+    /// No longer raised; kept because game records carry it.
     AlreadyAttacked,
+    /// Ended a Movement Segment too far from the enemy to move again (§8.23).
+    Halted,
     CannotRetreat,
     EmptyPath,
     Engaged,

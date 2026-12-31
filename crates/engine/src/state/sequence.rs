@@ -57,7 +57,6 @@ impl GameState {
         self.active = self.first_this_turn;
         self.renew_cp();
         self.reset_stage();
-        self.phase = Phase::Movement;
     }
 
     pub(crate) fn end_side_turn(&mut self) {
@@ -230,22 +229,42 @@ impl GameState {
         }
     }
 
-    pub(super) fn reset_stage(&mut self) {
-        // A new Combat Segment for whoever defends in it.
+    /// Start the active side's Movement and Combat Phase.
+    pub(crate) fn reset_stage(&mut self) {
+        self.phase = Phase::Movement;
+        let side = self.active;
         for unit in self.units.values_mut() {
             unit.defence_cp = 0;
+            unit.has_attacked = false;
+            unit.assaulted = false;
+            unit.halted = false;
+            if unit.side == side && !unit.eliminated() {
+                unit.missions = unit.missions_allowance;
+            }
         }
+    }
+
+    /// End the Movement Segment and open a Combat Segment (§8.22). Phasing units
+    /// more than two hexes from every enemy combat unit move no more this phase
+    /// (§8.23), and each side's combat limits start again.
+    pub(crate) fn open_combat_segment(&mut self) {
+        self.phase = Phase::Combat;
         let side = self.active;
-        let ids: Vec<UnitId> = self
+        let enemies: Vec<Hex> = self
             .units
             .values()
-            .filter(|u| !u.eliminated() && u.side == side)
-            .map(|u| u.id)
+            .filter(|u| u.side != side && u.kind != UnitType::Air)
+            .filter_map(|u| u.hex)
             .collect();
-        for id in ids {
-            let unit = self.units.get_mut(&id).unwrap();
-            unit.missions = unit.missions_allowance;
+        for unit in self.units.values_mut() {
+            unit.defence_cp = 0;
             unit.has_attacked = false;
+            unit.assaulted = false;
+            if unit.side == side && unit.kind != UnitType::Air {
+                if let Some(hex) = unit.hex {
+                    unit.halted |= !enemies.iter().any(|enemy| enemy.distance(hex) <= 2);
+                }
+            }
         }
     }
 

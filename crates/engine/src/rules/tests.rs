@@ -1,6 +1,6 @@
 use super::*;
 use super::combat::{actual_strength, toe_losses, Retreat};
-use crate::default_scenario;
+use crate::{default_scenario, Phase};
 
 #[test]
 fn close_assault_rounding_and_losses_match_published_scale() {
@@ -545,4 +545,86 @@ fn an_unfed_italian_battalion_at_minus_ten_is_disorganized() {
     assert_eq!(u.voluntary_cp(), Some(u32::from(u.movement)));
     u.unfed = false;
     assert!(!u.disorganized() && u.cohesion == -10);
+}
+
+fn reload(state: &mut GameState, ids: &[UnitId]) {
+    for &id in ids {
+        let u = unit(state, id);
+        u.ammo = u.ammo_capacity;
+    }
+}
+
+/// The Axis to move, its unit beside an Allied one in open desert and a second
+/// Axis unit four hexes from that enemy. Returns both Axis units and the Allied.
+fn engagement() -> (GameState, UnitId, UnitId, UnitId) {
+    let (mut state, axis, at, _) = assaulted();
+    let allied = *state.units.keys().find(|&&id| id != axis).unwrap();
+    let far = state.next_unit_id;
+    crowd(&mut state, axis, [Hex::new(at.q + 3, at.r)]);
+    state.active = Side::Axis;
+    state.reset_stage();
+    reload(&mut state, &[axis, far, allied]);
+    (state, axis, far, allied)
+}
+
+fn attack(state: &mut GameState, attacker: UnitId, target: UnitId) {
+    reload(state, &[attacker, target]);
+    let action = Action::Attack { attacker, target, air_support: vec![] };
+    state.apply(Side::Axis, &action).unwrap();
+}
+
+#[test]
+fn combat_halts_units_more_than_two_hexes_from_the_enemy() {
+    let (mut state, axis, far, allied) = engagement();
+    assert!(!state.move_options(far).is_empty());
+    attack(&mut state, axis, allied);
+    assert_eq!(state.phase, Phase::Combat);
+    assert!(state.units[&far].halted);
+    assert!(state.move_options(far).is_empty());
+    assert!(!state.units[&axis].halted, "beside the enemy, so free to move again");
+    let path = state.move_options(axis)[0].path.clone();
+    let step = Action::Move { unit: far, path: path.clone() };
+    let refused = state.apply(Side::Axis, &step).unwrap_err();
+    assert_eq!(refused.code, ActionErrorKind::Halted);
+    state.apply(Side::Axis, &Action::Move { unit: axis, path }).unwrap();
+    assert_eq!(state.phase, Phase::Movement);
+
+    state.apply(Side::Axis, &Action::EndTurn).unwrap();
+    assert!(!state.units[&far].halted);
+}
+
+#[test]
+fn a_unit_may_attack_the_same_enemy_again_in_a_later_segment() {
+    let (mut state, axis, _, allied) = engagement();
+    attack(&mut state, axis, allied);
+    let beside = state.units[&allied].hex.is_some_and(|h| {
+        h.distance(state.units[&axis].hex.unwrap()) == 1
+    });
+    if !beside {
+        // It retreated; bring it back to be attacked again.
+        let at = state.units[&axis].hex.unwrap();
+        unit(&mut state, allied).hex = Some(Hex::new(at.q - 1, at.r));
+    }
+    let before = state.units[&axis].movement;
+    attack(&mut state, axis, allied);
+    assert_eq!(state.units[&axis].movement, before - 5);
+}
+
+#[test]
+fn a_second_assault_on_a_unit_is_a_new_segment() {
+    let (mut state, axis, far, allied) = engagement();
+    let at = state.units[&axis].hex.unwrap();
+    let target = state.units[&allied].hex.unwrap();
+    let second = target
+        .neighbors()
+        .into_iter()
+        .find(|&h| h != at && h.distance(at) == 1)
+        .unwrap();
+    unit(&mut state, far).hex = Some(second);
+    attack(&mut state, axis, allied);
+    unit(&mut state, allied).hex = Some(target);
+    let before = state.units[&allied].movement;
+    attack(&mut state, far, allied);
+    assert!(!state.units[&axis].has_attacked, "the first segment is over");
+    assert!(state.units[&allied].movement < before, "it pays to defend again");
 }
