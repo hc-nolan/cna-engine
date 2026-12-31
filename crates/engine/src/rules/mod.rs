@@ -53,6 +53,21 @@ impl GameState {
         }
 
         let start = self.log.len();
+        // A holder that acts without declaring has chosen to move first.
+        if self.declaring
+            && matches!(
+                action,
+                Action::Move { .. }
+                    | Action::Attack { .. }
+                    | Action::AirRecon { .. }
+                    | Action::Bomb { .. }
+                    | Action::BuildDump { .. }
+                    | Action::StockDump { .. }
+                    | Action::EndTurn
+            )
+        {
+            self.declare_initiative(true);
+        }
         match action.clone() {
             Action::Move { unit, path } => self.resolve_move(unit, &path),
             Action::Attack {
@@ -81,6 +96,7 @@ impl GameState {
                 points,
                 resource,
             } => self.resolve_stock_dump(side, from, to, points, resource),
+            Action::DeclareInitiative { move_first } => self.declare_initiative(move_first),
             Action::Pass => {}
             Action::EndTurn => self.end_side_turn(),
         }
@@ -119,6 +135,15 @@ impl GameState {
                 points,
                 resource,
             } => self.validate_stock_dump(side, *from, *to, *points, *resource),
+            Action::DeclareInitiative { .. } => {
+                if !self.declaring {
+                    return Err(ActionError::new(
+                        ActionErrorKind::InvalidTarget,
+                        "only the initiative holder declares, before it acts in a stage",
+                    ));
+                }
+                Ok(())
+            }
             Action::Pass | Action::EndTurn => Ok(()),
         }
     }

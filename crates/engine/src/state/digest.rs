@@ -14,7 +14,7 @@ impl GameState {
     pub fn digest(&self) -> String {
         let mut out = String::new();
         out.push_str(&format!(
-            "state|{}|{}|seed={}|turn={}|stage={}|phase={:?}|active={:?}|first={:?}|winner={:?}|over={}|next_unit={}|rng={:016x}\n",
+            "state|{}|{}|seed={}|turn={}|stage={}|phase={:?}|active={:?}|first={:?}|initiative={:?}|declaring={}|winner={:?}|over={}|next_unit={}|rng={:016x}\n",
             self.scenario_id,
             self.scenario_name,
             self.seed,
@@ -23,6 +23,8 @@ impl GameState {
             self.phase,
             self.active,
             self.first_this_turn,
+            self.initiative,
+            self.declaring,
             self.winner,
             self.game_over,
             self.next_unit_id,

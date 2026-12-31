@@ -21,6 +21,14 @@ pub enum Event {
         turn: u32,
         side: Side,
     },
+    /// §7.11: the initiative holder's choice for this Operations Stage.
+    InitiativeDeclared {
+        turn: u32,
+        stage: u8,
+        /// The holder.
+        side: Side,
+        move_first: bool,
+    },
     PhaseStart {
         turn: u32,
         side: Side,

@@ -376,6 +376,8 @@ function orderText(campaign: Campaign, action: RecordAction, names: Map<number, 
         ? `Truck order: ${parts}`
         : 'Cleared the truck order (no trucks assigned)';
     }
+    case 'declareInitiative':
+      return `Uses the initiative to move ${action.moveFirst === false ? 'last' : 'first'}`;
     case 'convoyOrder':
       return `Loads coming convoys with ${action.ammoPercent ?? 0}% ammo, ${action.fuelPercent ?? 0}% fuel and ${action.storesPercent ?? 0}% stores`;
     case 'buildDump':

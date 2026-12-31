@@ -443,6 +443,18 @@ pub fn monthly_tonnage(year: u32, month: u32, die: u8) -> Option<u32> {
     Some(((tons + 999) / 1000) * 1000)
 }
 
+/// §7.2: the Commonwealth Initiative Rating by printed Game-Turn.
+pub fn commonwealth_initiative(game_turn: u32) -> u8 {
+    match game_turn {
+        ..=42 => 3,
+        43..=90 => 4,
+        _ => 5,
+    }
+}
+
+/// §64: the printed Game-Turn that brings Rommel to Africa.
+pub const ROMMEL_ARRIVES: u32 = 26;
+
 #[cfg(test)]
 mod column_shift_tests {
     use super::*;

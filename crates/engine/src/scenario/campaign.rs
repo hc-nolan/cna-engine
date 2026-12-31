@@ -573,6 +573,8 @@ pub fn graziani_scenario() -> Scenario {
         ending: Ending::Levels(levels),
         open_theatre: true,
         base: Some(theatre.hex(TRIPOLI_BASE)),
+        turns_elapsed: 0,
+        opening_initiative: Some((Side::Axis, 1)),
         ..CampaignRules::default()
     };
     Scenario {
@@ -621,6 +623,9 @@ fn campaign_rules(theatre: &mut Theatre, first: u32, last: u32) -> CampaignRules
         .map(|(_, printed)| theatre.hex(printed))
         .collect();
     CampaignRules {
+        turns_elapsed: first - 1,
+        // §64.4: the opening of whichever group the campaign starts from.
+        opening_initiative: Some((Side::Axis, if first == 1 { 1 } else { 27 })),
         ending: Ending::Points {
             places,
             axis_only: false,
@@ -698,6 +703,8 @@ pub fn last_chance_scenario() -> Scenario {
             origin: (theatre.min_row, theatre.min_col),
         },
         open_theatre: true,
+        turns_elapsed: 101,
+        opening_initiative: Some((Side::Axis, 102)),
         ..CampaignRules::default()
     };
     Scenario {
@@ -748,6 +755,8 @@ pub fn long_retreat_scenario() -> Scenario {
         open_theatre: true,
         base: Some(theatre.hex(TRIPOLI_BASE)),
         withdrawals: withdrawals(102, 111),
+        turns_elapsed: 101,
+        opening_initiative: Some((Side::Axis, 102)),
         ..CampaignRules::default()
     };
     Scenario {

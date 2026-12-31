@@ -35,6 +35,14 @@ pub struct CampaignRules {
     /// OB rows that split off an already-deployed parent when a sub-unit arrives.
     #[serde(default)]
     pub ob_splits: Vec<ObSplit>,
+    /// Game-Turns of the war before the scenario's first: the §7.2 ratings and
+    /// Rommel's arrival go by the printed Game-Turn.
+    #[serde(default)]
+    pub turns_elapsed: u32,
+    /// §60.6, §61.5, §62.7, §63.6: the side the scenario gives the Initiative,
+    /// and the last printed Game-Turn it holds it without a roll.
+    #[serde(default)]
+    pub opening_initiative: Option<(Side, u32)>,
 }
 
 /// A late-arriving sub-unit whose OB rows are already inside an active parent.

@@ -81,6 +81,10 @@ pub enum Action {
         #[serde(default)]
         resource: Resource,
     },
+    /// §7.11: the initiative holder says, at the start of an Operations Stage,
+    /// whether it moves first or last. Acting without saying so moves first.
+    #[serde(rename = "declareInitiative")]
+    DeclareInitiative { move_first: bool },
     Pass,
     EndTurn,
 }
