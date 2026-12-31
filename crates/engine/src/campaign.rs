@@ -325,6 +325,7 @@ impl GameState {
         // Victory conditions count printed supply sources; a forward dump is
         // supplied onward from one of those, so it cannot by itself defeat the
         // cut-off.
+        let blocked = self.supply_blocked(Side::Axis);
         !self
             .map
             .depots
@@ -332,7 +333,7 @@ impl GameState {
             .copied()
             .filter(|&depot| self.depot_owner(depot) == Some(Side::Axis))
             .any(|depot| {
-                let reach = self.truck_reach(depot, CUT_OFF_CP);
+                let reach = self.truck_reach(depot, CUT_OFF_CP, &blocked);
                 standing.iter().any(|h| reach.contains_key(h))
             })
     }
@@ -834,7 +835,11 @@ mod tests {
                     && state.map.objectives.iter().all(|&o| o != hex)
                     && axis_depots
                         .iter()
-                        .all(|&depot| !state.truck_reach(depot, CUT_OFF_CP).contains_key(&hex))
+                        .all(|&depot| {
+                            !state
+                                .truck_reach(depot, CUT_OFF_CP, &HashSet::new())
+                                .contains_key(&hex)
+                        })
             })
             .expect("a free land hex beyond Axis supply reach");
         garrison(&mut state, Side::Axis, &[free]);

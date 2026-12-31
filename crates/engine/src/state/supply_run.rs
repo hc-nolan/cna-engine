@@ -47,9 +47,14 @@ impl GameState {
             .find(|(s, _)| *s == side)
             .map(|(_, cp)| *cp)
             .unwrap_or(60);
+        let blocked = self.supply_blocked(side);
         let reach: Vec<Arc<HashMap<Hex, u32>>> = depots
             .iter()
-            .map(|&d| self.cached_truck_reach(d, budget))
+            .map(|&d| self.cached_truck_reach(d, budget, &blocked))
+            .collect();
+        let network: Vec<HashSet<Hex>> = depots
+            .iter()
+            .map(|&d| self.network_trace(d, &blocked))
             .collect();
         // Per-assignment points left this pass. The standing order is cloned as
         // plain triples so a consumed point never mutates the standing order.
@@ -115,7 +120,7 @@ impl GameState {
             let mut candidates: Vec<(usize, bool)> = Vec::new();
             for i in 0..depots.len() {
                 let d = depots[i];
-                let traced = hex == d || self.on_the_network_with(hex, d);
+                let traced = hex == d || network[i].contains(&hex);
                 let haul = reach[i].get(&hex).copied();
                 let on_foot = haul.map(|cp| cp <= FOOT_HAUL_CP).unwrap_or(false);
                 if !traced && haul.is_none() {
