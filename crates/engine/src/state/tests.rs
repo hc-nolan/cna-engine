@@ -181,6 +181,7 @@ fn a_completed_operations_stage_recovers_port_efficiency() {
     let tobruk = depot_by_name(&state, "Tobruk");
     state.depot_damage.insert(tobruk, 2);
     state.first_this_turn = Side::Allied;
+    state.declaring = false;
     state.active = Side::Allied;
 
     state.apply(Side::Allied, &crate::action::Action::EndTurn).unwrap();
@@ -1085,4 +1086,86 @@ fn reinforcements_land_after_supply_and_must_then_be_ordered() {
     assert!(state.supply_shortages[&Side::Allied]
         .iter()
         .any(|s| s.unit == id && s.reason == SupplyShortageReason::NoOrder));
+}
+
+#[test]
+fn each_scenario_opens_with_the_printed_initiative() {
+    use crate::scenario::Scenario;
+    for (id, holder) in [
+        ("graziani", Side::Axis),
+        ("campaign", Side::Axis),
+        ("compass-full", Side::Axis),
+        ("campaign-rommel", Side::Axis),
+        ("desert-fox", Side::Axis),
+        ("crusader", Side::Allied),
+        ("el-alamein", Side::Axis),
+        ("last-chance", Side::Axis),
+        ("long-retreat", Side::Axis),
+    ] {
+        for seed in 0..8 {
+            let scenario = Scenario::by_id(id).expect(id);
+            let state = GameState::new(scenario, seed);
+            assert_eq!(state.initiative, holder, "{id} seed {seed}");
+        }
+    }
+}
+
+#[test]
+fn the_initiative_is_held_for_all_three_stages() {
+    use crate::action::Action;
+    for seed in 0..8 {
+        let mut state = GameState::new(compass_scenario(), seed);
+        state.turn = 2;
+        state.begin_week();
+        let holder = state.initiative;
+        for stage in 1..=3 {
+            assert_eq!(state.stage, stage);
+            assert_eq!(state.active, holder);
+            assert!(state.observation(holder).can_declare);
+            state.apply(holder, &Action::EndTurn).unwrap();
+            state.apply(holder.other(), &Action::EndTurn).unwrap();
+        }
+    }
+}
+
+#[test]
+fn the_holder_may_move_last_and_then_first_again() {
+    use crate::action::Action;
+    let mut state = GameState::new(compass_scenario(), 1);
+    let holder = state.initiative;
+    let last = Action::DeclareInitiative { move_first: false };
+
+    state.apply(holder, &last).unwrap();
+    assert_eq!(state.active, holder.other());
+    assert!(state.apply(holder.other(), &last).is_err(), "not the holder's choice twice");
+    state.apply(holder.other(), &Action::EndTurn).unwrap();
+    assert_eq!(state.active, holder);
+    assert!(state.apply(holder, &last).is_err(), "already declared this stage");
+    state.apply(holder, &Action::EndTurn).unwrap();
+
+    assert_eq!(state.stage, 2);
+    assert_eq!(state.active, holder, "two turns in a row");
+    assert!(state.observation(holder).can_declare);
+}
+
+#[test]
+fn initiative_ratings_follow_the_printed_chart() {
+    use crate::charts::commonwealth_initiative;
+    let ratings = [1, 42, 43, 90, 91, 111].map(commonwealth_initiative);
+    assert_eq!(ratings, [3, 3, 4, 4, 5, 5]);
+
+    // Italians alone: 1. Germans without Rommel: 3. Rommel: 6, or 3 while away.
+    let mut state = GameState::new(compass_scenario(), 1);
+    for unit in state.units.values_mut() {
+        if unit.nationality == Nationality::German {
+            unit.hex = None;
+        }
+    }
+    assert_eq!(state.axis_initiative(25), 1);
+    let german = state.units.values_mut().find(|u| u.side == Side::Axis).unwrap();
+    german.nationality = Nationality::German;
+    assert_eq!(state.axis_initiative(25), 3);
+    let with_rommel: Vec<u8> = (0..400).map(|_| state.axis_initiative(26)).collect();
+    assert!(with_rommel.iter().all(|&r| r == 6 || r == 3));
+    assert!(with_rommel.contains(&3) && with_rommel.iter().filter(|&&r| r == 6).count() > 350);
 }

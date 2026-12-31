@@ -174,6 +174,11 @@ pub struct SideCount {
     pub count: u32,
 }
 
+/// Observations recorded before the Initiative was held by the week.
+fn allied() -> Side {
+    Side::Allied
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Observation {
     pub scenario: String,
@@ -181,6 +186,12 @@ pub struct Observation {
     pub horizon: u32,
     pub active: Side,
     pub viewer: Side,
+    /// §7.12: who holds the Initiative this week.
+    #[serde(default = "allied")]
+    pub initiative: Side,
+    /// §7.11: the viewer holds it and may still choose to move last this stage.
+    #[serde(default)]
+    pub can_declare: bool,
     pub game_over: bool,
     pub winner: Option<Side>,
     /// Compact terrain grid (offset rows, char codes). Fog-of-war hides units,
@@ -276,7 +287,8 @@ impl GameState {
             | Event::TurnEnd { .. }
             | Event::DepotCaptured { .. }
             | Event::Victory { .. }
-            | Event::GameOver { .. } => true,
+            | Event::GameOver { .. }
+            | Event::InitiativeDeclared { .. } => true,
             Event::Supply { side, .. }
             | Event::SupplyOrder { side, .. }
             | Event::TruckOrder { side, .. }
@@ -490,6 +502,8 @@ impl GameState {
             horizon: self.turn_horizon,
             active: self.active,
             viewer: side,
+            initiative: self.initiative,
+            can_declare: self.declaring && side == self.active,
             game_over: self.game_over,
             winner: self.winner,
             terrain,

@@ -956,6 +956,10 @@ fn render_action(action: &Action) -> String {
             "a bombing mission by squadron {squadron} on {}",
             render_hex(*target)
         ),
+        Action::DeclareInitiative { move_first } => format!(
+            "choosing to move {} this stage",
+            if *move_first { "first" } else { "last" }
+        ),
         Action::Pass => "a pass".to_string(),
         Action::EndTurn => "ending the turn".to_string(),
     }
@@ -1015,7 +1019,10 @@ fn event_belongs_to(event: &Event, side: Side, state: &GameState) -> bool {
             .unwrap_or(true)
     }
     match event {
-        Event::GameStart { .. } | Event::Victory { .. } | Event::GameOver { .. } => true,
+        Event::GameStart { .. }
+        | Event::Victory { .. }
+        | Event::GameOver { .. }
+        | Event::InitiativeDeclared { .. } => true,
         // Whoever lost the port or dump knows it as well as whoever took it.
         Event::DepotCaptured { .. } | Event::DumpLost { .. } => true,
         // Tonnage delivered is Axis logistics, and the Allied player does not get

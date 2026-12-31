@@ -53,6 +53,11 @@ pub struct GameState {
     pub phase: Phase,
     pub active: Side,
     pub(crate) first_this_turn: Side,
+    /// §7.12: who holds the Initiative this Game-Turn.
+    pub(crate) initiative: Side,
+    /// §7.11: the holder has not yet said whether it moves first or last in
+    /// this Operations Stage.
+    pub(crate) declaring: bool,
     pub winner: Option<Side>,
     pub game_over: bool,
     pub log: EventLog,
@@ -250,12 +255,7 @@ impl GameState {
             next_id += 1;
         }
 
-        let mut rng = Rng::new(seed);
-        let first = if rng.below(2) == 0 {
-            Side::Allied
-        } else {
-            Side::Axis
-        };
+        let rng = Rng::new(seed);
 
         let depot_owners = scenario
             .map
@@ -283,8 +283,11 @@ impl GameState {
             turn: 1,
             stage: 1,
             phase: Phase::Supply,
-            active: first,
-            first_this_turn: first,
+            // Settled by `begin_week` below.
+            active: Side::Allied,
+            first_this_turn: Side::Allied,
+            initiative: Side::Allied,
+            declaring: false,
             winner: None,
             game_over: false,
             log: EventLog::default(),

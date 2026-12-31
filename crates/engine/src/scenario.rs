@@ -379,7 +379,11 @@ pub fn compass_scenario() -> Scenario {
         // §60's lorry tables are read for `graziani` and `campaign`; this scenario
         // keeps the engine's own allowance so its recorded games still replay.
         trucks: Vec::new(),
-        rules: CampaignRules::default(),
+        rules: CampaignRules {
+            turns_elapsed: 0,
+            opening_initiative: Some((Side::Axis, 1)),
+            ..CampaignRules::default()
+        },
     }
     .rated()
 }
@@ -801,7 +805,11 @@ pub fn desert_fox_scenario() -> Scenario {
         units,
         reinforcements,
         trucks,
-        rules: CampaignRules::default(),
+        rules: CampaignRules {
+            turns_elapsed: 25,
+            opening_initiative: Some((Side::Axis, 27)),
+            ..CampaignRules::default()
+        },
     }
     .rated()
 }
@@ -1070,7 +1078,11 @@ pub fn crusader_scenario() -> Scenario {
         units,
         reinforcements: Vec::new(),
         trucks,
-        rules: CampaignRules::default(),
+        rules: CampaignRules {
+            turns_elapsed: 56,
+            opening_initiative: Some((Side::Allied, 57)),
+            ..CampaignRules::default()
+        },
     }
     .rated()
 }
@@ -1102,7 +1114,11 @@ pub fn el_alamein_scenario() -> Scenario {
         units,
         reinforcements: Vec::new(),
         trucks,
-        rules: CampaignRules::default(),
+        rules: CampaignRules {
+            turns_elapsed: 101,
+            opening_initiative: Some((Side::Axis, 102)),
+            ..CampaignRules::default()
+        },
     }
     .rated()
 }

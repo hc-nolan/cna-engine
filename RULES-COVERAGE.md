@@ -16,7 +16,8 @@ implemented.
 
 | Subsystem | Status | Notes |
 |---|---|---|
-| Turn = 1 week = 3 Operations Stages | faithful | Per-stage initiative roll; weekly supply/attrition, per-stage CP reset |
+| Turn = 1 week = 3 Operations Stages | faithful | Weekly supply/attrition, per-stage CP reset |
+| Initiative (§7.1–7.2) | partial | One die plus rating per Game-Turn, held for all three stages; holder moves first or last each stage; scenario openings. No Rommel counter: he is on the map from GT26 except on a §31 roll of 12. Crusader rolls once per Game-Turn (CNA-105) |
 | Phase order: Supply → Attrition → Movement → Combat → Air → RearArea | faithful | Order fixed by engine |
 | Movement and combat segments (§8.2, §15.23) | partial | read from the order of a side's actions: a move after an attack, or a repeat attack, starts the next segment; units more than two hexes from the enemy when combat begins halt for the stage. No reaction (§8.5), reserves (§18) or separate barrage, anti-armour and retreat-before-assault steps |
 | Close-assault CRT | faithful | Exact 18-column table + dice-sum effects: capture, Engaged, 1/2/3-hex retreat (`charts.rs`, `docs/data/crt.md`) |

@@ -149,7 +149,7 @@ WHAT WINNING MEANS
 The observation's `victory` says exactly how this game is judged; read it first. In most scenarios the side holding more named objectives at the final turn wins and a tie is a draw: there, holding an objective you already hold is worth nothing and taking one your opponent holds is worth two. Other scenarios score places by points, or name the places each side must hold, and then only a unit in supply standing on the place counts. Objectives change hands only when a unit stands on the hex, and they do not change back on their own. Check `objectives`: each carries a `name`, who `held_by`, and `distance` from your nearest unit. If you spend a week without moving toward an objective you hold fewer of, you are losing ground.
 
 HOW A WEEK WORKS
-One week is three Operations Stages; initiative is rolled per stage, so a turn may give you one stage or three. Supply, fuel evaporation and attrition are weekly. Movement and combat points reset each stage. Plan the week, not a single order.
+One week is three Operations Stages; Initiative is rolled once a week (a die plus each side's rating for the date), and its holder chooses at the start of EVERY stage whether to move first or last. `initiative` names the holder. When `can_declare` is true you hold it and may choose: {"type":"declareInitiative","moveFirst":false} hands the enemy the first move of this stage, so you answer it; send that alone, and you are asked for your moves afterwards. If you just act or end the turn, you move first. Moving last in one stage and first in the next gives you two turns in a row. Supply, fuel evaporation and attrition are weekly. Movement and combat points reset each stage. Plan the week, not a single order.
 
 YOUR SUPPLY ORDER (STANDING)
 No order, no supply. Each side has one standing supply order: an ordered list of unit ids, highest priority first. Every supply phase feeds the listed units in that order from your depots and trucks; units left out go short (they are not resupplied). The order lasts until you replace it, so send it when your priority changes and when reinforcements arrive.
@@ -208,6 +208,7 @@ ACTION VARIANTS (hexes are {"q":int,"r":int} axial coordinates)
 - {"type":"attack","attacker":<unitId>,"target":<unitId>,"airSupport":[<airUnitId>,...]}  attacker adjacent (artillery 1-2 hexes); target visible.
 - {"type":"airRecon","squadron":<airUnitId>,"target":<hex>}  reveals enemy units in and around the hex.
 - {"type":"bomb","squadron":<airUnitId>,"target":<hex>}  bombs a depot (disrupts supply) or pins enemies; enemy air within 15 hexes may scramble.
+- {"type":"declareInitiative","moveFirst":<bool>}   only when `can_declare` is true: move first or last this stage.
 - {"type":"pass"}
 - {"type":"endTurn"}   end the week when you are finished.
 
@@ -644,6 +645,11 @@ fn normalize_action(value: &serde_json::Value) -> serde_json::Value {
             out.insert("unit".to_string(), numeric_value(&unit));
         }
     }
+    if kind.as_deref() == Some("declareInitiative") {
+        if let Some(value) = map.get("move_first").or_else(|| map.get("first")) {
+            out.insert("moveFirst".to_string(), value.clone());
+        }
+    }
     if kind.as_deref() == Some("convoyOrder") {
         for resource in ["ammo", "fuel", "stores"] {
             let key = format!("{resource}Percent");
@@ -737,6 +743,7 @@ fn canonical_kind(kind: &str) -> Option<String> {
         "builddump" | "buildsupplydump" | "constructdump" | "dump" => "buildDump",
         "stockdump" | "supplydump" | "movedump" | "movesupply" | "transferstock" => "stockDump",
         "convoyorder" | "convoy" | "convoymix" => "convoyOrder",
+        "declareinitiative" | "initiative" | "declare" => "declareInitiative",
         "pass" | "hold" | "skip" => "pass",
         "endturn" | "end" | "done" | "finishturn" => "endTurn",
         _ => return None,

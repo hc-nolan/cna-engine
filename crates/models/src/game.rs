@@ -498,7 +498,11 @@ pub async fn run_streaming_with_time_limit(
                         acted = true;
                         accepted.push(action.clone());
                         sink.events(events, &state);
-                        if matches!(action, Action::EndTurn) || state.is_over() {
+                        // Declaring to move last hands the board over at once.
+                        if matches!(action, Action::EndTurn)
+                            || state.is_over()
+                            || state.active != side
+                        {
                             ended = true;
                             break;
                         }
@@ -626,6 +630,7 @@ fn action_type(action: &cna_engine::Action) -> String {
         cna_engine::Action::BuildDump { .. } => "buildDump",
         cna_engine::Action::StockDump { .. } => "stockDump",
         cna_engine::Action::ConvoyOrder { .. } => "convoyOrder",
+        cna_engine::Action::DeclareInitiative { .. } => "declareInitiative",
         cna_engine::Action::Pass { .. } => "pass",
         cna_engine::Action::EndTurn { .. } => "endTurn",
     }
@@ -804,7 +809,7 @@ fn controlled_units(action: &Action) -> Vec<UnitId> {
         | Action::ConvoyOrder { .. } => {
             vec![]
         }
-        Action::Pass | Action::EndTurn => vec![],
+        Action::DeclareInitiative { .. } | Action::Pass | Action::EndTurn => vec![],
     }
 }
 
@@ -879,6 +884,7 @@ pub async fn run_streaming_team(
                             | Action::TruckOrder { .. }
                             | Action::StockDump { .. }
                             | Action::ConvoyOrder { .. }
+                            | Action::DeclareInitiative { .. }
                     ) {
                         role.sets_supply_order()
                     } else {
@@ -904,6 +910,8 @@ pub async fn run_streaming_team(
                             "only the CinC may stock a dump".to_string()
                         } else if matches!(action, Action::ConvoyOrder { .. }) {
                             "only the CinC may order convoys".to_string()
+                        } else if matches!(action, Action::DeclareInitiative { .. }) {
+                            "only the CinC may declare the initiative".to_string()
                         } else {
                             format!("not {role:?}'s to command")
                         };
@@ -930,7 +938,7 @@ pub async fn run_streaming_team(
                             acted = true;
                             accepted.push(action.clone());
                             sink.events(events, &state);
-                            if matches!(action, Action::EndTurn) {
+                            if matches!(action, Action::EndTurn) || state.active != side {
                                 ended = true;
                                 break;
                             }

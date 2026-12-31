@@ -42,6 +42,7 @@ const ORDER_ICON: Record<OrderKind, string> = {
   buildDump: 'M3 17V8L10 3L17 8V17ZM7 17V11H13V17',
   stockDump: 'M3 6H17V18H3ZM3 6L10 2L17 6M8 11H12M10 9V13',
   convoyOrder: 'M2 12H18L15 17H5ZM6 12V7H14V12M10 7V3',
+  declareInitiative: 'M5 17V3H15L12 7L15 11H5',
   pass: 'M7 4V16M13 4V16',
   endTurn: 'M4 10L8 14L16 5',
 };

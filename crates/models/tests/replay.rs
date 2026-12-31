@@ -172,3 +172,24 @@ async fn supply_and_truck_orders_replay_and_stand_into_the_next_week() {
         serde_json::to_value(&record.events).unwrap()
     );
 }
+
+#[tokio::test]
+async fn moving_last_hands_over_at_once_and_replays() {
+    let mut scenario = default_scenario();
+    scenario.turn_horizon = 1;
+    let state = GameState::new(scenario, 11);
+    let holder = state.active;
+    // The rest of the plan is the enemy's board once the holder moves last.
+    let last = vec![Action::DeclareInitiative { move_first: false }, Action::EndTurn];
+    let agent = |side: Side| {
+        scripted("s", if side == holder { vec![last.clone()] } else { vec![] })
+    };
+    let result = run_streaming(state, agent(Side::Allied), agent(Side::Axis), |_, _| {}, |_| {}).await;
+    let record = result.into_record(Participant::named("a"), Participant::named("b"));
+
+    assert_eq!(record.decisions[0].side, holder);
+    assert_eq!(record.decisions[0].accepted.len(), 1, "nothing after the handover");
+    assert!(record.decisions[0].rejected.is_empty());
+    assert_eq!(record.decisions[1].side, holder.other());
+    cna_models::replay(&record, |_| {}).expect("replay must succeed");
+}

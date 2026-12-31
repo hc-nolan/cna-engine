@@ -1,13 +1,75 @@
 //! Turn sequence, arrivals, elimination and the end of the game.
 
 use super::*;
+use crate::side::Nationality;
 
 impl GameState {
-    pub(super) fn roll_first(&mut self) -> Side {
-        if self.rng.below(2) == 0 {
-            Side::Allied
+    /// §7.12–7.14: once a Game-Turn each side adds its §7.2 rating to a die,
+    /// and the higher total holds the Initiative; ties roll again.
+    fn determine_initiative(&mut self) -> Side {
+        let game_turn = self.turn + self.rules.turns_elapsed;
+        if let Some((side, through)) = self.rules.opening_initiative {
+            if game_turn <= through {
+                return side;
+            }
+        }
+        let allied = crate::charts::commonwealth_initiative(game_turn);
+        let axis = self.axis_initiative(game_turn);
+        loop {
+            let allied_total = allied + self.rng.between(1, 6) as u8;
+            let axis_total = axis + self.rng.between(1, 6) as u8;
+            if allied_total != axis_total {
+                return if allied_total > axis_total {
+                    Side::Allied
+                } else {
+                    Side::Axis
+                };
+            }
+        }
+    }
+
+    /// §7.2. Rommel has no counter here, so he is on the map from his arrival,
+    /// except for the Game-Turns §31 sends him to Germany (12 on two dice).
+    pub(super) fn axis_initiative(&mut self, game_turn: u32) -> u8 {
+        if game_turn >= crate::charts::ROMMEL_ARRIVES {
+            let dice = self.rng.between(1, 6) + self.rng.between(1, 6);
+            return if dice == 12 { 3 } else { 6 };
+        }
+        let germans = self.units.values().any(|u| {
+            u.nationality == Nationality::German && u.kind != UnitType::Air && u.hex.is_some()
+        });
+        if germans {
+            3
         } else {
-            Side::Axis
+            1
+        }
+    }
+
+    /// Open an Operations Stage: the initiative holder is to act, and may
+    /// still hand the first move to the enemy.
+    fn open_stage(&mut self) {
+        self.first_this_turn = self.initiative;
+        self.declaring = true;
+        self.active = self.initiative;
+    }
+
+    /// §7.11: settle who moves first in this Operations Stage.
+    pub(crate) fn declare_initiative(&mut self, move_first: bool) {
+        self.declaring = false;
+        self.first_this_turn = if move_first {
+            self.initiative
+        } else {
+            self.initiative.other()
+        };
+        self.log.push(Event::InitiativeDeclared {
+            turn: self.turn,
+            stage: self.stage,
+            side: self.initiative,
+            move_first,
+        });
+        if !move_first {
+            self.active = self.first_this_turn;
+            self.reset_stage();
         }
     }
 
@@ -20,7 +82,7 @@ impl GameState {
         self.withdraw_formations();
         self.prune_truck_assignments();
         self.stage = 1;
-        self.first_this_turn = self.roll_first();
+        self.initiative = self.determine_initiative();
         let (year, month) = self.current_month();
         let tons = crate::charts::monthly_tonnage(year, month, self.rng.between(1, 6) as u8)
             .unwrap_or(0);
@@ -37,7 +99,7 @@ impl GameState {
         }
         self.log.push(Event::TurnStart {
             turn: self.turn,
-            side: self.first_this_turn,
+            side: self.initiative,
         });
         for side in [Side::Allied, Side::Axis] {
             self.active = side;
@@ -54,7 +116,7 @@ impl GameState {
         }
         self.place_reinforcements();
         self.start_stage_water();
-        self.active = self.first_this_turn;
+        self.open_stage();
         self.renew_cp();
         self.reset_stage();
     }
@@ -86,8 +148,7 @@ impl GameState {
                 self.begin_week();
             } else {
                 self.stage += 1;
-                self.first_this_turn = self.roll_first();
-                self.active = self.first_this_turn;
+                self.open_stage();
                 self.start_stage_water();
                 self.renew_cp();
                 self.reset_stage();

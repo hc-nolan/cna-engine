@@ -8,7 +8,7 @@ import { describeTruckOrder, depotNameOf, hexDistance, whereabouts, worldX, worl
 import type { Campaign, FrameUnit } from './campaign.ts';
 import type { Hex, Resource, SupplyStock, TruckAssignment } from './types';
 
-export type OrderKind = 'move' | 'plan' | 'attack' | 'airRecon' | 'bomb' | 'supplyOrder' | 'truckOrder' | 'buildDump' | 'stockDump' | 'convoyOrder' | 'pass' | 'endTurn';
+export type OrderKind = 'move' | 'plan' | 'attack' | 'airRecon' | 'bomb' | 'supplyOrder' | 'truckOrder' | 'buildDump' | 'stockDump' | 'convoyOrder' | 'declareInitiative' | 'pass' | 'endTurn';
 
 export interface PlanOrder {
   kind: OrderKind;
@@ -29,6 +29,8 @@ export interface PlanOrder {
   resource: Resource;
   /** `convoyOrder`: share of convoy tonnage loaded with each commodity. */
   mix: Omit<SupplyStock, 'water'>;
+  /** `declareInitiative`: whether the holder moves first. */
+  moveFirst: boolean;
 }
 
 function asResource(value: unknown): Resource {
@@ -49,6 +51,7 @@ const KINDS: Record<string, OrderKind> = {
   builddump: 'buildDump', buildsupplydump: 'buildDump', constructdump: 'buildDump', dump: 'buildDump',
   stockdump: 'stockDump', supplydump: 'stockDump', movedump: 'stockDump', movesupply: 'stockDump', transferstock: 'stockDump',
   convoyorder: 'convoyOrder', convoy: 'convoyOrder', convoymix: 'convoyOrder',
+  declareinitiative: 'declareInitiative', initiative: 'declareInitiative', declare: 'declareInitiative',
   pass: 'pass', hold: 'pass', skip: 'pass',
   endturn: 'endTurn', end: 'endTurn', done: 'endTurn', finishturn: 'endTurn',
 };
@@ -139,6 +142,7 @@ function asOrder(o: Json): PlanOrder | null {
       fuel: asNumber(o.fuelPercent ?? o.fuel_percent ?? o.fuel) ?? 0,
       stores: asNumber(o.storesPercent ?? o.stores_percent ?? o.stores) ?? 0,
     },
+    moveFirst: (o.moveFirst ?? o.move_first ?? o.first) !== false,
   };
 }
 
@@ -350,12 +354,14 @@ export function describePlan(campaign: Campaign | null, turn: number, orders: Pl
   };
 
   const groups: PlanGroup[] = [];
-  for (const { kind, unit: id, target, note, airSupport, units: priority, assignments, from, to, points, resource, mix } of orders) {
+  for (const { kind, unit: id, target, note, airSupport, units: priority, assignments, from, to, points, resource, mix, moveFirst } of orders) {
     const line: PlanLine = { kind, text: '', note, hexes: null, heading: null };
     if (kind === 'buildDump') {
       line.text = 'Build a forward supply dump';
     } else if (kind === 'stockDump') {
       line.text = `Stock dump: move ${points} ${resource} from ${place(from)} to ${place(to)}`;
+    } else if (kind === 'declareInitiative') {
+      line.text = `Initiative: move ${moveFirst ? 'first' : 'last'}`;
     } else if (kind === 'convoyOrder') {
       line.text = `Convoy order: load ${mix.ammo}% ammo, ${mix.fuel}% fuel, ${mix.stores}% stores`;
     } else if (kind === 'supplyOrder') {
@@ -385,7 +391,7 @@ export function describePlan(campaign: Campaign | null, turn: number, orders: Pl
     else if (kind === 'pass') line.text = 'Pass';
     else line.text = kind === 'endTurn' ? 'End the week' : kind === 'truckOrder' ? 'Truck order' : 'Supply order';
 
-    const sideLevel = kind === 'supplyOrder' || kind === 'truckOrder' || kind === 'stockDump' || kind === 'convoyOrder' || kind === 'pass' || kind === 'endTurn';
+    const sideLevel = kind === 'supplyOrder' || kind === 'truckOrder' || kind === 'stockDump' || kind === 'convoyOrder' || kind === 'declareInitiative' || kind === 'pass' || kind === 'endTurn';
     const owner = sideLevel ? null : id;
     const last = groups[groups.length - 1];
     if (last && owner !== null && last.id === owner) last.lines.push(line);
@@ -395,6 +401,7 @@ export function describePlan(campaign: Campaign | null, turn: number, orders: Pl
         : kind === 'truckOrder' ? 'Truck order'
         : kind === 'stockDump' ? 'Stock dump'
         : kind === 'convoyOrder' ? 'Convoy order'
+        : kind === 'declareInitiative' ? 'Initiative'
         : owner !== null ? nameOf(owner)
         : sideLevel ? '' : 'Unnamed unit';
       groups.push({ id: owner, name, unit: owner !== null ? units.get(owner) ?? null : null, lines: [line] });

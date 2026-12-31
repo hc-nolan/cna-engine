@@ -86,6 +86,8 @@ export interface RecordAction {
   ammoPercent?: number;
   fuelPercent?: number;
   storesPercent?: number;
+  /** `declareInitiative`: whether the holder moves first. */
+  moveFirst?: boolean;
   /** `stockDump`: source depot, target dump and points moved of one commodity. */
   resource?: Resource;
   from?: Hex;
