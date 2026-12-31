@@ -31,6 +31,9 @@ impl UnitType {
     }
 }
 
+/// The Cohesion Level at which a unit stops functioning (§6.26).
+pub const DISORGANIZED: i16 = -26;
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub enum SupplyStatus {
     InSupply,
@@ -115,6 +118,19 @@ pub struct Unit {
     /// Movement points remaining this turn.
     pub movement: u8,
     pub movement_allowance: u8,
+    /// CP spent beyond the allowance this Operations Stage (§6.21).
+    #[serde(default)]
+    pub overrun: u16,
+    /// Cohesion Level (§6.2): below zero is Disorganization, above it
+    /// Reorganization.
+    #[serde(default)]
+    pub cohesion: i16,
+    /// CP already spent defending in this Combat Segment (§11.24).
+    #[serde(default)]
+    pub defence_cp: u8,
+    /// An Italian battalion that got no pasta water this Game-Turn (§52.6).
+    #[serde(default)]
+    pub unfed: bool,
     /// Fuel carried by mobile/air units.
     pub fuel: u32,
     pub fuel_capacity: u32,
@@ -257,6 +273,10 @@ impl Unit {
             },
             movement: kind.movement_allowance(),
             movement_allowance: kind.movement_allowance(),
+            overrun: 0,
+            cohesion: 0,
+            defence_cp: 0,
+            unfed: false,
             fuel: 0,
             fuel_capacity: 0,
             // One rate point per TOE until the order of battle says otherwise.
@@ -359,6 +379,57 @@ impl Unit {
         } else {
             0
         }
+    }
+
+    /// The Cohesion Level that binds now: an Italian battalion at -10 or worse
+    /// without its pasta water is as if at -26 until it gets it (§52.6).
+    pub fn effective_cohesion(&self) -> i16 {
+        if self.unfed && self.cohesion <= -10 {
+            self.cohesion.min(DISORGANIZED)
+        } else {
+            self.cohesion
+        }
+    }
+
+    /// §6.26: it may not move, attack or defend.
+    pub fn disorganized(&self) -> bool {
+        self.effective_cohesion() <= DISORGANIZED
+    }
+
+    /// Spend CP, earning one Disorganization Point for each over the
+    /// allowance, at once (§6.21, §6.22).
+    pub fn spend_cp(&mut self, cp: u32) {
+        let left = u32::from(self.movement);
+        let over = cp.saturating_sub(left).min(u32::from(u16::MAX)) as u16;
+        self.movement = left.saturating_sub(cp) as u8;
+        self.overrun = self.overrun.saturating_add(over);
+        self.cohesion = self.cohesion.saturating_sub_unsigned(over);
+    }
+
+    /// The most CP the unit may still spend of its own accord, or `None` for no
+    /// limit. A CPA of ten or less stops at half as much again (§8.17); dry
+    /// infantry and unfed Italians stop at the CPA (§52.52, §52.6).
+    pub fn voluntary_cp(&self) -> Option<u32> {
+        let left = u32::from(self.movement);
+        if self.unfed || (self.dry && self.kind == UnitType::Infantry) {
+            Some(left)
+        } else if self.movement_allowance <= 10 {
+            let extra = u16::from(self.movement_allowance / 2).saturating_sub(self.overrun);
+            Some(left + u32::from(extra))
+        } else {
+            None
+        }
+    }
+
+    /// Whether the unit may choose to spend `total` CP, the last `step` of them
+    /// on one action. It may not begin an action once it has reached -26,
+    /// though a single action may carry it past (§6.26).
+    pub fn may_spend(&self, total: u32, step: u32) -> bool {
+        let room = i32::from(self.movement) + i32::from(self.effective_cohesion())
+            - i32::from(DISORGANIZED);
+        !self.disorganized()
+            && self.voluntary_cp().is_none_or(|most| total <= most)
+            && ((total - step) as i32) < room
     }
 
     pub fn eliminated(&self) -> bool {

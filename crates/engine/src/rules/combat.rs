@@ -3,6 +3,11 @@
 use super::*;
 use std::collections::BTreeMap;
 
+/// CP a Phasing unit expends to attack (§11.22).
+const ATTACK_CP: u32 = 5;
+/// The Cohesion Level at which an assaulted unit surrenders (§15.88).
+const SURRENDERS_AT: i16 = -17;
+
 /// How good an end hex is, best first: hexes short, hexes marched, distance to
 /// the refuge, CP, then the hex itself to settle ties.
 type RetreatRank = (i32, usize, i32, u32, i16, i16);
@@ -73,10 +78,10 @@ impl GameState {
                 "unit already attacked this turn",
             ));
         }
-        if a.movement < 5 {
+        if !a.may_spend(ATTACK_CP, ATTACK_CP) {
             return Err(ActionError::new(
                 ActionErrorKind::NotEnoughMovement,
-                "attack requires 5 CP",
+                "attack costs 5 CP, more than the unit may spend",
             ));
         }
         if !self.has_ammo(a) {
@@ -173,15 +178,26 @@ impl GameState {
 
     pub(super) fn resolve_attack(&mut self, attacker: UnitId, target: UnitId, air_support: &[UnitId]) {
         self.fire(attacker);
-        // §50.12: a unit with no ammunition may not even defend; fired upon,
-        // it surrenders.
-        if !self.fire(target) {
-            self.eliminate_unit(target, "surrendered without ammunition");
-            if let Some(u) = self.units.get_mut(&attacker) {
-                u.has_attacked = true;
-                u.movement = u.movement.saturating_sub(5);
-                u.contact = false;
+        // §6.22: CP are spent, and any DP earned, before the combat is resolved.
+        let au = self.units.get_mut(&attacker).unwrap();
+        au.spend_cp(ATTACK_CP);
+        au.has_attacked = true;
+        // Artillery fires a barrage; everything else makes a close assault.
+        let close_assault = au.kind != UnitType::Artillery;
+        // §15.88: assaulted at -17 or worse, a unit surrenders. §50.12: so does
+        // one with no ammunition, which may not even defend.
+        let broken = close_assault && self.units[&target].effective_cohesion() <= SURRENDERS_AT;
+        if broken || !self.fire(target) {
+            let cause = if broken {
+                "surrendered disorganized"
+            } else {
+                "surrendered without ammunition"
+            };
+            self.eliminate_unit(target, cause);
+            if close_assault {
+                self.reorganize(attacker);
             }
+            self.units.get_mut(&attacker).unwrap().contact = false;
             return;
         }
         let a = self.units.get(&attacker).unwrap().clone();
@@ -230,6 +246,10 @@ impl GameState {
         let morale_shift = a.morale as i32 - t.morale as i32;
         let shift = air_shift - terrain_shift + org_shift + ratio_shift + morale_shift;
 
+        // §11.21, §11.27: the defender pays too, less when badly outmatched.
+        let outmatched = close_assault && a_str as i32 - d_str as i32 + shift <= -4;
+        self.pay_to_defend(target, if outmatched { 1 } else { 3 });
+
         let result = combat_result(&mut self.rng, a_str, d_str, shift);
 
         // Apply the CRT percentage to TOE strength: attacker rounds up,
@@ -250,6 +270,19 @@ impl GameState {
         self.apply_step_loss(attacker, a_losses);
         self.apply_step_loss(target, d_losses);
         self.retreat_unit(target, &retreat);
+        if close_assault {
+            // §15.87: losing 30% in one assault earns three DP.
+            for (id, lost, committed) in
+                [(attacker, a_losses, a.strength), (target, d_losses, t.strength)]
+            {
+                if u32::from(lost) * 10 >= u32::from(committed) * 3 {
+                    self.units.get_mut(&id).unwrap().cohesion -= 3;
+                }
+            }
+            if self.units[&target].hex != t.hex {
+                self.reorganize(attacker);
+            }
+        }
 
         // Engaged (§15.81): both sides are locked until they break off or the
         // stage ends; a retreat overrides. Capture is surfaced in the result;
@@ -261,11 +294,6 @@ impl GameState {
                 u.contact = engaged_now;
             }
         }
-
-        // Attacker expends its attack.
-        let au = self.units.get_mut(&attacker).unwrap();
-        au.has_attacked = true;
-        au.movement = au.movement.saturating_sub(5);
 
         let mut tags = String::new();
         if result.attacker_captured {
@@ -295,6 +323,23 @@ impl GameState {
             attacker_losses: Some(a_losses),
             defender_losses: Some(d_losses),
         });
+    }
+
+    /// §11.24: a defender pays once per Combat Segment, the most any one attack
+    /// on it costs.
+    fn pay_to_defend(&mut self, id: UnitId, cost: u8) {
+        let unit = self.units.get_mut(&id).unwrap();
+        unit.spend_cp(u32::from(cost.saturating_sub(unit.defence_cp)));
+        unit.defence_cp = unit.defence_cp.max(cost);
+    }
+
+    /// §6.24: driving the defender out of its hex earns three Reorganization
+    /// Points, up to +10 (§6.23).
+    fn reorganize(&mut self, id: UnitId) {
+        let unit = self.units.get_mut(&id).unwrap();
+        if !unit.eliminated() {
+            unit.cohesion = (unit.cohesion + 3).min(10);
+        }
     }
 
     pub(super) fn apply_step_loss(&mut self, id: UnitId, n: u8) {
@@ -408,9 +453,9 @@ impl GameState {
         }
     }
 
-    /// March a planned retreat, paying its CP and fuel (§8.12, §15.82). A
-    /// retreat may cost more CP than the unit has left (§8.16); the
-    /// Disorganization Points for that need CNA-50.
+    /// March a planned retreat, paying its CP and fuel (§8.12, §15.82). It is
+    /// involuntary, so no limit applies, and CP over the allowance earn
+    /// Disorganization Points (§6.21).
     pub(super) fn retreat_unit(&mut self, id: UnitId, retreat: &Retreat) {
         let unit = self.units.get_mut(&id).unwrap();
         let Some(mut from) = unit.hex else {
@@ -419,7 +464,7 @@ impl GameState {
         if unit.kind.is_mobile() {
             unit.fuel = unit.fuel.saturating_sub(unit.fuel_for(retreat.cp));
         }
-        unit.movement = u32::from(unit.movement).saturating_sub(retreat.cp) as u8;
+        unit.spend_cp(retreat.cp);
         unit.hex = Some(retreat.path.last().copied().unwrap_or(from));
         for &to in &retreat.path {
             self.log.push(Event::Retreat { turn: self.turn, unit: id, from, to });

@@ -34,7 +34,7 @@ impl GameState {
         for id in ids {
             let u = &self.units[&id];
             out.push_str(&format!(
-                "unit={id}|{:?}|{:?}|str={}/{}|mp={}/{}|fuel={}/{}|ammo={}/{}|water={}/{}|supply={:?}|morale={}|contact={}|aa={}|assault={}/{}|hex={:?}|attacked={}\n",
+                "unit={id}|{:?}|{:?}|str={}/{}|mp={}/{}|fuel={}/{}|ammo={}/{}|water={}/{}|supply={:?}|morale={}|contact={}|cohesion={}|overrun={}|unfed={}|aa={}|assault={}/{}|hex={:?}|attacked={}\n",
                 u.side,
                 u.kind,
                 u.strength,
@@ -50,6 +50,9 @@ impl GameState {
                 u.supply,
                 u.morale,
                 u.contact,
+                u.cohesion,
+                u.overrun,
+                u.unfed,
                 u.aa,
                 u.raw_off,
                 u.raw_def,

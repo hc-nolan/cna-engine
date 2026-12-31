@@ -219,12 +219,22 @@ impl GameState {
     /// sides' points come back together when the stage starts.
     fn renew_cp(&mut self) {
         for unit in self.units.values_mut().filter(|u| !u.eliminated()) {
+            // §6.24: a stage with no CP spent earns five RP, up to zero.
+            let rested = unit.movement == unit.movement_allowance && unit.overrun == 0;
+            if rested && unit.cohesion < 0 {
+                unit.cohesion = (unit.cohesion + 5).min(0);
+            }
+            unit.overrun = 0;
             unit.movement_allowance = unit.kind.movement_allowance();
             unit.movement = unit.movement_allowance;
         }
     }
 
     pub(super) fn reset_stage(&mut self) {
+        // A new Combat Segment for whoever defends in it.
+        for unit in self.units.values_mut() {
+            unit.defence_cp = 0;
+        }
         let side = self.active;
         let ids: Vec<UnitId> = self
             .units
