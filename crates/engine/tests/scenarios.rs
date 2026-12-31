@@ -103,6 +103,11 @@ fn no_unit_starts_the_game_without_a_legal_move() {
         for unit in state.units.values().filter(|u| !u.eliminated()) {
             let hex = unit.hex.unwrap();
             let (row, col) = hex.to_offset();
+            // A besieged unit has to fight its way out (§10.24): Crusader's
+            // Tobruk garrison starts that way.
+            if state.must_attack(unit.side).iter().any(|m| m.units.contains(&unit.id)) {
+                continue;
+            }
             assert!(
                 !state.move_options(unit.id).is_empty(),
                 "{id}: {} at {row},{col} has no legal move on turn one (cp {}, water {}, contact {})",

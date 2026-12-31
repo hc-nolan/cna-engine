@@ -13,6 +13,18 @@ const SURRENDERS_AT: i16 = -17;
 /// the refuge, CP, then the hex itself to settle ties.
 type RetreatRank = (i32, usize, i32, u32, i16, i16);
 
+/// Why a unit is retreating, which decides what bars its way.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum RetreatCause {
+    /// A Combat Results Table retreat (§15.82).
+    Combat,
+    /// An enemy left unattacked (§10.36): it may pass through friendly units
+    /// and gets no major-city exemption.
+    Unattacked,
+    /// The same with enemy zones ignored, to learn whether they are what stops it.
+    UnattackedIgnoringZones,
+}
+
 /// A retreat the Combat Results Table forces on a defender (§15.82).
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct Retreat {
@@ -185,8 +197,14 @@ impl GameState {
             self.open_combat_segment();
         }
         self.fire(attacker, self.units[&attacker].ammo_capacity);
+        let barrage = self.units[&attacker].current_raw_barrage();
+        let defender = self.units.get_mut(&target).unwrap();
+        let held_at = defender.hex.unwrap();
         if close_assault {
-            self.units.get_mut(&target).unwrap().assaulted = true;
+            defender.assaulted = true;
+            defender.close_assaulted = true;
+        } else {
+            defender.barraged = defender.barraged.saturating_add(barrage.min(u32::from(u16::MAX)) as u16);
         }
         // §6.22: CP are spent, and any DP earned, before the combat is resolved.
         let au = self.units.get_mut(&attacker).unwrap();
@@ -204,6 +222,7 @@ impl GameState {
                 "surrendered without ammunition"
             };
             self.eliminate_unit(target, cause);
+            self.vacated.push(held_at);
             self.reorganize(attacker);
             self.units.get_mut(&attacker).unwrap().contact = false;
             return;
@@ -268,7 +287,7 @@ impl GameState {
         // The owner may also choose to stand (§15.82); the engine cannot ask the
         // defender yet, so it always retreats as far as it can.
         let retreat =
-            self.plan_retreat(target, a.hex.unwrap(), result.defender_retreat_hexes);
+            self.plan_retreat(target, a.hex.unwrap(), result.defender_retreat_hexes, RetreatCause::Combat);
         let d_losses = toe_losses(
             t.strength,
             result.defender_loss_pct + 10 * retreat.short,
@@ -278,6 +297,10 @@ impl GameState {
         self.apply_step_loss(attacker, a_losses);
         self.apply_step_loss(target, d_losses);
         self.retreat_unit(target, &retreat);
+        // §10.24: a hex the enemy has left may be advanced into.
+        if self.units.get(&target).and_then(|u| u.hex) != t.hex {
+            self.vacated.push(held_at);
+        }
         if close_assault {
             // §15.87: losing 30% in one assault earns three DP.
             for (id, lost, committed) in
@@ -362,32 +385,20 @@ impl GameState {
         }
     }
 
-    /// §10.1, §10.21: whether an enemy of `side` controls `hex`. Escarpment and
-    /// river hexsides are not on the map yet (CNA-57 covers the rest of §10).
-    pub(super) fn in_enemy_zoc(&self, hex: Hex, side: Side) -> bool {
-        self.units.values().any(|u| {
-            u.side != side
-                && u.kind != UnitType::Air
-                && u.hex.is_some_and(|h| h.distance(hex) == 1)
-                && u.organization.rank() > 1
-                && u.current_raw_def() >= 10
-                && self.map.enterable(hex)
-                && self.map.entry_cost(hex, u.kind.is_mobile()) != u8::MAX
-        })
-    }
-
     /// Where a unit goes on a `distance`-hex retreat from `enemy` (§15.82), and
     /// how many of those hexes it cannot make. It never steps closer to `enemy`.
     /// It gets as far as it can, up to `distance`, in the fewest hexes, then
     /// heads for its nearest supply dump or city, then takes the cheapest route.
-    pub(super) fn plan_retreat(&self, id: UnitId, enemy: Hex, distance: u8) -> Retreat {
+    pub(super) fn plan_retreat(&self, id: UnitId, enemy: Hex, distance: u8, cause: RetreatCause) -> Retreat {
         let unit = &self.units[&id];
+        let combat = cause == RetreatCause::Combat;
+        let zones = cause != RetreatCause::UnattackedIgnoringZones;
         let stand = Retreat { path: Vec::new(), cp: 0, short: distance };
         let Some(start) = unit.hex else {
             return stand;
         };
         // The engine always takes the major-city exemption.
-        if distance == 0 || self.map.city_level(start) > 0 {
+        if distance == 0 || (combat && self.map.city_level(start) > 0) {
             return Retreat { short: 0, ..stand };
         }
         let motorized = unit.kind.is_mobile();
@@ -398,7 +409,7 @@ impl GameState {
         let wanted = i32::from(distance);
         let origin = start.distance(enemy);
         let shortfall = |hex: Hex| {
-            if self.map.city_level(hex) > 0 {
+            if combat && self.map.city_level(hex) > 0 {
                 0
             } else {
                 (wanted - (hex.distance(enemy) - origin)).max(0)
@@ -419,10 +430,12 @@ impl GameState {
             let mut next: BTreeMap<(i16, i16), (Hex, u32, Vec<Hex>)> = BTreeMap::new();
             for (hex, cp, path) in frontier {
                 for to in hex.neighbors() {
+                    // §10.26: a friendly unit negates the zone over its hex.
+                    let friend = !combat && self.occupied_by(unit.side, to);
                     if to.distance(enemy) < hex.distance(enemy)
                         || !self.map.enterable(to)
-                        || self.occupied_by_any(to)
-                        || self.in_enemy_zoc(to, unit.side)
+                        || (!friend
+                            && (self.occupied_by_any(to) || (zones && self.in_enemy_zoc(to, unit.side))))
                     {
                         continue;
                     }
@@ -446,7 +459,7 @@ impl GameState {
                 let short = shortfall(*hex);
                 let toward = refuge.map_or(0, |r| hex.distance(r));
                 let rank = (short, path.len(), toward, *cp, hex.r, hex.q);
-                if short < wanted && best.as_ref().is_none_or(|(known, _)| rank < *known) {
+                if short < wanted && !self.occupied_by_any(*hex) && best.as_ref().is_none_or(|(known, _)| rank < *known) {
                     best = Some((rank, path.clone()));
                 }
             }

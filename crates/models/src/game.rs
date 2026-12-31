@@ -400,6 +400,7 @@ pub async fn run_streaming_with_time_limit(
         let clock = TurnClock::new(turn_time_limit);
         let mut plans = 0usize;
         let mut feedback: Option<ActionError> = None;
+        let mut owed_prompts = 0;
 
         loop {
             if plans >= MAX_PLANS_PER_TURN || state.is_over() {
@@ -487,6 +488,11 @@ pub async fn run_streaming_with_time_limit(
             let mut acted = false;
 
             for action in &plan {
+                // Only the runner may force a turn closed.
+                let action = match action {
+                    Action::ForceEndTurn => &Action::EndTurn,
+                    other => other,
+                };
                 // The model chooses the destination; the engine knows the route.
                 // A path through terrain the model could not read is the top refusal
                 // at every scale, and it says nothing about the model's intent -
@@ -558,7 +564,14 @@ pub async fn run_streaming_with_time_limit(
                 },
                 None => error,
             });
-            if ended || !acted || state.is_over() || clock.expired() {
+            // A refusal for attacks still owed is put back to the player, twice
+            // at most, before the runner closes the turn and its units retreat.
+            let owes = first_error
+                .as_ref()
+                .is_some_and(|e| e.code == ActionErrorKind::MustAttack);
+            owed_prompts += u32::from(owes && !acted);
+            let ask_again = owes && owed_prompts <= 2;
+            if ended || (!acted && !ask_again) || state.is_over() || clock.expired() {
                 break;
             }
         }
@@ -632,7 +645,7 @@ fn action_type(action: &cna_engine::Action) -> String {
         cna_engine::Action::ConvoyOrder { .. } => "convoyOrder",
         cna_engine::Action::DeclareInitiative { .. } => "declareInitiative",
         cna_engine::Action::Pass { .. } => "pass",
-        cna_engine::Action::EndTurn { .. } => "endTurn",
+        cna_engine::Action::EndTurn { .. } | cna_engine::Action::ForceEndTurn => "endTurn",
     }
     .to_string()
 }
@@ -756,23 +769,28 @@ where
         ..Submission::at(state, side, None, seq, sink.events.len())
     };
     let log_before = state.log.events.len();
-    match state.apply(side, &Action::EndTurn) {
+    // With attacks still owed, only the forced form closes the turn (§10.36).
+    let end = match state.validate(side, &Action::EndTurn) {
+        Ok(()) => Action::EndTurn,
+        Err(_) => Action::ForceEndTurn,
+    };
+    match state.apply(side, &end) {
         Ok(events) => {
             sink.events(events, state);
             sink.decision(at.decision(
-                vec![Action::EndTurn],
-                vec![Action::EndTurn],
+                vec![end.clone()],
+                vec![end],
                 Vec::new(),
                 true,
                 None,
             ));
         }
         Err(e) => {
-            sink.refusal(state, log_before, side, &Action::EndTurn, &e);
+            sink.refusal(state, log_before, side, &end, &e);
             sink.decision(at.decision(
-                vec![Action::EndTurn],
+                vec![end.clone()],
                 Vec::new(),
-                vec![refused(&Action::EndTurn, &e)],
+                vec![refused(&end, &e)],
                 false,
                 None,
             ));
@@ -809,7 +827,10 @@ fn controlled_units(action: &Action) -> Vec<UnitId> {
         | Action::ConvoyOrder { .. } => {
             vec![]
         }
-        Action::DeclareInitiative { .. } | Action::Pass | Action::EndTurn => vec![],
+        Action::DeclareInitiative { .. }
+        | Action::Pass
+        | Action::EndTurn
+        | Action::ForceEndTurn => vec![],
     }
 }
 
@@ -876,6 +897,10 @@ pub async fn run_streaming_team(
                     if state.is_over() {
                         break;
                     }
+                    let action = match action {
+                        Action::ForceEndTurn => &Action::EndTurn,
+                        other => other,
+                    };
                     // Role-control check: a role may only command its own units;
                     // the side's standing supply order belongs to the CinC alone.
                     let controls = if matches!(

@@ -9,11 +9,15 @@ use crate::side::Side;
 use crate::supply::{Resource, Stock};
 use crate::state::{ForwardDump, GameState};
 use crate::unit::{Organization, Unit, UnitId, UnitType};
+use serde::{Deserialize, Serialize};
 
 mod air;
 mod combat;
 mod movement;
 mod supply_orders;
+mod zoc;
+
+pub use zoc::MustAttack;
 
 /// Range at which a side detects enemy units (hex distance).
 const DETECTION_RANGE: i32 = 2;
@@ -64,9 +68,16 @@ impl GameState {
                     | Action::BuildDump { .. }
                     | Action::StockDump { .. }
                     | Action::EndTurn
+                    | Action::ForceEndTurn
             )
         {
             self.declare_initiative(true);
+        }
+        // Closing a Combat Segment settles the attacks nobody could make (§10.36).
+        if matches!(action, Action::EndTurn | Action::ForceEndTurn)
+            || matches!(action, Action::Move { unit, .. } if self.ends_combat_segment(*unit))
+        {
+            self.retreat_unattacking(side);
         }
         match action.clone() {
             Action::Move { unit, path } => self.resolve_move(unit, &path),
@@ -98,14 +109,26 @@ impl GameState {
             } => self.resolve_stock_dump(side, from, to, points, resource),
             Action::DeclareInitiative { move_first } => self.declare_initiative(move_first),
             Action::Pass => {}
-            Action::EndTurn => self.end_side_turn(),
+            Action::EndTurn | Action::ForceEndTurn => self.end_side_turn(),
         }
         Ok(self.log.events[start..].to_vec())
     }
 
     pub fn validate(&self, side: Side, action: &Action) -> Result<(), ActionError> {
         match action {
-            Action::Move { unit, path } => self.validate_move(side, *unit, path),
+            Action::Move { unit, path } => {
+                if !self.ends_combat_segment(*unit) {
+                    return self.validate_move(side, *unit, path);
+                }
+                self.validate_segment_close(side)?;
+                if self.must_attack(side).is_empty() {
+                    return self.validate_move(side, *unit, path);
+                }
+                // The retreats come first, and may change what the move can do.
+                let mut after = self.clone();
+                after.retreat_unattacking(side);
+                after.validate_move(side, *unit, path)
+            }
             Action::Attack {
                 attacker,
                 target,
@@ -144,8 +167,17 @@ impl GameState {
                 }
                 Ok(())
             }
-            Action::Pass | Action::EndTurn => Ok(()),
+            Action::EndTurn => self.validate_segment_close(side),
+            Action::Pass | Action::ForceEndTurn => Ok(()),
         }
+    }
+
+    /// Whether moving `unit` closes a Combat Segment (§8.22).
+    fn ends_combat_segment(&self, unit: UnitId) -> bool {
+        self.phase == crate::state::Phase::Combat
+            && self.units.get(&unit).is_some_and(|u| {
+                u.side == self.active && !u.eliminated() && u.kind != UnitType::Air
+            })
     }
 
     // ---- movement ----
@@ -159,6 +191,10 @@ impl GameState {
 
     pub(crate) fn occupied_by_any(&self, hex: Hex) -> bool {
         self.units.values().any(|u| !u.eliminated() && u.hex == Some(hex))
+    }
+
+    fn occupied_by(&self, side: Side, hex: Hex) -> bool {
+        self.units.values().any(|u| u.side == side && u.hex == Some(hex))
     }
 
     pub(crate) fn is_visible_to(&self, side: Side, hex: Hex) -> bool {

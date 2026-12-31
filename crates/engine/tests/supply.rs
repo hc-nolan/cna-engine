@@ -451,6 +451,10 @@ fn build_and_stock_a_forward_dump_then_lose_it_when_overrun() {
         .find(|u| u.side == Side::Axis && !u.eliminated() && u.kind != cna_engine::UnitType::Air)
         .expect("an Axis ground unit");
     enemy.hex = Some(dump_hex);
+    // Companies exert no zone of control, so no attack is owed (§10.11).
+    for unit in state.units.values_mut().filter(|u| u.side == Side::Allied) {
+        unit.organization = cna_engine::unit::Organization::Company;
+    }
     let events = state
         .apply(Side::Axis, &Action::EndTurn)
         .expect("end turn");

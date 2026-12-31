@@ -961,7 +961,7 @@ fn render_action(action: &Action) -> String {
             if *move_first { "first" } else { "last" }
         ),
         Action::Pass => "a pass".to_string(),
-        Action::EndTurn => "ending the turn".to_string(),
+        Action::EndTurn | Action::ForceEndTurn => "ending the turn".to_string(),
     }
 }
 

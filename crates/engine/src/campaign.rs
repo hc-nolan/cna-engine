@@ -58,6 +58,10 @@ pub struct ObSplit {
     pub raw_off: u16,
     pub raw_def: u16,
     #[serde(default)]
+    pub raw_barrage: u16,
+    #[serde(default)]
+    pub line_battalions: u8,
+    #[serde(default)]
     pub fuel_rate: u16,
 }
 
@@ -900,6 +904,8 @@ mod tests {
             aa: 0,
             raw_off: 4,
             raw_def: 8,
+            raw_barrage: 0,
+            line_battalions: 0,
             fuel_rate: 0,
             ammo_rate: 0,
             infantry_toe: 0,

@@ -36,7 +36,7 @@ impl GameState {
         for id in ids {
             let u = &self.units[&id];
             out.push_str(&format!(
-                "unit={id}|{:?}|{:?}|str={}/{}|mp={}/{}|fuel={}/{}|ammo={}/{}|water={}/{}|supply={:?}|morale={}|contact={}|cohesion={}|overrun={}|unfed={}|aa={}|assault={}/{}|hex={:?}|attacked={}|assaulted={}|halted={}\n",
+                "unit={id}|{:?}|{:?}|str={}/{}|mp={}/{}|fuel={}/{}|ammo={}/{}|water={}/{}|supply={:?}|morale={}|contact={}|cohesion={}|overrun={}|unfed={}|aa={}|assault={}/{}|hex={:?}|attacked={}|assaulted={}|halted={}|zoc={}|answered={}/{}|barrage={}/{}\n",
                 u.side,
                 u.kind,
                 u.strength,
@@ -62,7 +62,16 @@ impl GameState {
                 u.has_attacked,
                 u.assaulted,
                 u.halted,
+                u.zoc_stopped,
+                u.close_assaulted,
+                u.barraged,
+                u.raw_barrage,
+                u.line_battalions,
             ));
+        }
+
+        for hex in &self.vacated {
+            out.push_str(&format!("vacated={},{}\n", hex.q, hex.r));
         }
 
         out.push_str(&format!(

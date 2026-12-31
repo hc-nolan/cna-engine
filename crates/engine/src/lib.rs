@@ -31,6 +31,7 @@ pub use fog::{
 };
 pub use map::{Hex, Map, MapHex, Site, Terrain};
 pub use scenario::{campaign_scenario, compass_scenario, default_scenario, full_map, Scenario};
+pub use rules::MustAttack;
 pub use side::{Nationality, Side};
 pub use state::{GameState, Phase, SupplyShortage};
 pub use unit::{SupplyShortageReason, SupplyStatus, Unit, UnitId, UnitType};

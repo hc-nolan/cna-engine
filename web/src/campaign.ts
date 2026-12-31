@@ -393,6 +393,7 @@ function orderText(campaign: Campaign, action: RecordAction, names: Map<number, 
       return `${name} bombs ${target ?? 'the enemy'}`;
     case 'pass':
     case 'endTurn':
+    case 'forceEndTurn':
     case undefined:
       return null;
     default:
