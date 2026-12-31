@@ -129,6 +129,8 @@ All three have fuel factor **1**. Commonwealth rail carries **1,500 tons per Ope
 
 ### Allowance is capability, not a fixed movement-only budget
 
+**Engine implementation (CNA-50):** `Unit::spend_cp` charges movement, attacks, defence and retreats and takes Disorganization Points off `cohesion`. The move menu offers up to three destinations past the CPA, with their `dp`. The Morale effect of cohesion (§17) is not wired up.
+
 **CPA** pays for movement, combat, retreats, loading and other actions. It renews each Operations Stage, is shared across both players' activity within that stage, and does not carry forward. Each CP above CPA gives **1 disorganization point**. Parent formations use the **lowest subordinate CPA**. Foot units with CPA ≤10 may voluntarily spend at most **150% of base CPA** in their own portion of the stage. Cohesion **−26 or worse** prevents movement/attack/defense. Resting for a whole stage earns **5 reorganization points**, capped at cohesion 0 by this method. [R §§6, 8.17]
 
 Exact examples and chart allowances (not nationality-wide universal values):

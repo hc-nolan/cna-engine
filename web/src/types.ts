@@ -88,6 +88,7 @@ export interface Unit {
   hex: Hex | null;
   has_attacked: boolean;
   contact?: boolean;
+  cohesion?: number;
   morale?: number;
 }
 

@@ -5,8 +5,10 @@ use crate::map::{Hex, Terrain};
 use crate::side::Side;
 use crate::state::{GameState, SupplyShortage};
 use crate::supply::{ConvoyMix, Resource, Stock};
-use crate::unit::{SupplyShortageReason, Unit, UnitId, UnitType};
+use crate::unit::{SupplyShortageReason, Unit, UnitId, UnitType, DISORGANIZED};
 use serde::{Deserialize, Serialize};
+use std::cmp::Reverse;
+use std::collections::{BinaryHeap, HashMap, HashSet};
 
 /// CNA's five staff roles — the observation partition of a side (one agent per
 /// side plays all five; see ADR 0005).
@@ -246,6 +248,8 @@ pub struct MoveOption {
     #[serde(skip_serializing)]
     pub path: Vec<Hex>,
     pub cp: u32,
+    /// Disorganization Points the move earns by exceeding the CPA (§6.21).
+    pub dp: u32,
     pub fuel: u32,
     /// The objective this move gets closer to, and by how many hexes. A list of
     /// reachable hexes is a puzzle; a list of reachable hexes with a reason is a
@@ -673,7 +677,12 @@ impl GameState {
             return Some(vec![start]);
         }
         let mobile = u.kind.is_mobile();
-        if u.movement <= u.break_off_cost() || (mobile && u.dry) {
+        // The menu is where a route that exceeds the CPA is offered, with its
+        // price; any other order stays within it.
+        if let Some(option) = self.move_menu(u).into_iter().find(|o| o.to == destination) {
+            return Some(option.path);
+        }
+        if u.disorganized() || u.movement <= u.break_off_cost() || (mobile && u.dry) {
             return None;
         }
         let budget = u32::from(u.movement - u.break_off_cost());
@@ -869,35 +878,38 @@ impl GameState {
             return Vec::new();
         };
         let break_off = u32::from(unit.break_off_cost());
-        let budget = u32::from(unit.movement).saturating_sub(break_off);
         // Vehicles need water to move (§52.4); infantry can march dry. Fuel only
         // applies to vehicles - an infantry unit with zero fuel can still walk.
         let mobile = unit.kind.is_mobile();
-        if budget == 0 || (mobile && unit.dry) {
+        if unit.disorganized() || (mobile && unit.dry) {
             return Vec::new();
         }
-        let motorized = unit.kind.is_mobile();
-        let mut best: std::collections::HashMap<Hex, (u32, Vec<Hex>)> = std::collections::HashMap::new();
-        let mut queue = std::collections::VecDeque::from([(start, 0u32, vec![start])]);
-        best.insert(start, (0, vec![start]));
-        while let Some((hex, cp, path)) = queue.pop_front() {
+        // Cheapest route first, so each hex is settled once. A step's cost
+        // depends only on the hex entered, so the cheapest route is also the one
+        // the CP limits are most likely to allow.
+        let occupied: HashSet<Hex> = self.units.values().filter_map(|u| u.hex).collect();
+        // Each hex's cost, hexes marched and the hex before it.
+        let mut best: HashMap<Hex, (u32, u32, Hex)> = HashMap::from([(start, (0, 0, start))]);
+        let mut queue = BinaryHeap::from([Reverse((0u32, 0u32, start.q, start.r))]);
+        while let Some(Reverse((cp, len, q, r))) = queue.pop() {
+            let hex = Hex { q, r };
+            if best[&hex].0 < cp {
+                continue;
+            }
             for next in hex.neighbors() {
-                if !self.map.enterable(next) || self.occupied_by_any(next) {
+                if !self.map.enterable(next) || occupied.contains(&next) {
                     continue;
                 }
-                let total = cp + self.map.entry_cost(next, motorized) as u32;
-                if total > budget {
+                let step = self.map.entry_cost(next, mobile);
+                let total = cp + u32::from(step);
+                if step == u8::MAX
+                    || best.get(&next).is_some_and(|&(known, ..)| known <= total)
+                    || !unit.may_spend(total + break_off, u32::from(step))
+                {
                     continue;
                 }
-                if let Some((known, _)) = best.get(&next) {
-                    if *known <= total {
-                        continue;
-                    }
-                }
-                let mut next_path = path.clone();
-                next_path.push(next);
-                best.insert(next, (total, next_path.clone()));
-                queue.push_back((next, total, next_path));
+                best.insert(next, (total, len + 1, hex));
+                queue.push(Reverse((total, len + 1, next.q, next.r)));
             }
         }
         // What the unit is trying to reach: the goal it was given, if it has one,
@@ -922,40 +934,68 @@ impl GameState {
             })
             .map(|&hex| (hex, start.distance(hex)))
             .min_by_key(|&(_, distance)| distance));
-        let mut options: Vec<MoveOption> = best
-            .into_iter()
-            .filter(|(hex, (cp, _))| *hex != start && (!mobile || unit.fuel_for(*cp) <= unit.fuel))
-            .map(|(hex, (cp, path))| MoveOption {
-                to: hex,
-                path,
-                cp: cp + break_off,
-                fuel: unit.fuel_for(cp),
-                toward: target.and_then(|(goal, _)| self.map.get(goal).and_then(|cell| cell.name.clone())),
-                gain: target
-                    .map(|(goal, from)| from - hex.distance(goal))
-                    .unwrap_or(0),
+        let mut reached: Vec<(MoveOption, u32)> = best
+            .iter()
+            .filter(|&(&hex, &(cp, ..))| hex != start && (!mobile || unit.fuel_for(cp) <= unit.fuel))
+            .map(|(&hex, &(cp, len, _))| {
+                let option = MoveOption {
+                    to: hex,
+                    path: Vec::new(),
+                    cp: cp + break_off,
+                    dp: (cp + break_off).saturating_sub(u32::from(unit.movement)),
+                    fuel: unit.fuel_for(cp),
+                    toward: None,
+                    gain: target.map_or(0, |(goal, from)| from - hex.distance(goal)),
+                };
+                (option, len)
             })
             .collect();
-        // Progress first, then cheapness. Ties broken by the path itself, not by
+        // Progress first, then cheapness. Ties broken by the hex itself, not by
         // HashMap iteration order: the observation is hashed into every record, so
         // two identical games must produce byte-identical menus. (Determinism bug #3.)
-        options.sort_by(|a, b| {
-            b.gain
-                .cmp(&a.gain)
-                .then_with(|| a.cp.cmp(&b.cp))
-                .then_with(|| a.path.len().cmp(&b.path.len()))
-                .then_with(|| {
-                    a.path
-                        .iter()
-                        .map(|h| (h.q, h.r))
-                        .collect::<Vec<_>>()
-                        .cmp(&b.path.iter().map(|h| (h.q, h.r)).collect::<Vec<_>>())
-                })
-        });
+        reached.sort_by_key(|(o, len)| (-o.gain, o.cp, *len, o.to.q, o.to.r));
+        let options = reached.into_iter().map(|(option, _)| option);
         // A dozen, not six: six was an arbitrary cap that hid most of the map from a
-        // model that could not see the map anyway.
-        options.truncate(12);
-        options
+        // model that could not see the map anyway. Up to three of them exceed the
+        // CPA, to get further than staying within it can without disorganizing
+        // the unit for good; they must not crowd out the moves that cost no DP.
+        let (mut within, mut over): (Vec<_>, Vec<_>) = options.partition(|o| o.dp == 0);
+        let furthest = within.iter().map(|o| o.gain).max();
+        let room = i32::from(unit.effective_cohesion()) - i32::from(DISORGANIZED);
+        over.retain(|o| (o.dp as i32) < room && furthest.is_none_or(|gain| o.gain > gain));
+        over.truncate(if within.is_empty() { 12 } else { 3 });
+        within.truncate(12 - over.len());
+        within.extend(over);
+        let toward = target.and_then(|(goal, _)| self.map.get(goal).and_then(|cell| cell.name.clone()));
+        for option in &mut within {
+            option.toward = toward.clone();
+            let mut hex = option.to;
+            while hex != start {
+                option.path.push(hex);
+                hex = best[&hex].2;
+            }
+            option.path.push(start);
+            option.path.reverse();
+        }
+        within
+    }
+
+    /// Whether any neighbouring hex is one the unit may move into.
+    pub(crate) fn can_step(&self, unit: &Unit) -> bool {
+        let Some(start) = unit.hex else {
+            return false;
+        };
+        let mobile = unit.kind.is_mobile();
+        let break_off = u32::from(unit.break_off_cost());
+        !(mobile && unit.dry)
+            && start.neighbors().into_iter().any(|next| {
+                let step = self.map.entry_cost(next, mobile);
+                self.map.enterable(next)
+                    && !self.occupied_by_any(next)
+                    && step != u8::MAX
+                    && (!mobile || unit.fuel_for(u32::from(step)) <= unit.fuel)
+                    && unit.may_spend(u32::from(step) + break_off, u32::from(step))
+            })
     }
 
     /// Role-scoped observation for 5v5 play: the role sees its own controlled

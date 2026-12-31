@@ -58,16 +58,19 @@ impl GameState {
         // that is told "your path is broken" tries a different path and is refused
         // again.
         let break_off = u32::from(unit.break_off_cost());
-        if unit.movement == 0 {
+        if unit.disorganized() {
+            return Err(ActionError::new(
+                ActionErrorKind::NotEnoughMovement,
+                format!(
+                    "unit is disorganized (cohesion {}) and may not move",
+                    unit.effective_cohesion()
+                ),
+            ));
+        }
+        if unit.voluntary_cp().is_some_and(|most| most == 0 || most < break_off) {
             return Err(ActionError::new(
                 ActionErrorKind::NotEnoughMovement,
                 "unit has no movement points this stage",
-            ));
-        }
-        if u32::from(unit.movement) < break_off {
-            return Err(ActionError::new(
-                ActionErrorKind::NotEnoughMovement,
-                format!("breaking off costs {break_off} CP, has {}", unit.movement),
             ));
         }
         if unit.kind.is_mobile() && unit.dry {
@@ -79,7 +82,7 @@ impl GameState {
         // Boxed in is not a broken path. A unit that was never offered a move has no
         // destination to be wrong about, and telling it so stops it trying the same
         // order with a different hex next week.
-        if self.move_options(unit_id).is_empty() {
+        if !self.can_step(unit) {
             return Err(ActionError::new(
                 ActionErrorKind::Blocked,
                 "unit has no legal move this week: boxed in by units or terrain",
@@ -100,6 +103,7 @@ impl GameState {
 
         let motorized = unit.kind.is_mobile();
         let mut cp = 0u32;
+        let mut step = 0u32;
         let mut prev = start;
         for &h in &path[1..] {
             if prev.distance(h) != 1 {
@@ -126,13 +130,14 @@ impl GameState {
                     "hex is occupied",
                 ));
             }
-            cp += self.map.entry_cost(h, motorized) as u32;
+            step = u32::from(self.map.entry_cost(h, motorized));
+            cp += step;
             prev = h;
         }
-        if u32::from(unit.movement) < cp + break_off {
+        if !unit.may_spend(cp + break_off, step) {
             return Err(ActionError::new(
                 ActionErrorKind::NotEnoughMovement,
-                format!("needs {} CP, has {}", cp + break_off, unit.movement),
+                format!("needs {} CP, more than the unit may spend", cp + break_off),
             ));
         }
         let fuel_need = unit.fuel_for(cp);
@@ -167,8 +172,9 @@ impl GameState {
         let fuel_spent = unit.fuel_for(cp);
         let break_off = unit.break_off_cost();
         let side = unit.side;
-        let spent = cp as u8 + break_off;
-        unit.movement = unit.movement.saturating_sub(spent);
+        let total = cp + u32::from(break_off);
+        let spent = total.min(u32::from(u8::MAX)) as u8;
+        unit.spend_cp(total);
         unit.contact = false;
         if unit.kind.is_mobile() {
             unit.fuel = unit.fuel.saturating_sub(fuel_spent);
@@ -185,6 +191,27 @@ impl GameState {
         });
         if break_off > 0 {
             self.release_after_break_off(from, side);
+        }
+        if self.units[&unit_id].kind != UnitType::Air {
+            for &hex in &path[1..] {
+                self.surrender_disorganized(hex, side);
+            }
+        }
+    }
+
+    /// §6.26: a disorganized unit surrenders when an enemy combat unit moves
+    /// adjacent to it.
+    fn surrender_disorganized(&mut self, arrived: Hex, mover: Side) {
+        let mut ids: Vec<UnitId> = self
+            .units
+            .values()
+            .filter(|u| u.side != mover && u.kind != UnitType::Air && u.disorganized())
+            .filter(|u| u.hex.is_some_and(|h| h.distance(arrived) == 1))
+            .map(|u| u.id)
+            .collect();
+        ids.sort_unstable();
+        for id in ids {
+            self.eliminate_unit(id, "surrendered disorganized");
         }
     }
 

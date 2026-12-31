@@ -297,6 +297,7 @@ impl GameState {
             if !decision.missing.contains(&Resource::Water) {
                 unit.water += decision.water;
             }
+            unit.unfed = decision.pasta == Some(false);
             if let Some(fed) = decision.pasta {
                 let name = unit.name.clone();
                 self.log.push(Event::Pasta {

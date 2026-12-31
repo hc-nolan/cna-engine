@@ -178,7 +178,8 @@ fn an_engaged_unit_pays_four_cp_to_break_off() {
     let option = state.move_options(allied).into_iter().next().unwrap();
     let before = state.units[&allied].movement;
     state.units.get_mut(&allied).unwrap().movement = 3;
-    assert!(state.move_options(allied).is_empty(), "3 CP cannot break off");
+    let over = state.move_options(allied);
+    assert!(over.iter().all(|o| o.dp == o.cp - 3), "§8.16: breaking off past the CPA costs DP");
     state.units.get_mut(&allied).unwrap().movement = before;
 
     state.resolve_move(allied, &option.path);
@@ -371,4 +372,177 @@ fn the_printed_cities_are_fortified() {
     assert_eq!(level("Tobruk"), 2);
     assert_eq!(level("Alexandria"), 3);
     assert_eq!(level("Sollum"), 0);
+}
+
+fn unit(state: &mut GameState, id: UnitId) -> &mut Unit {
+    state.units.get_mut(&id).unwrap()
+}
+
+/// An Allied infantry unit on the move, away from everyone.
+fn walker() -> (GameState, Side, UnitId) {
+    let mut state = GameState::new(default_scenario(), 13);
+    let side = state.active;
+    let id = state
+        .units
+        .values()
+        .filter(|u| u.side == side && u.kind == UnitType::Infantry)
+        .map(|u| u.id)
+        .min()
+        .unwrap();
+    (state, side, id)
+}
+
+#[test]
+fn every_cp_over_the_allowance_earns_a_disorganization_point() {
+    let (mut state, _, id) = walker();
+    let u = unit(&mut state, id);
+    u.spend_cp(8);
+    assert_eq!((u.movement, u.cohesion), (2, 0));
+    u.spend_cp(5);
+    assert_eq!((u.movement, u.overrun, u.cohesion), (0, 3, -3));
+}
+
+#[test]
+fn a_cpa_of_ten_stops_at_fifteen_of_its_own_accord() {
+    let (mut state, _, id) = walker();
+    let u = unit(&mut state, id);
+    assert_eq!(u.voluntary_cp(), Some(15));
+    u.spend_cp(12);
+    assert_eq!(u.voluntary_cp(), Some(3));
+    assert!(u.may_spend(3, 1) && !u.may_spend(4, 1));
+    // §52.52: dry infantry may not exceed the CPA at all.
+    u.dry = true;
+    assert_eq!(u.voluntary_cp(), Some(0));
+}
+
+#[test]
+fn a_vehicle_unit_has_no_cap_until_disorganized() {
+    let (mut state, allied, _) = neighbours();
+    let u = unit(&mut state, allied);
+    assert_eq!(u.voluntary_cp(), None);
+    u.cohesion = -25;
+    u.movement = 0;
+    assert!(u.may_spend(5, 5), "§6.26: one action may jump past -26");
+    u.cohesion = -26;
+    assert!(!u.may_spend(1, 1));
+}
+
+#[test]
+fn the_move_menu_offers_overruns_only_within_the_cap() {
+    let (mut state, _, id) = walker();
+    unit(&mut state, id).movement = 0;
+    let options = state.move_options(id);
+    assert!(!options.is_empty());
+    assert!(options.iter().all(|o| o.dp == o.cp && o.cp <= 5));
+    let option = options[0].clone();
+    state.resolve_move(id, &option.path);
+    assert_eq!(u32::from(state.units[&id].overrun), option.dp);
+    assert_eq!(i32::from(state.units[&id].cohesion), -(option.dp as i32));
+}
+
+/// Axis attacks the Allied unit beside it.
+fn assault(setup: impl FnOnce(&mut GameState, UnitId, UnitId)) -> (GameState, UnitId, UnitId) {
+    let (mut state, allied, axis) = neighbours();
+    for id in [allied, axis] {
+        let u = unit(&mut state, id);
+        u.ammo = u.ammo_capacity;
+    }
+    setup(&mut state, allied, axis);
+    state.resolve_attack(axis, allied, &[]);
+    (state, allied, axis)
+}
+
+#[test]
+fn the_defender_pays_three_cp_once_a_segment() {
+    let (mut state, allied, axis) = assault(|state, allied, axis| {
+        // Evenly matched, so §11.27's discount does not apply.
+        let raw = state.units[&allied].raw_def;
+        unit(state, axis).raw_off = raw;
+        unit(state, allied).morale = -3;
+    });
+    let spent = |state: &GameState| {
+        let u = &state.units[&allied];
+        u.movement_allowance - u.movement
+    };
+    assert_eq!(state.units[&axis].movement_allowance - state.units[&axis].movement, 5);
+    assert_eq!(state.units[&allied].defence_cp, 3);
+    let after_one = spent(&state);
+    assert!(after_one >= 3, "three to defend, and more if it retreated");
+    let u = unit(&mut state, allied);
+    u.ammo = u.ammo_capacity;
+    state.end_side_turn();
+    assert_eq!(state.units[&allied].defence_cp, 0);
+}
+
+#[test]
+fn a_badly_outmatched_defender_pays_one_cp() {
+    let (state, allied, _) = assault(|state, allied, axis| {
+        unit(state, axis).raw_off = 1;
+        unit(state, allied).raw_def = 200;
+    });
+    assert_eq!(state.units[&allied].defence_cp, 1);
+}
+
+#[test]
+fn a_unit_at_minus_seventeen_surrenders_when_assaulted() {
+    let (state, allied, axis) = assault(|state, allied, _| unit(state, allied).cohesion = -17);
+    assert!(state.units[&allied].eliminated());
+    assert_eq!(state.units[&axis].cohesion, 3, "§6.24: the hex was vacated");
+}
+
+#[test]
+fn losing_thirty_per_cent_in_an_assault_earns_three_dp() {
+    let mut hit = 0;
+    for seed in 0..60 {
+        let (state, allied, axis) = assault(|state, allied, axis| {
+            state.rng = Rng::new(seed);
+            unit(state, axis).raw_off = 1;
+            unit(state, allied).raw_def = 200;
+        });
+        let (a, d) = (&state.units[&axis], &state.units[&allied]);
+        let before = neighbours().0.units[&axis].strength;
+        let heavy = u32::from(before - a.strength) * 10 >= u32::from(before) * 3;
+        if a.eliminated() {
+            continue;
+        }
+        hit += u32::from(heavy);
+        let vacated = d.hex != neighbours().0.units[&allied].hex;
+        assert_eq!(a.cohesion, i16::from(vacated) * 3 - i16::from(heavy) * 3, "seed {seed}");
+    }
+    assert!(hit > 0, "no seed reached 30%");
+}
+
+#[test]
+fn a_disorganized_unit_surrenders_to_an_enemy_moving_adjacent() {
+    let (mut state, allied, axis) = neighbours();
+    let beside = state.units[&axis].hex.unwrap();
+    unit(&mut state, axis).cohesion = -26;
+    assert!(state.move_options(axis).is_empty());
+    let here = state.units[&allied].hex.unwrap();
+    state.resolve_move(allied, &[beside, here]);
+    assert!(state.units[&axis].eliminated());
+}
+
+#[test]
+fn a_stage_without_cp_earns_five_rp_up_to_zero() {
+    let (mut state, _, id) = walker();
+    unit(&mut state, id).cohesion = -7;
+    state.end_side_turn();
+    state.end_side_turn();
+    assert_eq!(state.units[&id].cohesion, -2);
+    state.end_side_turn();
+    state.end_side_turn();
+    assert_eq!(state.units[&id].cohesion, 0);
+}
+
+#[test]
+fn an_unfed_italian_battalion_at_minus_ten_is_disorganized() {
+    let (mut state, _, id) = walker();
+    let u = unit(&mut state, id);
+    u.cohesion = -10;
+    u.unfed = true;
+    assert!(u.disorganized());
+    assert_eq!(u.voluntary_cp(), Some(u32::from(u.movement)));
+    u.unfed = false;
+    assert!(!u.disorganized() && u.cohesion == -10);
 }
