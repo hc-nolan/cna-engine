@@ -63,7 +63,7 @@ pub struct Rating {
     /// §49.13: Fuel Points burned per 5 CP by the whole counter at full
     /// strength — sum(TOE × weapon fuel rate).
     pub fuel_rate: u16,
-    /// §50.14: Ammunition Points to fire the whole counter once.
+    /// §50.14: Ammunition Points for the whole counter to close assault once.
     pub ammo_rate: u16,
     /// TOE points of infantry type.
     pub infantry_toe: u8,
@@ -230,7 +230,7 @@ fn reequip(row: &mut Row, mix: &str) {
     row.raw_off = dot(&counts, &off);
     row.raw_def = dot(&counts, &def);
     row.fuel_rate = fuel_rate(&counts, mix);
-    row.ammo_rate = row.toe * 2;
+    row.ammo_rate = row.toe * 2; // §50.2: Armor-class
 }
 
 /// Close-assault ratings of each tank, as the element file rates it.
@@ -505,8 +505,7 @@ fn make_row(header: &[String], cells: &[String]) -> Option<Row> {
             0
         },
         fuel_rate: fuel_rate(&toe_vec, weapons),
-        // §50.2: barrage costs 4 per TOE point, close assault 2.
-        ammo_rate: toe_vec.iter().sum::<u32>() * if kind.starts_with("Artillery") { 4 } else { 2 },
+        ammo_rate: assault_ammo(kind, &toe_vec, &numbers(get("Barrage")), &numbers(get("Armor"))),
         infantry_toe: if is_infantry(kind) { toe_vec.iter().sum() } else { 0 },
         battalions: u32::from(is_infantry(kind)),
         hq_toe: if is_hq_or_engineer(kind) { toe_vec.iter().sum() } else { 0 },
@@ -571,6 +570,26 @@ fn is_infantry(kind: &str) -> bool {
     ["infantry", "panzergrenadier", "mg", "heavy weapons", "support company", "camel"]
         .iter()
         .any(|word| kind.contains(word))
+}
+
+/// §50.2: Ammunition Points to close assault once. Armor-class, Gun-class,
+/// machinegun and heavy-weapons TOE points use 2, all other infantry 1 (errata).
+/// Classes are §3.22's. A weapon component with a barrage rating is a gun
+/// whatever counter it is in; armor protection makes only an HQ or Recce unit
+/// Armor-class, and infantry-type units stay Infantry-class with it.
+fn assault_ammo(kind: &str, toe: &[u32], barrage: &[u32], armor: &[u32]) -> u32 {
+    let weapon_unit = ["Tank", "Artillery", "AA", "AT", "Anti-tank", "MG", "Heavy", "Support"]
+        .iter()
+        .any(|word| kind.contains(word));
+    let armored = matches!(kind, "HQ" | "Recce");
+    let rated = |v: &[u32], i: usize| v.get(i).or(v.first()).is_some_and(|&x| x > 0);
+    toe.iter()
+        .enumerate()
+        .map(|(i, &points)| {
+            let heavy = weapon_unit || rated(barrage, i) || (armored && rated(armor, i));
+            points * if heavy { 2 } else { 1 }
+        })
+        .sum()
 }
 
 fn is_hq_or_engineer(kind: &str) -> bool {
@@ -703,6 +722,17 @@ mod tests {
     }
 
     #[test]
+    fn close_assault_ammunition_follows_the_unit_class() {
+        let rate = |name: &str| table().rows[table().by_name[name]].ammo_rate;
+        // 7 infantry at 1 and their own gun at 2.
+        assert_eq!(rate("I Bn (Kroh)"), 9);
+        // An armor rating does not take infantry out of Infantry-class.
+        assert_eq!(rate("5th Bersaglieri Mitrg Bn"), 7);
+        // Heavy weapons stay at 2.
+        assert_eq!(rate("101st Heavy Wpns Bn"), 8);
+    }
+
+    #[test]
     fn published_formation_ratings_are_aggregated_from_the_rosters() {
         let seventh = formation("7th Armoured Division").expect("7th Armoured Division");
         assert_eq!(
@@ -714,7 +744,7 @@ mod tests {
                 raw_off: 125,
                 raw_def: 143,
                 fuel_rate: 64,
-                ammo_rate: 158,
+                ammo_rate: 121,
                 infantry_toe: 12,
                 battalions: 2,
                 hq_toe: 3,

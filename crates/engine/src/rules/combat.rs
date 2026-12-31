@@ -31,25 +31,26 @@ impl GameState {
             .then(|| (hex, self.available(hex, Resource::Ammo)))
     }
 
-    pub(super) fn has_ammo(&self, unit: &Unit) -> bool {
-        let short = u32::from(unit.ammo_capacity.saturating_sub(unit.ammo));
+    /// Whether what the unit carries and what is in its hex cover `need`.
+    pub(super) fn has_ammo(&self, unit: &Unit, need: u16) -> bool {
+        let short = u32::from(need.saturating_sub(unit.ammo));
         short == 0 || self.ammo_in_hex(unit).is_some_and(|(_, held)| held >= short)
     }
 
-    /// Spend the ammunition to fire once: what the unit carries, topped up from
+    /// Spend `need` Ammunition Points: what the unit carries, topped up from
     /// its hex. False, spending nothing, if that is not enough.
-    pub(super) fn fire(&mut self, id: UnitId) -> bool {
+    pub(super) fn fire(&mut self, id: UnitId, need: u16) -> bool {
         let unit = self.units[&id].clone();
-        if !self.has_ammo(&unit) {
+        if !self.has_ammo(&unit, need) {
             return false;
         }
-        let short = u32::from(unit.ammo_capacity.saturating_sub(unit.ammo));
+        let short = u32::from(need.saturating_sub(unit.ammo));
         if short > 0 {
             if let Some((hex, _)) = self.ammo_in_hex(&unit) {
                 self.draw(hex, Resource::Ammo, short);
             }
         }
-        self.units.get_mut(&id).unwrap().ammo = 0;
+        self.units.get_mut(&id).unwrap().ammo = unit.ammo.saturating_sub(need);
         true
     }
 
@@ -79,7 +80,7 @@ impl GameState {
                 "attack costs 5 CP, more than the unit may spend",
             ));
         }
-        if !self.has_ammo(a) {
+        if !self.has_ammo(a, a.ammo_capacity) {
             return Err(ActionError::new(
                 ActionErrorKind::OutOfAmmo,
                 "unit has no ammunition",
@@ -183,7 +184,7 @@ impl GameState {
         {
             self.open_combat_segment();
         }
-        self.fire(attacker);
+        self.fire(attacker, self.units[&attacker].ammo_capacity);
         if close_assault {
             self.units.get_mut(&target).unwrap().assaulted = true;
         }
@@ -192,18 +193,18 @@ impl GameState {
         au.spend_cp(ATTACK_CP);
         au.has_attacked = true;
         // §15.88: assaulted at -17 or worse, a unit surrenders. §50.12: so does
-        // one with no ammunition, which may not even defend.
+        // one with no ammunition, which may not even defend. A barrage does
+        // neither, and its target uses no ammunition (errata).
         let broken = close_assault && self.units[&target].effective_cohesion() <= SURRENDERS_AT;
-        if broken || !self.fire(target) {
+        let need = self.units[&target].defence_ammo();
+        if broken || (close_assault && !self.fire(target, need)) {
             let cause = if broken {
                 "surrendered disorganized"
             } else {
                 "surrendered without ammunition"
             };
             self.eliminate_unit(target, cause);
-            if close_assault {
-                self.reorganize(attacker);
-            }
+            self.reorganize(attacker);
             self.units.get_mut(&attacker).unwrap().contact = false;
             return;
         }

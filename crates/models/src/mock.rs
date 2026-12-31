@@ -311,7 +311,7 @@ fn decide(obs: &Observation, failed: &HashSet<(UnitId, Hex)>) -> Action {
 }
 
 fn can_attack(unit: &cna_engine::Unit) -> bool {
-    !unit.has_attacked && unit.movement >= 5 && unit.ammo > 0 && unit.water > 0
+    !unit.has_attacked && unit.movement >= 5 && unit.ammo >= unit.ammo_capacity && unit.water > 0
 }
 
 fn attack_range(unit: &cna_engine::Unit) -> i32 {
