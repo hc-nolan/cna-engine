@@ -379,7 +379,7 @@ fn forecast_lists_next_weeks_shortages_under_the_current_order() {
 fn a_truck_only_unit_goes_short_without_trucks_and_is_fed_with_one() {
     let (mut state, depot, first, second) = allied_infantry_state(6);
     state.units.remove(&second);
-    let reach = state.truck_reach(depot, 60);
+    let reach = state.truck_reach(depot, 60, &HashSet::new());
     let far = reach
         .iter()
         .filter(|(hex, cp)| {
@@ -443,7 +443,7 @@ fn a_truck_only_unit_goes_short_without_trucks_and_is_fed_with_one() {
 }
 
 fn truck_only_hexes(state: &GameState, depot: Hex) -> Vec<Hex> {
-    let reach = state.truck_reach(depot, 60);
+    let reach = state.truck_reach(depot, 60, &HashSet::new());
     let mut hexes: Vec<(Hex, u32)> = reach
         .into_iter()
         .filter(|(hex, cp)| {
@@ -1168,4 +1168,91 @@ fn initiative_ratings_follow_the_printed_chart() {
     let with_rommel: Vec<u8> = (0..400).map(|_| state.axis_initiative(26)).collect();
     assert!(with_rommel.iter().all(|&r| r == 6 || r == 3));
     assert!(with_rommel.contains(&3) && with_rommel.iter().filter(|&&r| r == 6).count() > 350);
+}
+
+#[test]
+fn enemy_zones_cut_supply_lines_unless_friendly_units_hold_them() {
+    let (mut state, depot, first, second) = allied_infantry_state(6);
+    let desert = *truck_only_hexes(&state, depot)
+        .iter()
+        .find(|h| h.distance(depot) > 3)
+        .expect("a desert hex well clear of the depot");
+    let near = *truck_only_hexes(&state, depot)
+        .iter()
+        .find(|&&h| h != desert && h.distance(depot) > 3)
+        .expect("a second desert hex");
+    state.units.get_mut(&first).unwrap().hex = Some(desert);
+    state.units.get_mut(&second).unwrap().hex = Some(near);
+    state.supply_orders.insert(Side::Allied, vec![first, second]);
+    assert!(state.depot_route_reaches(depot, desert, Side::Allied));
+
+    // Three brigades that between them control every hex next to the depot.
+    for (id, (q, r)) in [(10, (2, -1)), (11, (-1, -1)), (12, (-1, 2))] {
+        let hex = Hex::new(depot.q + q, depot.r + r);
+        let enemy = Unit::new(
+            id,
+            "Enemy",
+            Side::Axis,
+            Nationality::Italian,
+            UnitType::Infantry,
+            12,
+            crate::unit::Organization::Brigade,
+            0,
+            hex,
+        );
+        state.units.insert(id, enemy);
+    }
+    let ring: Vec<Hex> = depot.neighbors().into_iter().filter(|&h| state.map.enterable(h)).collect();
+    assert!(ring.iter().all(|&h| state.in_enemy_zoc(h, Side::Allied)));
+    assert!(!state.depot_route_reaches(depot, desert, Side::Allied));
+    state.run_supply();
+    for shortage in &state.supply_shortages[&Side::Allied] {
+        assert_eq!(shortage.reason, SupplyShortageReason::OutOfReach);
+    }
+    assert_eq!(state.supply_shortages[&Side::Allied].len(), 2);
+
+    // §10.26: a friendly unit in each controlled hex keeps the line open.
+    let held = ring.iter().copied().chain(ring.iter().flat_map(|h| h.neighbors()));
+    let enemy_at: HashSet<Hex> = [10, 11, 12].iter().filter_map(|id| state.units[id].hex).collect();
+    for (id, hex) in (20..).zip(held.filter(|h| !enemy_at.contains(h))) {
+        let mut friend = state.units[&first].clone();
+        friend.id = id;
+        friend.hex = Some(hex);
+        state.units.insert(id, friend);
+    }
+    assert!(state.depot_route_reaches(depot, desert, Side::Allied));
+}
+
+#[test]
+fn an_enemy_held_hex_cuts_the_road_network() {
+    let mut state = GameState::new(crate::scenario::default_scenario(), 3);
+    state.units.clear();
+    let depots = state.depots_of(Side::Allied);
+    let network = |state: &GameState, depot| {
+        state.network_trace(depot, &state.supply_blocked(Side::Allied))
+    };
+    let (depot, open) = depots
+        .iter()
+        .map(|&d| (d, network(&state, d)))
+        .find(|(_, open)| open.len() > 1)
+        .expect("a depot on the road");
+    // Hold every road hex two from the depot.
+    let cut: Vec<Hex> = open.iter().copied().filter(|h| h.distance(depot) == 2).collect();
+    for (id, &hex) in (1..).zip(&cut) {
+        let enemy = Unit::new(
+            id,
+            "Enemy",
+            Side::Axis,
+            Nationality::Italian,
+            UnitType::Infantry,
+            1,
+            crate::unit::Organization::Battalion,
+            0,
+            hex,
+        );
+        state.units.insert(id, enemy);
+    }
+    let traced = network(&state, depot);
+    assert!(traced.contains(&depot));
+    assert!(traced.iter().all(|h| h.distance(depot) < 2));
 }
