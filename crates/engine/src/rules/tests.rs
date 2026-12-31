@@ -628,3 +628,31 @@ fn a_second_assault_on_a_unit_is_a_new_segment() {
     assert!(!state.units[&axis].has_attacked, "the first segment is over");
     assert!(state.units[&allied].movement < before, "it pays to defend again");
 }
+
+#[test]
+fn a_barrage_neither_uses_the_targets_ammunition_nor_forces_surrender() {
+    // Errata §50.12: only an assault captures a unit without ammunition.
+    for carried in [0, 1] {
+        let (state, allied, _) = assault(|state, allied, axis| {
+            unit(state, axis).kind = UnitType::Artillery;
+            unit(state, allied).ammo = carried;
+            unit(state, allied).strength = 100;
+        });
+        assert!(!state.units[&allied].eliminated());
+        assert_eq!(state.units[&allied].ammo, carried);
+    }
+}
+
+#[test]
+fn artillery_defends_an_assault_at_half_its_barrage_load() {
+    let (state, allied, _) = assault(|state, allied, _| {
+        let u = unit(state, allied);
+        u.kind = UnitType::Artillery;
+        u.strength = 100;
+        u.max_strength = 100;
+        u.ammo_rate = 400;
+        u.ammo_capacity = 400;
+        u.ammo = 400;
+    });
+    assert_eq!(state.units[&allied].ammo, 200);
+}

@@ -262,7 +262,12 @@ impl Unit {
         hex: Hex,
     ) -> Self {
         let air = kind == UnitType::Air;
-        let ammo_per_toe = if kind == UnitType::Artillery { 4 } else { 2 };
+        // §50.2: a barrage uses 4 per TOE point, infantry 1 (errata), others 2.
+        let ammo_per_toe = match kind {
+            UnitType::Artillery => 4,
+            UnitType::Infantry | UnitType::Motorized => 1,
+            _ => 2,
+        };
         let ammo_rate = if air { 0 } else { u16::from(strength) * ammo_per_toe };
         // Without a roster row, an infantry counter is all infantry in one
         // battalion.
@@ -492,7 +497,12 @@ impl Unit {
     /// Set the order-of-battle make-up of a counter.
     pub fn with_make_up(mut self, ammo_rate: u16, infantry_toe: u8, battalions: u8, hq_toe: u8) -> Self {
         if ammo_rate > 0 {
-            self.ammo_rate = ammo_rate;
+            // The order of battle rates a close assault. Artillery carries
+            // enough to barrage, which uses twice that (§50.2).
+            self.ammo_rate = match self.kind {
+                UnitType::Artillery => ammo_rate.saturating_mul(2),
+                _ => ammo_rate,
+            };
             self.infantry_toe = infantry_toe;
             self.battalions = battalions;
             self.hq_toe = hq_toe;
@@ -506,6 +516,15 @@ impl Unit {
     /// A week's water, carried on deployment.
     fn fill_water(&mut self) {
         self.water = self.stage_water(true) * 3 + self.pasta_water();
+    }
+
+    /// Ammunition to defend against one assault: artillery uses the gun-class
+    /// close-assault rate, half its barrage load (§50.2).
+    pub fn defence_ammo(&self) -> u16 {
+        match self.kind {
+            UnitType::Artillery => self.ammo_need().div_ceil(2),
+            _ => self.ammo_need(),
+        }
     }
 
     /// Ammunition to fire once at the surviving strength.
