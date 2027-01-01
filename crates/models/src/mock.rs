@@ -396,8 +396,10 @@ fn passable(obs: &Observation, h: Hex) -> bool {
     terrain_at(obs, h).map(|t| t.passable()).unwrap_or(false)
 }
 
+/// Friends may be joined; a hex too full for the unit is refused once and then
+/// avoided.
 fn occupied(obs: &Observation, h: Hex) -> bool {
-    obs.units.iter().any(|u| u.hex == Some(h)) || obs.enemy.iter().any(|u| u.hex == h)
+    obs.enemy.iter().any(|u| u.hex == h)
 }
 
 fn best_move(
