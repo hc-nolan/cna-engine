@@ -62,8 +62,9 @@ must be brought in line with this file.
 - **Supply Line**: a traced path from a unit to a friendly Depot over `Road`/`Coast` hexes; determines
   Supply Status.
 - **CRT** (Combat Results Table): odds-ratio combat resolution. Deterministic given the game seed.
-- **Fog-of-War** (a.k.a. **Intel**): what a Side may see. A Side always sees its own units fully; it sees
-  enemy units only when within detection range of a friendly unit or revealed by **Air** reconnaissance.
+- **Fog-of-War** (a.k.a. **Intel**): what a Side may see. A Side always sees its own units fully, and
+  where every enemy counter stands, with its name, type and size. Enemy strength is learned only from
+  **Air** reconnaissance, and may be out by 2.
 
 ## Actions & correctness
 

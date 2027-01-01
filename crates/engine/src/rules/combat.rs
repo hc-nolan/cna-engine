@@ -124,13 +124,6 @@ impl GameState {
         }
 
         let target_hex = t.hex.unwrap();
-        if !self.is_visible_to(side, target_hex) {
-            return Err(ActionError::new(
-                ActionErrorKind::UnseenTarget,
-                "target is not observed (fog of war)",
-            ));
-        }
-
         let range = a.hex.unwrap().distance(target_hex);
         match a.kind {
             UnitType::Artillery => {

@@ -1,6 +1,7 @@
 //! Game state and turn sequencing. The engine owns all mutation; agents only
 //! submit [`Action`]s via [`GameState::apply`].
 
+use crate::fog::Sighting;
 use crate::action::TruckAssignment;
 use crate::campaign::CampaignRules;
 use crate::charts::{DUMP_MAXIMA, TRUCK_CAPACITY};
@@ -63,8 +64,8 @@ pub struct GameState {
     pub log: EventLog,
     pub(crate) rng: Rng,
     pub(crate) next_unit_id: UnitId,
-    /// Hexes revealed by air reconnaissance (persistent strategic picture).
-    pub(crate) recon: HashMap<Side, HashSet<Hex>>,
+    /// What each side's air reconnaissance last reported of enemy units.
+    pub(crate) sightings: HashMap<Side, BTreeMap<UnitId, Sighting>>,
     /// Port efficiency levels lost (or, for a plain supply dump, capacity
     /// points lost). A port heals one level per undamaged Operations Stage.
     pub(crate) depot_damage: HashMap<Hex, u32>,
@@ -299,10 +300,7 @@ impl GameState {
             log: EventLog::default(),
             rng,
             next_unit_id: next_id,
-            recon: HashMap::from([
-                (Side::Allied, HashSet::new()),
-                (Side::Axis, HashSet::new()),
-            ]),
+            sightings: HashMap::new(),
             depot_damage: HashMap::new(),
             depot_bombed_stage: HashSet::new(),
             axis_convoy_tons: 0,

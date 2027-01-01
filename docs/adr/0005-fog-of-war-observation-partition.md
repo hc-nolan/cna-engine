@@ -14,6 +14,6 @@ benchmark we need a clean, fair unit of comparison.
 - Elo is therefore **1 agent vs 1 agent** per game.
 
 ## Consequences
-- Fog-of-war is preserved (role-scoped visibility, detection range, air recon) without the ambiguity of
+- Fog-of-war is preserved (role-scoped visibility, secret strengths, air recon) without the ambiguity of
   scoring 5-vs-5 games.
 - Role-level 5v5 Elo is a natural v2 extension; the observation layer already encodes role scoping.

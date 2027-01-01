@@ -19,9 +19,6 @@ mod zoc;
 
 pub use zoc::MustAttack;
 
-/// Range at which a side detects enemy units (hex distance).
-const DETECTION_RANGE: i32 = 2;
-
 /// Differential CRT result (research-corrected; see docs/cna-rules.md §15).
 /// Percentage losses per side, capture/Engaged effects, and retreat distance.
 #[derive(Debug)]
@@ -195,24 +192,6 @@ impl GameState {
 
     fn occupied_by(&self, side: Side, hex: Hex) -> bool {
         self.units.values().any(|u| u.side == side && u.hex == Some(hex))
-    }
-
-    pub(crate) fn is_visible_to(&self, side: Side, hex: Hex) -> bool {
-        if self
-            .recon
-            .get(&side)
-            .map(|s| s.contains(&hex))
-            .unwrap_or(false)
-        {
-            return true;
-        }
-        self.units.values().any(|u| {
-            !u.eliminated()
-                && u.side == side
-                && u.hex
-                    .map(|uh| uh.distance(hex) <= DETECTION_RANGE)
-                    .unwrap_or(false)
-        })
     }
 }
 

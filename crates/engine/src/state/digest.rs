@@ -140,18 +140,10 @@ impl GameState {
             }
         }
 
-        let mut recon: Vec<(String, Vec<(i16, i16)>)> = self
-            .recon
-            .iter()
-            .map(|(side, hexes)| {
-                let mut hexes: Vec<(i16, i16)> = hexes.iter().map(|h| (h.r, h.q)).collect();
-                hexes.sort_unstable();
-                (format!("{side:?}"), hexes)
-            })
-            .collect();
-        recon.sort_by(|a, b| a.0.cmp(&b.0));
-        for (side, hexes) in recon {
-            out.push_str(&format!("recon={side}|{hexes:?}\n"));
+        for side in [Side::Allied, Side::Axis] {
+            for (id, s) in self.sightings.get(&side).into_iter().flatten() {
+                out.push_str(&format!("sighting={side:?}|{id}|{}|{}\n", s.strength, s.turn));
+            }
         }
 
         out.push_str(&format!("reinforcements={}\n", self.reinforcements.len()));

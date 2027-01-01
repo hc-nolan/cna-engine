@@ -43,7 +43,7 @@ implemented.
 | Air: air-to-air, scramble, bombing, AA | faithful | TacAir kill table (§45.5), scramble by distance (§40.4), supply-dump bombing table (§41.5), flak bands + destroyed/aborted (§46) |
 | Naval: convoy tonnage + lanes | approximated | The §56.4–5 tonnage arrives each Game-Turn, loaded to the Axis order of fuel, ammo and stores (nothing sails without one), split between ports by capacity and accumulating there; port efficiency follows §55.3. Lane and port choice, interdiction and shipping losses are not modelled |
 | Rear-area reinforcements on schedule | faithful | Reinforcement schedule is scenario data |
-| Fog-of-war: side intel + detection + air recon | faithful | Per-role *observation partition*; one Agent per side acts for all roles |
+| Limited intelligence (§3.6) | approximated | Every enemy counter shows its hex, name, type and size; strength, morale and supply are secret. Air recon reports strength within 2 (§42.24), rolled by the engine where the owner would choose. It still covers a hex and its neighbours and every unit there (§42.23 not applied). Combat adds nothing beyond the counter face. Ground patrols (§16) and hidden desert raiders (§27.3) are not modelled |
 | Team play (5v5) | faithful | Five roles per side (`Role::controls`), role-scoped observations, `run_streaming_team` loop |
 | Victory: §60.81, §63.91–92, §64.71–73 conditions | faithful | `graziani`, `last-chance`, `long-retreat`, `campaign`, `campaign-rommel` |
 | Victory: objective control at horizon | reconstructed | The other scenarios; §61.8 and §62.8 are not implemented |

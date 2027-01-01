@@ -8,7 +8,7 @@
 use crate::adapter::{Agent, ModelError};
 use async_trait::async_trait;
 use cna_engine::{
-    Action, ActionError, Hex, Observation, SupplyShortageReason, Terrain, TruckAssignment, UnitId,
+    Action, ActionError, EnemyCounter, Hex, Observation, SupplyShortageReason, Terrain, TruckAssignment, UnitId,
     UnitType,
 };
 use parking_lot::Mutex;
@@ -79,8 +79,8 @@ impl Agent for MockAgent {
 
 fn decide(obs: &Observation, failed: &HashSet<(UnitId, Hex)>) -> Action {
     let viewer = obs.viewer;
-    let own: Vec<&cna_engine::Unit> = obs.units.iter().filter(|u| u.side == viewer).collect();
-    let enemy: Vec<&cna_engine::Unit> = obs.units.iter().filter(|u| u.side != viewer).collect();
+    let own: Vec<&cna_engine::Unit> = obs.units.iter().collect();
+    let enemy: Vec<&EnemyCounter> = obs.enemy.iter().collect();
 
     if obs.game_over || own.is_empty() {
         return Action::EndTurn;
@@ -277,7 +277,7 @@ fn decide(obs: &Observation, failed: &HashSet<(UnitId, Hex)>) -> Action {
             continue;
         }
         let range = attack_range(u);
-        if let Some(t) = enemy.iter().find(|t| u.hex.unwrap().distance(t.hex.unwrap()) <= range) {
+        if let Some(t) = enemy.iter().find(|t| u.hex.unwrap().distance(t.hex) <= range) {
             let air: Vec<UnitId> = own
                 .iter()
                 .filter(|a| a.kind == UnitType::Air && a.missions > 0)
@@ -343,8 +343,8 @@ fn attack_range(unit: &cna_engine::Unit) -> i32 {
     }
 }
 
-fn nearest_target(obs: &Observation, cur: Hex, enemy: &[&cna_engine::Unit]) -> Hex {
-    if let Some(e) = enemy.iter().map(|e| e.hex.unwrap()).min_by_key(|&h| cur.distance(h)) {
+fn nearest_target(obs: &Observation, cur: Hex, enemy: &[&EnemyCounter]) -> Hex {
+    if let Some(e) = enemy.iter().map(|e| e.hex).min_by_key(|&h| cur.distance(h)) {
         return e;
     }
     obs.objectives
@@ -366,13 +366,13 @@ fn passable(obs: &Observation, h: Hex) -> bool {
 }
 
 fn occupied(obs: &Observation, h: Hex) -> bool {
-    obs.units.iter().any(|u| u.hex == Some(h))
+    obs.units.iter().any(|u| u.hex == Some(h)) || obs.enemy.iter().any(|u| u.hex == h)
 }
 
 fn best_move(
     obs: &Observation,
     own: &[&cna_engine::Unit],
-    enemy: &[&cna_engine::Unit],
+    enemy: &[&EnemyCounter],
     failed: &HashSet<(UnitId, Hex)>,
 ) -> Option<(UnitId, Hex)> {
     let mut sorted: Vec<&&cna_engine::Unit> = own.iter().collect();
@@ -384,7 +384,7 @@ fn best_move(
         }
         // A unit already in range stays to fight.
         let range = attack_range(u);
-        if can_attack(u) && enemy.iter().any(|e| u.hex.unwrap().distance(e.hex.unwrap()) <= range) {
+        if can_attack(u) && enemy.iter().any(|e| u.hex.unwrap().distance(e.hex) <= range) {
             continue;
         }
         if u.kind.is_mobile() && u.fuel == 0 {
