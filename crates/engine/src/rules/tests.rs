@@ -248,6 +248,23 @@ fn a_retreat_that_reaches_a_major_city_ends_there() {
 }
 
 #[test]
+fn a_fort_shifts_the_assault_by_one_more_than_its_level_on_top_of_terrain() {
+    let (mut state, _, at, _) = assaulted();
+    state.map.set_terrain(10, 10, Terrain::Rough);
+    assert_eq!(state.terrain_shift(at), 2);
+    state.map.add_fort(at, 1);
+    assert_eq!(state.terrain_shift(at), 4);
+}
+
+#[test]
+fn a_fort_does_not_excuse_a_retreat() {
+    let (mut state, axis, at, enemy) = assaulted();
+    state.map.add_fort(at, 2);
+    let retreat = state.plan_retreat(axis, enemy, 3, RetreatCause::Combat);
+    assert_eq!(retreat.path.len(), 3);
+}
+
+#[test]
 fn a_retreat_heads_away_from_the_enemy_to_the_nearest_dump() {
     let (mut state, axis, at, enemy) = assaulted();
     let before = state.units[&axis].clone();

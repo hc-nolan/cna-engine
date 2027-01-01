@@ -51,6 +51,13 @@ pub struct RoleView {
     pub units: Vec<UnitId>,
 }
 
+/// A constructed fortification, which both sides can see.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct FortView {
+    pub hex: Hex,
+    pub level: u8,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct DepotView {
     pub hex: Hex,
@@ -241,6 +248,9 @@ pub struct Observation {
     #[serde(default)]
     pub enemy: Vec<EnemyCounter>,
     pub depots: Vec<DepotView>,
+    /// Constructed fortifications (§25); major cities are not listed.
+    #[serde(default)]
+    pub fortifications: Vec<FortView>,
     /// The hexes that decide the game, named and with a current holder. A bare
     /// list of coordinates tells a model nothing about why it should care: nine
     /// anonymous hexes in a 20,000-hex desert read as scenery.
@@ -563,6 +573,7 @@ impl GameState {
             units,
             enemy,
             depots,
+            fortifications: self.map.forts.iter().map(|&(hex, level)| FortView { hex, level }).collect(),
             objectives: self.objective_views(side),
             victory: self.victory_view(side),
             theatre: self.theatre_map(side),

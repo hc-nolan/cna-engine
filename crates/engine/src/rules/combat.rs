@@ -292,11 +292,13 @@ impl GameState {
         });
     }
 
-    /// §8.37: a fortified hex shifts by its level, as "See Fortifications".
+    /// The close-assault column shift for a hex: its terrain, plus the §8.37
+    /// fortification shift of one more than the level (§15.35 adds them).
     pub(super) fn terrain_shift(&self, hex: Hex) -> i32 {
-        match self.map.city_level(hex) {
-            0 => self.map.get(hex).map_or(0, |m| m.terrain.assault_defense() as i32),
-            level => i32::from(level) + 1,
+        let terrain = self.map.get(hex).map_or(0, |m| i32::from(m.terrain.assault_defense()));
+        match self.map.fort_level(hex) {
+            0 => terrain,
+            level => terrain + i32::from(level) + 1,
         }
     }
 
