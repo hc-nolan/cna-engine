@@ -436,11 +436,14 @@ impl RecallQuery {
         // Own units come first in the observation, so the names quoted are the
         // ones the agent is actually looking at.
         let mut names: Vec<&str> = Vec::new();
-        for unit in &obs.units {
+        let own = obs.units.iter().map(|u| (u.id, &u.name, u.hex));
+        let enemy = obs.enemy.iter().map(|u| (u.id, &u.name, Some(u.hex)));
+        let counters: Vec<_> = own.chain(enemy).collect();
+        for &(_, name, _) in &counters {
             if names.len() == QUERY_NAMES {
                 break;
             }
-            let name = unit.name.trim();
+            let name = name.trim();
             if !name.is_empty() && !names.contains(&name) {
                 names.push(name);
             }
@@ -462,9 +465,9 @@ impl RecallQuery {
         }
 
         let mut entities = Vec::new();
-        for unit in &obs.units {
-            push_entity(&mut entities, format!("unit/{}", unit.id));
-            if let Some(hex) = unit.hex {
+        for &(id, _, hex) in &counters {
+            push_entity(&mut entities, format!("unit/{id}"));
+            if let Some(hex) = hex {
                 push_entity(&mut entities, render_entity_hex(hex));
             }
         }
@@ -1009,7 +1012,7 @@ fn render_reason(reason: cna_engine::VictoryReason) -> &'static str {
 /// Whether an engine event belongs in this side's own transcript. Events that
 /// name a unit go to the unit's owner; the public frame of the game (start,
 /// convoys, the result) goes to both. Fog of war is why: one player's brain must
-/// not learn where an undetected enemy unit went.
+/// not learn the other's orders.
 fn event_belongs_to(event: &Event, side: Side, state: &GameState) -> bool {
     fn owned_by(unit: UnitId, side: Side, state: &GameState) -> bool {
         state

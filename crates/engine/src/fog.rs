@@ -2,10 +2,10 @@
 
 use crate::events::Event;
 use crate::map::{Hex, Terrain};
-use crate::side::Side;
+use crate::side::{Nationality, Side};
 use crate::state::{GameState, SupplyShortage};
 use crate::supply::{ConvoyMix, Resource, Stock};
-use crate::unit::{SupplyShortageReason, Unit, UnitId, UnitType, DISORGANIZED};
+use crate::unit::{Organization, SupplyShortageReason, Unit, UnitId, UnitType, DISORGANIZED};
 use serde::{Deserialize, Serialize};
 use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap, HashSet};
@@ -56,10 +56,37 @@ pub struct DepotView {
     pub hex: Hex,
     pub name: String,
     pub side: Side,
-    pub capacity: u32,
+    /// §3.62: absent for an enemy forward dump, whose contents are secret.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub capacity: Option<u32>,
     /// True for a player-built forward supply dump rather than a printed port.
     #[serde(default, skip_serializing_if = "is_false")]
     pub forward: bool,
+}
+
+/// An enemy counter as it lies on the map (§3.62): anyone may look at it, so
+/// its face is public. What is in it is not (§3.61, §11.36).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct EnemyCounter {
+    pub id: UnitId,
+    pub name: String,
+    pub side: Side,
+    pub nationality: Nationality,
+    pub kind: UnitType,
+    pub organization: Organization,
+    pub hex: Hex,
+    /// What the viewer's reconnaissance last learned about it, if anything.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sighting: Option<Sighting>,
+}
+
+/// A reconnaissance report: true as of its week and possibly wrong by up to two
+/// points (§42.24).
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub struct Sighting {
+    /// Reported TOE strength.
+    pub strength: u8,
+    pub turn: u32,
 }
 
 /// The viewer's supply picture: standing order, trucks, depot stocks and the
@@ -204,9 +231,11 @@ pub struct Observation {
     pub terrain: Vec<String>,
     /// Top-left origin of the terrain window, in offset (row, col) coordinates.
     pub terrain_origin: [i16; 2],
-    /// Visible units: the side's own units in full, enemy units only if detected
-    /// (within detection range or in a reconnoitered hex).
+    /// The viewer's own units, in full.
     pub units: Vec<Unit>,
+    /// Every enemy counter on the map.
+    #[serde(default)]
+    pub enemy: Vec<EnemyCounter>,
     pub depots: Vec<DepotView>,
     /// The hexes that decide the game, named and with a current holder. A bare
     /// list of coordinates tells a model nothing about why it should care: nine
@@ -386,46 +415,51 @@ impl GameState {
 
     pub fn observation(&self, side: Side) -> Observation {
         let mut units = Vec::new();
+        let mut enemy = Vec::new();
         for u in self.units.values() {
             if u.eliminated() {
                 continue;
             }
-            let visible = u.side == side
-                || u
-                    .hex
-                    .map(|h| self.is_visible_to(side, h))
-                    .unwrap_or(false);
-            if visible {
+            if u.side == side {
                 units.push(u.clone());
+            } else if let Some(hex) = u.hex {
+                enemy.push(EnemyCounter {
+                    id: u.id,
+                    name: u.name.clone(),
+                    side: u.side,
+                    nationality: u.nationality,
+                    kind: u.kind,
+                    organization: u.organization,
+                    hex,
+                    sighting: self.sightings.get(&side).and_then(|s| s.get(&u.id)).copied(),
+                });
             }
         }
-        // Own units first, then detected enemy units; stable within each group.
-        units.sort_by_key(|u| (!(u.side == side), u.id));
+        units.sort_by_key(|u| u.id);
+        enemy.sort_by_key(|u| u.id);
 
         let mut depots = Vec::new();
         for &h in &self.map.depots {
-            if let (Some(side), Some((_, name, _capacity))) = (
+            if let (Some(owner), Some((_, name, capacity))) = (
                 self.depot_owner(h),
                 self.map.get(h).and_then(|m| m.site.as_ref()).and_then(|s| s.depot()),
             ) {
                 depots.push(DepotView {
                     hex: h,
                     name: name.to_string(),
-                    side,
-                    capacity: self.depot_limit(h),
+                    side: owner,
+                    // Damage to an enemy port is not on the map.
+                    capacity: Some(if owner == side { self.depot_limit(h) } else { capacity }),
                     forward: false,
                 });
             }
         }
         for (hex, owner) in self.forward_dumps() {
-            if owner != side && !self.is_visible_to(side, hex) {
-                continue;
-            }
             depots.push(DepotView {
                 hex,
                 name: "Forward dump".to_string(),
                 side: owner,
-                capacity: self.depot_limit(hex),
+                capacity: (owner == side).then(|| self.depot_limit(hex)),
                 forward: true,
             });
         }
@@ -446,13 +480,11 @@ impl GameState {
         let mut logistics = Vec::new();
         for u in &units {
             cinc.push(u.id);
+            logistics.push(u.id);
             if u.kind == UnitType::Air {
                 air.push(u.id);
             } else {
                 front.push(u.id);
-            }
-            if u.side == side {
-                logistics.push(u.id);
             }
         }
         let role_views = vec![
@@ -519,6 +551,7 @@ impl GameState {
             terrain,
             terrain_origin: [tr, tc],
             units,
+            enemy,
             depots,
             objectives: self.objective_views(side),
             victory: self.victory_view(side),
@@ -798,9 +831,7 @@ impl GameState {
                 continue;
             }
             if let Some(hex) = u.hex {
-                if u.side == side || self.is_visible_to(side, hex) {
-                    focus.push(px(hex));
-                }
+                focus.push(px(hex));
             }
         }
         for &hex in &self.map.objectives {
@@ -809,10 +840,8 @@ impl GameState {
         for &hex in &self.map.depots {
             focus.push(px(hex));
         }
-        for (hex, owner) in self.forward_dumps() {
-            if owner == side || self.is_visible_to(side, hex) {
-                focus.push(px(hex));
-            }
+        for (hex, _) in self.forward_dumps() {
+            focus.push(px(hex));
         }
         let (mut min_x, mut max_x) = (f32::INFINITY, f32::NEG_INFINITY);
         let (mut min_y, mut max_y) = (f32::INFINITY, f32::NEG_INFINITY);
@@ -856,20 +885,15 @@ impl GameState {
             let (x, y) = px(depot);
             put(&mut grid, x, y, '$');
         }
-        for (dump, owner) in self.forward_dumps() {
-            if owner == side || self.is_visible_to(side, dump) {
-                let (x, y) = px(dump);
-                put(&mut grid, x, y, '$');
-            }
+        for (dump, _) in self.forward_dumps() {
+            let (x, y) = px(dump);
+            put(&mut grid, x, y, '$');
         }
         for u in self.units.values() {
             if u.eliminated() {
                 continue;
             }
             let Some(hex) = u.hex else { continue };
-            if u.side != side && !self.is_visible_to(side, hex) {
-                continue;
-            }
             let (x, y) = px(hex);
             put(&mut grid, x, y, if u.side == side { 'A' } else { 'x' });
         }
@@ -1036,10 +1060,10 @@ impl GameState {
     }
 
     /// Role-scoped observation for 5v5 play: the role sees its own controlled
-    /// units (own side only) plus all visible enemy units for targeting.
+    /// units (own side only) plus every enemy counter for targeting.
     pub fn role_observation(&self, role: Role, side: Side) -> Observation {
         let mut obs = self.observation(side);
-        obs.units.retain(|u| u.side != side || role.controls(u));
+        obs.units.retain(|u| role.controls(u));
         obs.must_attack.retain(|owed| {
             let mine = |id: &UnitId| self.units.get(id).is_some_and(|u| role.controls(u));
             owed.units.iter().chain(&owed.attackers).any(mine)

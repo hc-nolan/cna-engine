@@ -418,7 +418,7 @@ fn build_and_stock_a_forward_dump_then_lose_it_when_overrun() {
         source_stock - 12
     );
 
-    // The other side does not see the dump until a unit is close enough.
+    // The other side sees the dump's counter, not what it holds (§3.62).
     let far = state
         .map
         .hexes
@@ -431,10 +431,8 @@ fn build_and_stock_a_forward_dump_then_lose_it_when_overrun() {
         unit.hex = Some(far);
     }
     let enemy_view = state.observation(Side::Axis);
-    assert!(
-        enemy_view.depots.iter().all(|d| d.hex != dump_hex),
-        "the enemy should not see an out-of-sight dump"
-    );
+    let seen = enemy_view.depots.iter().find(|d| d.hex == dump_hex).expect("the dump's counter");
+    assert_eq!(seen.capacity, None);
     assert!(
         !enemy_view.recent_events.iter().any(|event| matches!(
             event,

@@ -1,6 +1,7 @@
 //! Air reconnaissance, bombing and air-to-air combat.
 
 use super::*;
+use crate::fog::Sighting;
 
 impl GameState {
     pub(super) fn validate_air_recon(&self, side: Side, squadron: UnitId, target: Hex) -> Result<(), ActionError> {
@@ -40,18 +41,24 @@ impl GameState {
         let mut hexes = vec![target];
         hexes.extend(target.neighbors());
 
-        let mut revealed = Vec::new();
         let side = self.active;
-        for h in hexes {
-            self.recon.get_mut(&side).unwrap().insert(h);
-            for u in self.units.values() {
-                if u.side != side && !u.eliminated() && u.hex == Some(h) {
-                    revealed.push(u.id);
-                }
-            }
-        }
+        let mut revealed: Vec<UnitId> = self
+            .units
+            .values()
+            .filter(|u| u.side != side && u.kind != UnitType::Air && !u.eliminated())
+            .filter(|u| u.hex.is_some_and(|h| hexes.contains(&h)))
+            .map(|u| u.id)
+            .collect();
         // Ids, not HashMap order: the event is part of the reproducible log.
         revealed.sort_unstable();
+        // §42.24: the reported strength may be out by two either way. The rules
+        // let its owner choose the figure; the engine rolls it instead.
+        for &id in &revealed {
+            let error = self.rng.between(1, 5) as i16 - 3;
+            let strength = (i16::from(self.units[&id].strength) + error).clamp(0, 255) as u8;
+            let sighting = Sighting { strength, turn: self.turn };
+            self.sightings.entry(side).or_default().insert(id, sighting);
+        }
         self.log.push(Event::AirRecon {
             turn: self.turn,
             squadron,

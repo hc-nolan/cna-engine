@@ -26,7 +26,7 @@ pub mod victory;
 pub use action::{Action, ActionError, ActionErrorKind, TruckAssignment};
 pub use events::{Event, EventLog};
 pub use fog::{
-    DepotStockView, Observation, Role, RoleView, SupplyShortageView, SupplyView,
+    DepotStockView, EnemyCounter, Observation, Sighting, Role, RoleView, SupplyShortageView, SupplyView,
     TruckAssignmentView,
 };
 pub use map::{Hex, Map, MapHex, Site, Terrain};

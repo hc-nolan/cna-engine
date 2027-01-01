@@ -189,7 +189,7 @@ WHAT YOUR UNITS ARE
 HOW TO ACTUALLY PLAY IT
 - Mass before you attack. Two weak units attacking separately lose to one attacking together.
 - Do not outrun supply: a unit far from a stocked port is a unit that cannot move next week.
-- Recon before you commit; you only see enemy units your own units or aircraft have found.
+- `units` are yours. `enemy` lists every enemy counter on the map: where it is, its name, type and size. Its strength and supplies are secret. Recon before you commit: air reconnaissance adds a `sighting` with a reported `strength`, which may be out by up to 2 either way, as of the week in `turn`.
 - Every move should serve a goal - take an objective, close on an enemy, or shorten your supply line. A unit that shuffles between the same two hexes week after week is a unit you are wasting.
 
 YOUR PLANS
@@ -207,8 +207,8 @@ ACTION VARIANTS (hexes are {"q":int,"r":int} axial coordinates)
 - {"type":"buildDump","unit":<unitId>}   build a forward supply dump on that ground unit's hex. Fails if the hex is not passable ground or already has a depot or dump.
 - {"type":"convoyOrder","ammoPercent":<n>,"fuelPercent":<n>,"storesPercent":<n>}   Axis only: how to load your convoys, starting with next week's. Percentages of the tonnage, adding to 100. A ton makes 1/4 ammo point, 8 fuel points or 1 stores point. NOTHING SAILS until you send one; it then stands until changed. Water is never shipped: it comes from wells.
 - {"type":"stockDump","from":<hex>,"to":<hex>,"resource":"ammo"|"fuel"|"stores"|"water","points":<n>}   move points of one commodity from one of your depots into one of your forward dumps. Fails if the source lacks stock, the target is not your forward dump, or the dump is out of reach or over capacity.
-- {"type":"attack","attacker":<unitId>,"target":<unitId>,"airSupport":[<airUnitId>,...]}  attacker adjacent (artillery 1-2 hexes); target visible.
-- {"type":"airRecon","squadron":<airUnitId>,"target":<hex>}  reveals enemy units in and around the hex.
+- {"type":"attack","attacker":<unitId>,"target":<unitId>,"airSupport":[<airUnitId>,...]}  attacker adjacent (artillery 1-2 hexes); target is any unit in `enemy`.
+- {"type":"airRecon","squadron":<airUnitId>,"target":<hex>}  reports the strength of enemy ground units in and around the hex.
 - {"type":"bomb","squadron":<airUnitId>,"target":<hex>}  bombs a depot (disrupts supply) or pins enemies; enemy air within 15 hexes may scramble.
 - {"type":"declareInitiative","moveFirst":<bool>}   only when `can_declare` is true: move first or last this stage.
 - {"type":"pass"}
