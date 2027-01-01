@@ -193,3 +193,29 @@ async fn moving_last_hands_over_at_once_and_replays() {
     assert_eq!(record.decisions[1].side, holder.other());
     cna_models::replay(&record, |_| {}).expect("replay must succeed");
 }
+
+#[tokio::test]
+async fn a_game_with_loss_allocations_replays() {
+    let mock = |name: &str| -> std::sync::Arc<dyn Agent> {
+        std::sync::Arc::new(cna_models::mock::MockAgent::new(name.to_string()))
+    };
+    let mut allocations = 0;
+    for seed in 0..20 {
+        let mut scenario = default_scenario();
+        scenario.turn_horizon = 8;
+        let state = GameState::new(scenario, seed);
+        let result = run_streaming(state, mock("allied"), mock("axis"), |_e, _s| {}, |_d| {}).await;
+        let record = result.into_record(Participant::named("allied"), Participant::named("axis"));
+        allocations += record
+            .decisions
+            .iter()
+            .flat_map(|d| &d.accepted)
+            .filter(|a| matches!(a, Action::AllocateLosses { .. }))
+            .count();
+        cna_models::replay(&record, |_| {}).unwrap_or_else(|e| panic!("seed {seed}: {e}"));
+        if allocations > 0 {
+            return;
+        }
+    }
+    panic!("no mock game reached a choice of losses");
+}

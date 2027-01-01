@@ -128,6 +128,9 @@ pub struct Unit {
     /// CP already spent defending in this Combat Segment (§11.24).
     #[serde(default)]
     pub defence_cp: u8,
+    /// CP already spent attacking in this Combat Segment (§11.22).
+    #[serde(default)]
+    pub attack_cp: u8,
     /// An Italian battalion that got no pasta water this Game-Turn (§52.6).
     #[serde(default)]
     pub unfed: bool,
@@ -173,9 +176,6 @@ pub struct Unit {
     pub hex: Option<Hex>,
     /// Has attacked in the current Combat Segment.
     pub has_attacked: bool,
-    /// Has been Close Assaulted in the current Combat Segment (§15.23).
-    #[serde(default)]
-    pub assaulted: bool,
     /// Ended a Movement Segment more than two hexes from the enemy, so may not
     /// move again in this Movement and Combat Phase (§8.23).
     #[serde(default)]
@@ -183,9 +183,6 @@ pub struct Unit {
     /// Entered an enemy zone of control in this Movement Segment (§10.23).
     #[serde(default)]
     pub zoc_stopped: bool,
-    /// Close Assaulted since the Phasing side last moved (§10.31).
-    #[serde(default)]
-    pub close_assaulted: bool,
     /// Raw Barrage Points that have hit it since then (§10.34).
     #[serde(default)]
     pub barraged: u16,
@@ -304,6 +301,7 @@ impl Unit {
             overrun: 0,
             cohesion: 0,
             defence_cp: 0,
+            attack_cp: 0,
             unfed: false,
             fuel: 0,
             fuel_capacity: 0,
@@ -324,10 +322,8 @@ impl Unit {
             weeks_without_stores: 0,
             hex: Some(hex),
             has_attacked: false,
-            assaulted: false,
             halted: false,
             zoc_stopped: false,
-            close_assaulted: false,
             barraged: 0,
             raw_barrage: 0,
             line_battalions: 0,

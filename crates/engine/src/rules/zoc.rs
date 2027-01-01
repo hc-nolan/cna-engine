@@ -2,8 +2,9 @@
 //! it makes mandatory (§10, §8.6).
 
 use super::*;
-use super::combat::{toe_losses, RetreatCause};
-use std::collections::HashSet;
+use super::assault::{ammo_for, PROBE_CP};
+use super::combat::{toe_losses, RetreatCause, ATTACK_CP};
+use std::collections::{BTreeMap, HashSet};
 
 /// Hexes a unit that can neither assault nor hold off must retreat (§10.36).
 const HOLD_OFF_RETREAT: u8 = 3;
@@ -11,6 +12,8 @@ const HOLD_OFF_RETREAT: u8 = 3;
 /// An enemy hex the Phasing side still has to attack (§10.31).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MustAttack {
+    /// The enemy hex, and the first unit in it.
+    pub hex: Hex,
     pub target: UnitId,
     /// Friendly units in its zone, which retreat if nothing can attack it.
     pub units: Vec<UnitId>,
@@ -19,23 +22,47 @@ pub struct MustAttack {
 }
 
 impl GameState {
-    /// §10.11, §10.14, §10.15, §10.21, §50.12: whether `unit` controls `hex`.
-    /// Stacking is one unit per hex so far (CNA-56), and escarpment and river
+    /// §10.11, §10.14, §10.15, §10.21, §50.12: whether the units of `side` on
+    /// `from` together control the adjacent `hex`. Escarpment and river
     /// hexsides are not on the map yet (CNA-51).
-    fn exerts_zoc(&self, unit: &Unit, hex: Hex) -> bool {
-        unit.kind != UnitType::Air
-            && unit.hex.is_some_and(|h| h.distance(hex) == 1)
-            && unit.organization.rank() > 1
-            && !unit.disorganized()
-            && unit.current_raw_def() >= 10
-            && self.has_any_ammo(unit)
-            && self.map.enterable(hex)
-            && self.map.entry_cost(hex, unit.kind.is_mobile()) != u8::MAX
+    fn exerts_zoc(&self, side: Side, from: Hex, hex: Hex) -> bool {
+        if from.distance(hex) != 1 || !self.map.enterable(hex) {
+            return false;
+        }
+        let (points, defence) = self
+            .ground_units_at(from)
+            .into_iter()
+            .filter(|u| {
+                u.side == side
+                    && !u.disorganized()
+                    && self.has_any_ammo(u)
+                    && self.map.entry_cost(hex, u.kind.is_mobile()) != u8::MAX
+            })
+            .fold((0, 0), |(points, defence), u| {
+                (points + u.stacking_points(), defence + u.current_raw_def())
+            });
+        points > 1 && defence >= 10
     }
 
     /// Whether an enemy of `side` controls `hex`.
     pub(crate) fn in_enemy_zoc(&self, hex: Hex, side: Side) -> bool {
-        self.units.values().any(|u| u.side != side && self.exerts_zoc(u, hex))
+        hex.neighbors()
+            .into_iter()
+            .any(|from| self.exerts_zoc(side.other(), from, hex))
+    }
+
+    /// The enemy zones that bind `unit`'s movement. §10.26: a friendly combat
+    /// unit in a hex negates them there.
+    pub(crate) fn movement_zoc(&self, unit: &Unit) -> HashSet<Hex> {
+        let mut zones = self.enemy_zoc(unit.side);
+        for friend in self.units.values() {
+            if friend.side == unit.side && friend.id != unit.id && friend.kind != UnitType::Air {
+                if let Some(hex) = friend.hex {
+                    zones.remove(&hex);
+                }
+            }
+        }
+        zones
     }
 
     /// §50.12: ammunition carried or in a dump underfoot. A counter that never
@@ -48,15 +75,18 @@ impl GameState {
 
     /// Every hex an enemy of `side` controls, for searches that ask often.
     pub(crate) fn enemy_zoc(&self, side: Side) -> HashSet<Hex> {
-        self.units
+        let enemy = side.other();
+        let stacks: HashSet<Hex> = self
+            .units
             .values()
-            .filter(|u| u.side != side)
-            .flat_map(|u| {
-                u.hex
-                    .into_iter()
-                    .flat_map(Hex::neighbors)
-                    .filter(|&h| self.exerts_zoc(u, h))
-            })
+            .filter(|u| u.side == enemy)
+            .filter_map(|u| u.hex)
+            .collect();
+        stacks
+            .into_iter()
+            .flat_map(|from| from.neighbors().into_iter().map(move |to| (from, to)))
+            .filter(|&(from, to)| self.exerts_zoc(enemy, from, to))
+            .map(|(_, to)| to)
             .collect()
     }
 
@@ -112,61 +142,77 @@ impl GameState {
         None
     }
 
-    /// §10.34: Actual Barrage Points needed to hold off `target`.
-    fn hold_off_points(target: &Unit) -> u32 {
-        target.non_gun_battalions().max(1)
-    }
-
-    fn attacked_enough(target: &Unit) -> bool {
-        target.close_assaulted
-            || (u32::from(target.barraged) + 5) / 10 >= Self::hold_off_points(target)
+    /// §10.34: whether an enemy stack has been assaulted, or barraged hard
+    /// enough to hold it off.
+    fn attacked_enough(assaulted: bool, stack: &[&Unit], extra_barrage: u32) -> bool {
+        let needed: u32 = stack.iter().map(|u| u.non_gun_battalions()).sum();
+        let barraged: u32 = stack.iter().map(|u| u32::from(u.barraged)).sum();
+        assaulted
+            || (barraged + extra_barrage + 5) / 10 >= needed.max(1)
     }
 
     /// §10.31-32, §10.35: the enemy hexes `side` has yet to attack since it last
     /// moved.
     pub fn must_attack(&self, side: Side) -> Vec<MustAttack> {
-        let sorted = |mine: bool| {
-            let mut units: Vec<&Unit> = self
-                .units
-                .values()
-                .filter(|u| (u.side == side) == mine && !u.eliminated() && u.kind != UnitType::Air)
-                .collect();
-            units.sort_unstable_by_key(|u| u.id);
-            units
-        };
-        let friends = sorted(true);
-        sorted(false)
-            .into_iter()
-            .filter_map(|target| {
+        let mut friends: Vec<&Unit> = self
+            .units
+            .values()
+            .filter(|u| u.side == side && !u.eliminated() && u.kind != UnitType::Air)
+            .collect();
+        friends.sort_unstable_by_key(|u| u.id);
+        let mut stacks: BTreeMap<(i16, i16), Hex> = BTreeMap::new();
+        for u in self.units.values().filter(|u| u.side != side && u.kind != UnitType::Air) {
+            if let Some(hex) = u.hex {
+                stacks.insert((hex.r, hex.q), hex);
+            }
+        }
+        let mut owed: Vec<MustAttack> = stacks
+            .into_values()
+            .filter_map(|hex| {
+                let stack = self.ground_units_at(hex);
                 // Lone artillery need not attack (§10.32).
                 let units: Vec<UnitId> = friends
                     .iter()
                     .filter(|u| u.kind != UnitType::Artillery)
-                    .filter(|u| u.hex.is_some_and(|h| self.exerts_zoc(target, h)))
+                    .filter(|u| u.hex.is_some_and(|h| self.exerts_zoc(side.other(), hex, h)))
                     .map(|u| u.id)
                     .collect();
-                if units.is_empty() || Self::attacked_enough(target) {
+                let assaulted = self.close_assaulted.contains(&hex);
+                if units.is_empty() || Self::attacked_enough(assaulted, &stack, 0) {
                     return None;
                 }
+                let target = stack[0].id;
                 let (guns, mut attackers): (Vec<&&Unit>, Vec<&&Unit>) = friends
                     .iter()
-                    .filter(|u| self.validate_attack(side, u.id, target.id, &[]).is_ok())
+                    .filter(|u| {
+                        // A unit short of a full load can still probe.
+                        // Probing takes under half the TOE, so at least three.
+                        let (ammo, cp) = match u.kind {
+                            UnitType::Artillery => (u.ammo_capacity, ATTACK_CP),
+                            _ if u.strength >= 3 => (ammo_for(u, 1), PROBE_CP),
+                            _ => (ammo_for(u, 1), ATTACK_CP),
+                        };
+                        let paid = self.cp_already_paid(u, Some(hex));
+                        self.validate_combatant(side, u.id, target, &[], ammo, cp, paid).is_ok()
+                    })
                     .partition(|u| u.kind == UnitType::Artillery);
                 // A gun fires once in a segment, and what it has fired is
                 // already in `barraged`.
                 let guns: Vec<&&Unit> = guns.into_iter().filter(|u| !u.has_attacked).collect();
                 let barrage: u32 = guns.iter().map(|u| u.current_raw_barrage()).sum();
-                if (u32::from(target.barraged) + barrage + 5) / 10 >= Self::hold_off_points(target)
-                {
+                if Self::attacked_enough(assaulted, &stack, barrage) {
                     attackers.extend(guns.into_iter().filter(|u| u.current_raw_barrage() > 0));
                 }
                 Some(MustAttack {
-                    target: target.id,
+                    hex,
+                    target,
                     units,
                     attackers: attackers.into_iter().map(|u| u.id).collect(),
                 })
             })
-            .collect()
+            .collect();
+        owed.sort_by_key(|m| m.target);
+        owed
     }
 
     /// Refuse to close a Combat Segment while a required attack can still be made.
@@ -196,13 +242,11 @@ impl GameState {
     /// costs 10% (§15.82).
     pub(super) fn retreat_unattacking(&mut self, side: Side) {
         for owed in self.must_attack(side) {
-            let Some(enemy) = self.units[&owed.target].hex else {
-                continue;
-            };
+            let enemy = owed.hex;
             for id in owed.units {
                 let unit = &self.units[&id];
                 // An earlier retreat may already have taken it clear.
-                if !unit.hex.is_some_and(|h| self.exerts_zoc(&self.units[&owed.target], h)) {
+                if !unit.hex.is_some_and(|h| self.exerts_zoc(side.other(), enemy, h)) {
                     continue;
                 }
                 let retreat = self.plan_retreat(id, enemy, HOLD_OFF_RETREAT, RetreatCause::Unattacked);

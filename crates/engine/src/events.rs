@@ -156,6 +156,15 @@ pub enum Event {
         attacker_losses: Option<u8>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         defender_losses: Option<u8>,
+        /// Every unit on each side of an assault; `attacker` and `defender`
+        /// name one of each.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        attackers: Vec<UnitId>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        defenders: Vec<UnitId>,
+        /// What each unit lost. An observation lists only the viewer's own.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        losses: Vec<crate::action::ToeLoss>,
     },
     Retreat {
         turn: u32,

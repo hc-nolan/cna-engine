@@ -8,7 +8,7 @@
 use crate::adapter::{Agent, ModelError};
 use async_trait::async_trait;
 use cna_engine::{
-    Action, ActionError, EnemyCounter, Hex, Observation, SupplyShortageReason, Terrain, TruckAssignment, UnitId,
+    Action, ActionError, Assault, Commitment, EnemyCounter, Hex, Observation, SupplyShortageReason, Terrain, TruckAssignment, UnitId,
     UnitType,
 };
 use parking_lot::Mutex;
@@ -81,6 +81,12 @@ fn decide(obs: &Observation, failed: &HashSet<(UnitId, Hex)>) -> Action {
     let viewer = obs.viewer;
     let own: Vec<&cna_engine::Unit> = obs.units.iter().collect();
     let enemy: Vec<&EnemyCounter> = obs.enemy.iter().collect();
+
+    if let Some(request) = &obs.loss_request {
+        return Action::AllocateLosses {
+            losses: request.proportional(),
+        };
+    }
 
     if obs.game_over || own.is_empty() {
         return Action::EndTurn;
@@ -284,11 +290,7 @@ fn decide(obs: &Observation, failed: &HashSet<(UnitId, Hex)>) -> Action {
                 .take(2)
                 .map(|a| a.id)
                 .collect();
-            return Action::Attack {
-                attacker: u.id,
-                target: t.id,
-                air_support: air,
-            };
+            return attack(&own, u.id, t.id, t.hex, air);
         }
     }
 
@@ -327,9 +329,38 @@ fn decide(obs: &Observation, failed: &HashSet<(UnitId, Hex)>) -> Action {
 /// other roles' attackers too.
 fn owed_attack(obs: &Observation, own: &[&cna_engine::Unit]) -> Option<Action> {
     obs.must_attack.iter().find_map(|owed| {
-        let attacker = *owed.attackers.iter().find(|&&id| own.iter().any(|u| u.id == id))?;
-        Some(Action::Attack { attacker, target: owed.target, air_support: Vec::new() })
+        let first = *owed.attackers.iter().find(|&&id| own.iter().any(|u| u.id == id))?;
+        Some(attack(own, first, owed.target, owed.hex, Vec::new()))
     })
+}
+
+/// A barrage by a gun; otherwise an assault on `hex` by `first` and every other
+/// unit that can join it.
+fn attack(
+    own: &[&cna_engine::Unit],
+    first: UnitId,
+    target: UnitId,
+    hex: Hex,
+    air_support: Vec<UnitId>,
+) -> Action {
+    let gun = |id: UnitId| own.iter().any(|u| u.id == id && u.kind == UnitType::Artillery);
+    if gun(first) {
+        return Action::Attack { attacker: first, target, air_support };
+    }
+    let attackers = own
+        .iter()
+        .filter(|u| {
+            u.id == first
+                || (u.kind != UnitType::Artillery
+                    && u.kind != UnitType::Air
+                    && u.hex.is_some_and(|h| h.distance(hex) == 1)
+                    && can_attack(u))
+        })
+        .map(|u| Commitment { unit: u.id, toe: None })
+        .collect();
+    Action::Assault {
+        assaults: vec![Assault { hex, attackers, air_support }],
+    }
 }
 
 fn can_attack(unit: &cna_engine::Unit) -> bool {
@@ -365,8 +396,10 @@ fn passable(obs: &Observation, h: Hex) -> bool {
     terrain_at(obs, h).map(|t| t.passable()).unwrap_or(false)
 }
 
+/// Friends may be joined; a hex too full for the unit is refused once and then
+/// avoided.
 fn occupied(obs: &Observation, h: Hex) -> bool {
-    obs.units.iter().any(|u| u.hex == Some(h)) || obs.enemy.iter().any(|u| u.hex == h)
+    obs.enemy.iter().any(|u| u.hex == h)
 }
 
 fn best_move(

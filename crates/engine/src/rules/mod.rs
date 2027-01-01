@@ -1,7 +1,7 @@
 //! Action validation and resolution. The engine is the sole authority: every
 //! action is checked against ground truth *and* the submitting side's fog-of-war.
 
-use crate::action::{Action, ActionError, ActionErrorKind, TruckAssignment};
+use crate::action::{Action, ActionError, ActionErrorKind, Assault, Commitment, ToeLoss, TruckAssignment};
 use crate::events::Event;
 use crate::map::{Hex, Terrain};
 use crate::rng::Rng;
@@ -12,11 +12,14 @@ use crate::unit::{Organization, Unit, UnitId, UnitType};
 use serde::{Deserialize, Serialize};
 
 mod air;
+mod assault;
 mod combat;
 mod movement;
+mod stacking;
 mod supply_orders;
 mod zoc;
 
+pub use assault::{Absorber, Battle, LossRequest};
 pub use zoc::MustAttack;
 
 /// Differential CRT result (research-corrected; see docs/cna-rules.md §15).
@@ -36,10 +39,10 @@ impl GameState {
         if self.game_over {
             return Err(ActionError::new(ActionErrorKind::GameOver, "game is over"));
         }
-        if side != self.active {
+        if side != self.to_act() {
             return Err(ActionError::new(
                 ActionErrorKind::NotYourTurn,
-                format!("it is {}'s turn", self.active),
+                format!("it is {}'s turn", self.to_act()),
             ));
         }
 
@@ -60,6 +63,7 @@ impl GameState {
                 action,
                 Action::Move { .. }
                     | Action::Attack { .. }
+                    | Action::Assault { .. }
                     | Action::AirRecon { .. }
                     | Action::Bomb { .. }
                     | Action::BuildDump { .. }
@@ -83,6 +87,8 @@ impl GameState {
                 target,
                 air_support,
             } => self.resolve_attack(attacker, target, &air_support),
+            Action::Assault { assaults } => self.resolve_assaults(assaults),
+            Action::AllocateLosses { losses } => self.resolve_allocation(&losses),
             Action::AirRecon { squadron, target } => self.resolve_air_recon(squadron, target),
             Action::Bomb { squadron, target } => self.resolve_bomb(squadron, target),
             Action::SetPlan { unit, goal, note } => {
@@ -111,8 +117,30 @@ impl GameState {
         Ok(self.log.events[start..].to_vec())
     }
 
+    /// `attack`: a barrage from a gun, otherwise one unit assaulting the
+    /// target's hex.
+    fn resolve_attack(&mut self, attacker: UnitId, target: UnitId, air_support: &[UnitId]) {
+        if self.units[&attacker].kind == UnitType::Artillery {
+            return self.resolve_barrage(attacker, target, air_support);
+        }
+        let hex = self.units[&target].hex.unwrap();
+        self.resolve_assaults(vec![Assault {
+            hex,
+            attackers: vec![Commitment { unit: attacker, toe: None }],
+            air_support: air_support.to_vec(),
+        }]);
+    }
+
     pub fn validate(&self, side: Side, action: &Action) -> Result<(), ActionError> {
+        if self.loss_request().is_some() && !matches!(action, Action::AllocateLosses { .. }) {
+            return Err(ActionError::new(
+                ActionErrorKind::InvalidTarget,
+                "allocate your combat losses first",
+            ));
+        }
         match action {
+            Action::Assault { assaults } => self.validate_assaults(side, assaults),
+            Action::AllocateLosses { losses } => self.validate_allocation(side, losses),
             Action::Move { unit, path } => {
                 if !self.ends_combat_segment(*unit) {
                     return self.validate_move(side, *unit, path);
@@ -185,14 +213,6 @@ impl GameState {
     // ---- air ----
 
     // ---- shared helpers ----
-
-    pub(crate) fn occupied_by_any(&self, hex: Hex) -> bool {
-        self.units.values().any(|u| !u.eliminated() && u.hex == Some(hex))
-    }
-
-    fn occupied_by(&self, side: Side, hex: Hex) -> bool {
-        self.units.values().any(|u| u.side == side && u.hex == Some(hex))
-    }
 }
 
 #[cfg(test)]

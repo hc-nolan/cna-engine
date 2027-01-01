@@ -486,6 +486,7 @@ pub async fn run_streaming_with_time_limit(
             let mut first_error: Option<ActionError> = None;
             let mut ended = false;
             let mut acted = false;
+            let mut interrupted = false;
 
             for action in &plan {
                 // Only the runner may force a turn closed.
@@ -504,6 +505,12 @@ pub async fn run_streaming_with_time_limit(
                         acted = true;
                         accepted.push(action.clone());
                         sink.events(events, &state);
+                        // A choice of losses cuts the batch short: the rest
+                        // was written without knowing the result.
+                        if state.loss_request().is_some() {
+                            interrupted = true;
+                            break;
+                        }
                         // Declaring to move last hands the board over at once.
                         if matches!(action, Action::EndTurn)
                             || state.is_over()
@@ -536,6 +543,36 @@ pub async fn run_streaming_with_time_limit(
             decision.forced = forced_plan;
             sink.decision(decision);
             seq += 1;
+            while let Some(request) = state.loss_request().cloned() {
+                let loser: &dyn Agent = if request.side == Side::Allied {
+                    allied.as_ref()
+                } else {
+                    axis.as_ref()
+                };
+                let obs = state.observation(request.side);
+                // The decision has its own time limit, and the turn's stops.
+                clock.pause();
+                let answered = unless_cancelled(
+                    &gate,
+                    settle_losses(
+                        &mut sink,
+                        &mut state,
+                        loser,
+                        obs,
+                        None,
+                        turn_time_limit,
+                        &mut seq,
+                    ),
+                )
+                .await;
+                clock.resume();
+                let Some(illegal) = answered else { break 'game };
+                if request.side == Side::Allied {
+                    illegal_allied += illegal;
+                } else {
+                    illegal_axis += illegal;
+                }
+            }
             // A refusal code is a diagnosis without a prescription. When a move is
             // refused, say which hexes this unit could have reached instead: the
             // model cannot read the map, and "ImpassableHex" tells it nothing about
@@ -571,7 +608,7 @@ pub async fn run_streaming_with_time_limit(
                 .is_some_and(|e| e.code == ActionErrorKind::MustAttack);
             owed_prompts += u32::from(owes && !acted);
             let ask_again = owes && owed_prompts <= 2;
-            if ended || (!acted && !ask_again) || state.is_over() || clock.expired() {
+            if ended || (!acted && !ask_again && !interrupted) || state.is_over() || clock.expired() {
                 break;
             }
         }
@@ -630,11 +667,107 @@ pub async fn run_streaming_with_time_limit(
     }
 }
 
+/// Ask a player for the losses the engine is waiting on (§15.83). A player that
+/// gives no valid answer in two tries has them shared in proportion, so a game
+/// cannot stall. Returns the refused answers.
+async fn settle_losses<F, G>(
+    sink: &mut Sink<F, G>,
+    state: &mut GameState,
+    agent: &dyn Agent,
+    obs: Observation,
+    role: Option<Role>,
+    time_limit: Option<Duration>,
+    seq: &mut u64,
+) -> u32
+where
+    F: FnMut(&[Event], &GameState),
+    G: FnMut(&Decision),
+{
+    let Some(request) = state.loss_request().cloned() else {
+        return 0;
+    };
+    let side = request.side;
+    let clock = TurnClock::new(time_limit);
+    let mut feedback: Option<ActionError> = None;
+    let mut illegal = 0;
+    for _ in 0..2 {
+        if clock.expired() {
+            break;
+        }
+        let at = Submission {
+            obs_hash: obs_hash(&obs),
+            feedback: feedback.as_ref().map(|e| e.to_string()),
+            ..Submission::at(state, side, role, *seq, sink.events.len())
+        };
+        let answer = agent
+            .act_with_clock(&obs, feedback.as_ref(), None, clock.clone())
+            .await;
+        let plan = match answer {
+            Ok(plan) => plan,
+            Err(e) => {
+                eprintln!("[{}] model error: {e}", agent.name());
+                sink.decision(at.decision(
+                    Vec::new(),
+                    Vec::new(),
+                    Vec::new(),
+                    false,
+                    Some(model_error_text(&e)),
+                ));
+                *seq += 1;
+                continue;
+            }
+        };
+        let Some(action) = plan
+            .iter()
+            .find(|a| matches!(a, Action::AllocateLosses { .. }))
+            .cloned()
+        else {
+            feedback = Some(ActionError::new(
+                ActionErrorKind::InvalidTarget,
+                "answer `loss_request` with one allocateLosses action",
+            ));
+            continue;
+        };
+        let log_before = state.log.events.len();
+        match state.apply(side, &action) {
+            Ok(events) => {
+                sink.events(events, state);
+                sink.decision(at.decision(plan, vec![action], Vec::new(), false, None));
+                *seq += 1;
+                return illegal;
+            }
+            Err(e) => {
+                illegal += 1;
+                sink.refusal(state, log_before, side, &action, &e);
+                sink.decision(at.decision(plan, Vec::new(), vec![refused(&action, &e)], false, None));
+                *seq += 1;
+                feedback = Some(e);
+            }
+        }
+    }
+    let at = Submission {
+        implicit: true,
+        ..Submission::at(state, side, role, *seq, sink.events.len())
+    };
+    let action = Action::AllocateLosses {
+        losses: request.proportional(),
+    };
+    let events = state
+        .apply(side, &action)
+        .expect("the proportional allocation is valid");
+    sink.events(events, state);
+    sink.decision(at.decision(vec![action.clone()], vec![action], Vec::new(), false, None));
+    *seq += 1;
+    illegal
+}
+
 /// The action's name as a model sees it, for the refusal histogram.
 fn action_type(action: &cna_engine::Action) -> String {
     match action {
         cna_engine::Action::Move { .. } => "move",
         cna_engine::Action::Attack { .. } => "attack",
+        cna_engine::Action::Assault { .. } => "assault",
+        cna_engine::Action::AllocateLosses { .. } => "allocateLosses",
         cna_engine::Action::AirRecon { .. } => "airRecon",
         cna_engine::Action::Bomb { .. } => "bomb",
         cna_engine::Action::SetPlan { .. } => "plan",
@@ -816,6 +949,15 @@ fn controlled_units(action: &Action) -> Vec<UnitId> {
             v.extend_from_slice(air_support);
             v
         }
+        Action::Assault { assaults } => assaults
+            .iter()
+            .flat_map(|a| {
+                a.attackers
+                    .iter()
+                    .map(|c| c.unit)
+                    .chain(a.air_support.iter().copied())
+            })
+            .collect(),
         Action::AirRecon { squadron, .. } | Action::Bomb { squadron, .. } => vec![*squadron],
         Action::SetPlan { unit, .. } => vec![*unit],
         Action::BuildDump { unit } => vec![*unit],
@@ -824,7 +966,9 @@ fn controlled_units(action: &Action) -> Vec<UnitId> {
         Action::SupplyOrder { .. }
         | Action::TruckOrder { .. }
         | Action::StockDump { .. }
-        | Action::ConvoyOrder { .. } => {
+        | Action::ConvoyOrder { .. }
+        // The engine only accepts the units it asked about.
+        | Action::AllocateLosses { .. } => {
             vec![]
         }
         Action::DeclareInitiative { .. }
@@ -892,6 +1036,7 @@ pub async fn run_streaming_team(
                 let mut accepted = Vec::new();
                 let mut rejected = Vec::new();
                 let mut ended = false;
+                let mut interrupted = false;
 
                 for action in &plan {
                     if state.is_over() {
@@ -963,6 +1108,10 @@ pub async fn run_streaming_team(
                             acted = true;
                             accepted.push(action.clone());
                             sink.events(events, &state);
+                            if state.loss_request().is_some() {
+                                interrupted = true;
+                                break;
+                            }
                             if matches!(action, Action::EndTurn) || state.active != side {
                                 ended = true;
                                 break;
@@ -981,6 +1130,30 @@ pub async fn run_streaming_team(
                 }
                 sink.decision(at.decision(plan, accepted, rejected, ended, None));
                 seq += 1;
+                // The CinC of the side concerned allocates its losses.
+                while let Some(request) = state.loss_request().cloned() {
+                    let team = if request.side == Side::Allied { &allied } else { &axis };
+                    let obs = state.role_observation(Role::CinC, request.side);
+                    let illegal = settle_losses(
+                        &mut sink,
+                        &mut state,
+                        team[0].as_ref(),
+                        obs,
+                        Some(Role::CinC),
+                        None,
+                        &mut seq,
+                    )
+                    .await;
+                    if request.side == Side::Allied {
+                        illegal_allied += illegal;
+                    } else {
+                        illegal_axis += illegal;
+                    }
+                }
+                if interrupted {
+                    // The roles left this round see the result.
+                    continue;
+                }
                 if ended {
                     break 'turn;
                 }

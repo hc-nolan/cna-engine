@@ -1,7 +1,7 @@
 // Turns a game's board and record into one frame per week, so that playing,
 // scrubbing and drawing are all just a matter of picking an index.
 import type { Event, Hex, Side, TruckAssignment, Unit } from './types';
-import { applyEvent, buildStory, placeNames, refusalReason, splitError, supplyReasonText } from './story.ts';
+import { applyEvent, buildStory, placeNames, refusalReason, splitError, supplyReasonText, spread } from './story.ts';
 import type { BroadcastUnit, RecordAction, RecordDecision, RecordFile, Scene, Story } from './story.ts';
 import { buildTurningPoints } from './turning-points.ts';
 import type { TurningPoint } from './turning-points.ts';
@@ -226,9 +226,10 @@ export function buildCampaign(scene: Scene, record: RecordFile): Campaign {
     const strikes: Strike[] = [];
     for (const event of byWeek.get(turn) ?? []) {
       if (event.type === 'attack') {
-        const attacker = units.get(event.attacker!);
         const defender = units.get(event.defender!);
-        if (attacker?.hex && defender?.hex) {
+        for (const id of event.attackers ?? [event.attacker!]) {
+          const attacker = units.get(id);
+          if (!attacker?.hex || !defender?.hex) continue;
           strikes.push({
             side: attacker.side,
             attacker: attacker.id,
@@ -357,6 +358,8 @@ function orderText(campaign: Campaign, action: RecordAction, names: Map<number, 
     }
     case 'attack':
       return `${name} attacks ${target ?? 'the enemy'}`;
+    case 'allocateLosses':
+      return `Losses taken: ${(action.losses ?? []).map((l) => `${l.toe} from ${names.get(l.unit) ?? `unit ${l.unit}`}`).join(', ')}`;
     case 'plan':
       return action.goal ? `${name} heads for ${whereabouts(campaign, action.goal)}` : null;
     case 'supplyOrder': {
@@ -412,8 +415,10 @@ export function weekOrders(campaign: Campaign, week: number): OrderRow[] {
       if (!text) return;
       rows.push({ side: decision.side!, unit: action.unit ?? action.attacker ?? action.squadron ?? null, text, refused });
     };
-    for (const action of decision.accepted ?? []) add(action, null);
-    for (const r of decision.rejected ?? []) add(r.action, refusalReason(r.code ?? splitError(r.error).code));
+    for (const action of (decision.accepted ?? []).flatMap(spread)) add(action, null);
+    for (const r of decision.rejected ?? []) {
+      for (const action of spread(r.action)) add(action, refusalReason(r.code ?? splitError(r.error).code));
+    }
   }
   return rows;
 }

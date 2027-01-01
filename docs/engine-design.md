@@ -1,6 +1,7 @@
 # Engine design: units, turn structure, agent orders
 
-Status: approved 2026-12-30. Nothing here is implemented yet.
+Status: approved 2026-12-30. Stacking, assaults by several units and loss allocation are in (CNA-56,
+CNA-60), at counter level; elements are not.
 Section numbers are rulebook cases.
 
 ## 1. Units

@@ -23,7 +23,7 @@ pub mod state;
 pub mod unit;
 pub mod victory;
 
-pub use action::{Action, ActionError, ActionErrorKind, TruckAssignment};
+pub use action::{Action, ActionError, ActionErrorKind, Assault, Commitment, ToeLoss, TruckAssignment};
 pub use events::{Event, EventLog};
 pub use fog::{
     DepotStockView, EnemyCounter, Observation, Sighting, Role, RoleView, SupplyShortageView, SupplyView,
@@ -31,7 +31,7 @@ pub use fog::{
 };
 pub use map::{Hex, Map, MapHex, Site, Terrain};
 pub use scenario::{campaign_scenario, compass_scenario, default_scenario, full_map, Scenario};
-pub use rules::MustAttack;
+pub use rules::{Absorber, LossRequest, MustAttack};
 pub use side::{Nationality, Side};
 pub use state::{GameState, Phase, SupplyShortage};
 pub use unit::{SupplyShortageReason, SupplyStatus, Unit, UnitId, UnitType};

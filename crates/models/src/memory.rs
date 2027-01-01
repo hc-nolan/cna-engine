@@ -756,6 +756,8 @@ pub fn render_event(event: &Event) -> Option<MemoryEvent> {
             odds_denominator,
             result,
             attacker_losses,
+            attackers,
+            defenders,
             ..
         } => (
             "attack",
@@ -763,7 +765,9 @@ pub fn render_event(event: &Event) -> Option<MemoryEvent> {
             None,
             format!(
                 // Only the attacker's side keeps this line, so it carries its losses alone (§3.62).
-                "Game-Turn {turn}: unit {attacker} attacked unit {defender} at {odds_numerator}:{odds_denominator} -> {result} (own losses {})",
+                "Game-Turn {turn}: {} attacked {} at {odds_numerator}:{odds_denominator} -> {result} (own losses {})",
+                render_units(*attacker, attackers),
+                render_units(*defender, defenders),
                 attacker_losses.unwrap_or(0)
             ),
         ),
@@ -838,7 +842,11 @@ fn entities_of(event: &Event) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     match event {
         Event::Move { unit: u, from, to, .. } => out.extend([unit(*u), hex(*from), hex(*to)]),
-        Event::Attack { attacker, defender, .. } | Event::AirCombat { attacker, defender, .. } => {
+        Event::Attack { attacker, defender, attackers, defenders, .. } => {
+            out.extend([unit(*attacker), unit(*defender)]);
+            out.extend(attackers.iter().chain(defenders).map(|u| unit(*u)));
+        }
+        Event::AirCombat { attacker, defender, .. } => {
             out.extend([unit(*attacker), unit(*defender)]);
         }
         Event::Retreat { unit: u, from, to, .. } => out.extend([unit(*u), hex(*from), hex(*to)]),
@@ -875,6 +883,12 @@ fn entities_of(event: &Event) -> Vec<String> {
             }
             Action::Attack { attacker, target, .. } => {
                 out.extend([unit(*attacker), unit(*target)]);
+            }
+            Action::Assault { assaults } => {
+                for assault in assaults {
+                    out.push(hex(assault.hex));
+                    out.extend(assault.attackers.iter().map(|c| unit(c.unit)));
+                }
             }
             Action::AirRecon { squadron, target } | Action::Bomb { squadron, target } => {
                 out.extend([unit(*squadron), hex(*target)]);
@@ -951,6 +965,21 @@ fn render_action(action: &Action) -> String {
                 )
             }
         }
+        Action::Assault { assaults } => assaults
+            .iter()
+            .map(|a| {
+                let units: Vec<UnitId> = a.attackers.iter().map(|c| c.unit).collect();
+                format!("an assault by units {units:?} on {}", render_hex(a.hex))
+            })
+            .collect::<Vec<_>>()
+            .join(" and "),
+        Action::AllocateLosses { losses } => {
+            let parts: Vec<String> = losses
+                .iter()
+                .map(|l| format!("{} TOE from unit {}", l.toe, l.unit))
+                .collect();
+            format!("taking losses of {}", parts.join(", "))
+        }
         Action::AirRecon { squadron, target } => format!(
             "air recon by squadron {squadron} over {}",
             render_hex(*target)
@@ -966,6 +995,15 @@ fn render_action(action: &Action) -> String {
         Action::Pass => "a pass".to_string(),
         Action::EndTurn | Action::ForceEndTurn => "ending the turn".to_string(),
     }
+}
+
+/// "unit 3", or "units 3, 4" where an event lists several.
+fn render_units(first: UnitId, all: &[UnitId]) -> String {
+    if all.len() < 2 {
+        return format!("unit {first}");
+    }
+    let ids: Vec<String> = all.iter().map(UnitId::to_string).collect();
+    format!("units {}", ids.join(", "))
 }
 
 fn render_hex(hex: Hex) -> String {

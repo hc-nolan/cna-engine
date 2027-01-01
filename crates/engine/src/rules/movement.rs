@@ -115,11 +115,10 @@ impl GameState {
             ));
         }
 
-        let motorized = unit.kind.is_mobile();
         let mut cp = 0u32;
         let mut step = 0u32;
         let mut prev = start;
-        let controlled = self.enemy_zoc(side);
+        let controlled = self.movement_zoc(unit);
         for &h in &path[1..] {
             if prev.distance(h) != 1 {
                 return Err(ActionError::new(
@@ -139,18 +138,28 @@ impl GameState {
                     "hex is impassable",
                 ));
             }
-            if self.occupied_by_any(h) {
+            if self.enemy_occupies(h, side) {
                 return Err(ActionError::new(
                     ActionErrorKind::InvalidTarget,
-                    "hex is occupied",
+                    "hex is occupied by the enemy",
                 ));
             }
             if let Some(why) = self.zoc_bars(unit, &controlled, prev, h) {
                 return Err(ActionError::new(ActionErrorKind::ZoneOfControl, why));
             }
-            step = u32::from(self.map.entry_cost(h, motorized));
+            step = u32::from(self.step_cost(unit, h));
             cp += step;
             prev = h;
+        }
+        // §9.32: friends may be passed through; only the end hex must hold us.
+        if !self.fits(unit, prev) {
+            return Err(ActionError::new(
+                ActionErrorKind::InvalidTarget,
+                format!(
+                    "stacking: that hex holds at most {} points",
+                    self.stacking_limit(prev)
+                ),
+            ));
         }
         if !unit.may_spend(cp + break_off, step) {
             return Err(ActionError::new(
@@ -178,10 +187,9 @@ impl GameState {
     }
 
     pub(super) fn resolve_move(&mut self, unit_id: UnitId, path: &[Hex]) {
-        let motorized = self.units[&unit_id].kind.is_mobile();
         let mut cp = 0u32;
         for w in path.windows(2) {
-            cp += self.map.entry_cost(w[1], motorized) as u32;
+            cp += u32::from(self.step_cost(&self.units[&unit_id], w[1]));
         }
         let from = path[0];
         let to = *path.last().unwrap();
@@ -204,14 +212,15 @@ impl GameState {
         // Combat Segment owes its own attacks.
         if closes_segment {
             self.phase = crate::state::Phase::Movement;
+            self.close_assaulted.clear();
             for unit in self.units.values_mut() {
-                unit.close_assaulted = false;
                 unit.barraged = 0;
                 unit.has_attacked = false;
             }
         }
         // §10.23.
-        let stopped = self.units[&unit_id].kind != UnitType::Air && self.in_enemy_zoc(to, side);
+        let stopped = self.units[&unit_id].kind != UnitType::Air
+            && self.movement_zoc(&self.units[&unit_id]).contains(&to);
         self.units.get_mut(&unit_id).unwrap().zoc_stopped = stopped;
 
         self.log.push(Event::Move {

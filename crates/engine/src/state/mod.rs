@@ -90,6 +90,15 @@ pub struct GameState {
     /// into from one enemy zone of control to another (§10.24).
     #[serde(default)]
     pub(crate) vacated: Vec<Hex>,
+    /// Hexes Close Assaulted in the current Combat Segment (§15.23).
+    #[serde(default)]
+    pub(crate) assaulted: Vec<Hex>,
+    /// Hexes Close Assaulted since the Phasing side last moved (§10.31).
+    #[serde(default)]
+    pub(crate) close_assaulted: Vec<Hex>,
+    /// Close Assaults waiting on a player's choice of losses.
+    #[serde(default)]
+    pub(crate) battle: Option<Box<crate::rules::Battle>>,
     pub(crate) depot_stock: HashMap<Hex, Stock>,
     /// Forward supply dumps built by the sides. Map depots keep their printed
     /// owners in `depot_owners`/the map; these are player-built and disappear when
@@ -297,6 +306,9 @@ impl GameState {
             winner: None,
             game_over: false,
             vacated: Vec::new(),
+            battle: None,
+            assaulted: Vec::new(),
+            close_assaulted: Vec::new(),
             log: EventLog::default(),
             rng,
             next_unit_id: next_id,

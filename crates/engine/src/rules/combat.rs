@@ -5,9 +5,7 @@ use crate::state::Phase;
 use std::collections::BTreeMap;
 
 /// CP a Phasing unit expends to attack (§11.22).
-const ATTACK_CP: u32 = 5;
-/// The Cohesion Level at which an assaulted unit surrenders (§15.88).
-const SURRENDERS_AT: i16 = -17;
+pub(super) const ATTACK_CP: u8 = 5;
 
 /// How good an end hex is, best first: hexes short, hexes marched, distance to
 /// the refuge, CP, then the hex itself to settle ties.
@@ -73,6 +71,44 @@ impl GameState {
         target: UnitId,
         air_support: &[UnitId],
     ) -> Result<(), ActionError> {
+        let (ammo, paid) = match self.units.get(&attacker) {
+            Some(a) => {
+                let assaulted = (a.kind != UnitType::Artillery)
+                    .then(|| self.units.get(&target).and_then(|t| t.hex))
+                    .flatten();
+                (a.ammo_capacity, self.cp_already_paid(a, assaulted))
+            }
+            None => (0, 0),
+        };
+        self.validate_combatant(side, attacker, target, air_support, ammo, ATTACK_CP, paid)
+    }
+
+    /// What `unit` has paid toward an attack, which is nothing if the attack
+    /// opens a new Combat Segment (§8.22): after movement, on a second attack,
+    /// or on a hex already `assaulted`.
+    pub(super) fn cp_already_paid(&self, unit: &Unit, assaulted: Option<Hex>) -> u8 {
+        let new_segment = self.phase != Phase::Combat
+            || unit.has_attacked
+            || assaulted.is_some_and(|hex| self.assaulted.contains(&hex));
+        if new_segment {
+            0
+        } else {
+            unit.attack_cp
+        }
+    }
+
+    /// Whether `attacker` can attack `target`, spending `ammo` Ammunition
+    /// Points and `cp` CP.
+    pub(super) fn validate_combatant(
+        &self,
+        side: Side,
+        attacker: UnitId,
+        target: UnitId,
+        air_support: &[UnitId],
+        ammo: u16,
+        cp: u8,
+        paid: u8,
+    ) -> Result<(), ActionError> {
         let a = self
             .units
             .get(&attacker)
@@ -86,13 +122,14 @@ impl GameState {
         if a.side != side {
             return Err(ActionError::new(ActionErrorKind::NotYourUnit, "not your unit"));
         }
-        if !a.may_spend(ATTACK_CP, ATTACK_CP) {
+        let owed = u32::from(cp.saturating_sub(paid));
+        if !a.may_spend(owed, owed) {
             return Err(ActionError::new(
                 ActionErrorKind::NotEnoughMovement,
-                "attack costs 5 CP, more than the unit may spend",
+                "the attack costs more CP than the unit may spend",
             ));
         }
-        if !self.has_ammo(a, a.ammo_capacity) {
+        if !self.has_ammo(a, ammo) {
             return Err(ActionError::new(
                 ActionErrorKind::OutOfAmmo,
                 "unit has no ammunition",
@@ -177,166 +214,65 @@ impl GameState {
         Ok(())
     }
 
-    pub(super) fn resolve_attack(&mut self, attacker: UnitId, target: UnitId, air_support: &[UnitId]) {
-        // Artillery fires a barrage; everything else makes a close assault.
-        let close_assault = self.units[&attacker].kind != UnitType::Artillery;
-        // §8.22: the first attack after movement ends the Movement Segment. A
-        // unit attacks once, and a hex is assaulted once, in a Combat Segment
-        // (§15.23), so a repeat is the next segment's combat (§8.25).
-        if self.phase != Phase::Combat
-            || self.units[&attacker].has_attacked
-            || (close_assault && self.units[&target].assaulted)
-        {
+    /// A barrage on one unit. Artillery fire is against units, not hexes
+    /// (errata [12.44]); the combat itself is still resolved on the assault
+    /// table (CNA-61).
+    pub(super) fn resolve_barrage(&mut self, attacker: UnitId, target: UnitId, air_support: &[UnitId]) {
+        // §8.22: the first attack after movement ends the Movement Segment, and
+        // a unit attacks once in a Combat Segment.
+        if self.phase != Phase::Combat || self.units[&attacker].has_attacked {
             self.open_combat_segment();
         }
         self.fire(attacker, self.units[&attacker].ammo_capacity);
         let barrage = self.units[&attacker].current_raw_barrage();
         let defender = self.units.get_mut(&target).unwrap();
         let held_at = defender.hex.unwrap();
-        if close_assault {
-            defender.assaulted = true;
-            defender.close_assaulted = true;
-        } else {
-            defender.barraged = defender.barraged.saturating_add(barrage.min(u32::from(u16::MAX)) as u16);
-        }
-        // §6.22: CP are spent, and any DP earned, before the combat is resolved.
-        let au = self.units.get_mut(&attacker).unwrap();
-        au.spend_cp(ATTACK_CP);
-        au.has_attacked = true;
-        // §15.88: assaulted at -17 or worse, a unit surrenders. §50.12: so does
-        // one with no ammunition, which may not even defend. A barrage does
-        // neither, and its target uses no ammunition (errata).
-        let broken = close_assault && self.units[&target].effective_cohesion() <= SURRENDERS_AT;
-        let need = self.units[&target].defence_ammo();
-        if broken || (close_assault && !self.fire(target, need)) {
-            let cause = if broken {
-                "surrendered disorganized"
-            } else {
-                "surrendered without ammunition"
-            };
-            self.eliminate_unit(target, cause);
-            self.vacated.push(held_at);
-            self.reorganize(attacker);
-            self.units.get_mut(&attacker).unwrap().contact = false;
-            return;
-        }
-        let a = self.units.get(&attacker).unwrap().clone();
-        let t = self.units.get(&target).unwrap().clone();
-
-        // Raw close-assault strength is the published raw total scaled by the
-        // surviving TOE (§4.46); actual strength is raw/10 rounded (§11.3).
-        let a_raw = a.current_raw_off();
+        defender.barraged = defender.barraged.saturating_add(barrage.min(u32::from(u16::MAX)) as u16);
+        // §6.22, §11.25: CP are spent before the combat is resolved.
+        self.hex_pays_to_attack(self.units[&attacker].hex.unwrap(), self.units[&attacker].side, ATTACK_CP);
+        self.units.get_mut(&attacker).unwrap().has_attacked = true;
+        let a = self.units[&attacker].clone();
+        let t = self.units[&target].clone();
         let mut d_raw = t.current_raw_def();
         if t.dry {
             d_raw /= 2; // waterless defenders fight at half strength
         }
-        // Actual close assault = round-half-up(raw / 10), or raw when both
-        // sides are below 10 raw (§3.5, §11.33).
-        let (a_str, d_str) = actual_strength(a_raw, d_raw);
+        let (a_str, d_str) = actual_strength(a.current_raw_off(), d_raw);
+        let air_shift = self.fly_support(air_support);
+        let ratio_shift = ratio_shift(a.current_raw_off(), d_raw);
+        let shift = air_shift - self.terrain_shift(held_at) + org_shift(a.organization, t.organization)
+            + ratio_shift
+            + a.morale as i32
+            - t.morale as i32;
 
-        // §8.37: a fortified hex shifts by its level, as "See Fortifications".
-        let defended = t.hex.unwrap();
-        let terrain_shift = match self.map.city_level(defended) {
-            0 => self
-                .map
-                .get(defended)
-                .map(|m| m.terrain.assault_defense() as i32)
-                .unwrap_or(0),
-            level => i32::from(level) + 1,
-        };
-
-        let mut air_shift = 0i32;
-        for &s in air_support {
-            let su = self.units.get_mut(&s).unwrap();
-            if su.missions > 0 {
-                su.missions -= 1;
-                air_shift += 1;
-            }
-        }
-        air_shift = air_shift.min(2);
-        // §15.51 2:1 raw strength, §15.53 organization, §15.61–62 morale.
-        let org_shift = org_shift(a.organization, t.organization);
-        let ratio_shift = if a_raw >= 2 * d_raw {
-            2
-        } else if d_raw >= 2 * a_raw {
-            -2
-        } else {
-            0
-        };
-        let morale_shift = a.morale as i32 - t.morale as i32;
-        let shift = air_shift - terrain_shift + org_shift + ratio_shift + morale_shift;
-
-        // §11.21, §11.27: the defender pays too, less when badly outmatched.
-        let outmatched = close_assault && a_str as i32 - d_str as i32 + shift <= -4;
-        self.pay_to_defend(target, if outmatched { 1 } else { 3 });
-
+        self.pay_to_defend(target, 3);
         let result = combat_result(&mut self.rng, a_str, d_str, shift);
-
-        // Apply the CRT percentage to TOE strength: attacker rounds up,
-        // defender down (§15.83). A zero close-assault rating still takes TOE
-        // losses by percentage instead of being immune.
         let a_losses = toe_losses(a.strength, result.attacker_loss_pct, true);
-        // §15.83c: hexes not retreated add to the percentage before rounding.
-        // The owner may also choose to stand (§15.82); the engine cannot ask the
-        // defender yet, so it always retreats as far as it can.
         let retreat =
             self.plan_retreat(target, a.hex.unwrap(), result.defender_retreat_hexes, RetreatCause::Combat);
-        let d_losses = toe_losses(
-            t.strength,
-            result.defender_loss_pct + 10 * retreat.short,
-            false,
-        );
+        let d_losses = toe_losses(t.strength, result.defender_loss_pct + 10 * retreat.short, false);
 
         self.apply_step_loss(attacker, a_losses);
         self.apply_step_loss(target, d_losses);
         self.retreat_unit(target, &retreat);
         // §10.24: a hex the enemy has left may be advanced into.
-        if self.units.get(&target).and_then(|u| u.hex) != t.hex {
+        if self.ground_units_at(held_at).iter().all(|u| u.side == a.side) {
             self.vacated.push(held_at);
         }
-        if close_assault {
-            // §15.87: losing 30% in one assault earns three DP.
-            for (id, lost, committed) in
-                [(attacker, a_losses, a.strength), (target, d_losses, t.strength)]
-            {
-                if u32::from(lost) * 10 >= u32::from(committed) * 3 {
-                    self.units.get_mut(&id).unwrap().cohesion -= 3;
-                }
-            }
-            if self.units[&target].hex != t.hex {
-                self.reorganize(attacker);
-            }
-        }
-
-        // Engaged (§15.81): both sides are locked until they break off or the
-        // stage ends; a retreat overrides. Capture is surfaced in the result;
-        // the prisoner fraction needs the §15.89 table.
         let stood = self.units.get(&target).and_then(|u| u.hex) == t.hex;
-        let engaged_now = result.engaged && stood;
+        let engaged = result.engaged && stood;
         for id in [attacker, target] {
             if let Some(u) = self.units.get_mut(&id) {
-                u.contact = engaged_now;
+                u.contact = engaged;
             }
         }
-
         let mut tags = String::new();
-        if result.attacker_captured {
-            let pct = crate::charts::prisoner_percent(self.rng.between(1, 6) as u8);
-            let prisoners = ((a_losses as u32 * pct as u32 + 99) / 100) as u8;
-            tags.push_str(&format!(" attacker-captured {prisoners}"));
-        }
-        if result.defender_captured {
-            let pct = crate::charts::prisoner_percent(self.rng.between(1, 6) as u8);
-            let prisoners = ((d_losses as u32 * pct as u32 + 99) / 100) as u8;
-            tags.push_str(&format!(" defender-captured {prisoners}"));
-        }
         if retreat.short > 0 {
             tags.push_str(&format!(" stood {}", retreat.short));
         }
-        if engaged_now {
+        if engaged {
             tags.push_str(" engaged");
         }
-
         self.log.push(Event::Attack {
             turn: self.turn,
             attacker,
@@ -346,12 +282,51 @@ impl GameState {
             result: format!("diff {shift:+}{tags}"),
             attacker_losses: Some(a_losses),
             defender_losses: Some(d_losses),
+            attackers: vec![attacker],
+            defenders: vec![target],
+            losses: [(attacker, a_losses), (target, d_losses)]
+                .into_iter()
+                .filter(|&(_, toe)| toe > 0)
+                .map(|(unit, toe)| ToeLoss { unit, toe })
+                .collect(),
         });
+    }
+
+    /// §8.37: a fortified hex shifts by its level, as "See Fortifications".
+    pub(super) fn terrain_shift(&self, hex: Hex) -> i32 {
+        match self.map.city_level(hex) {
+            0 => self.map.get(hex).map_or(0, |m| m.terrain.assault_defense() as i32),
+            level => i32::from(level) + 1,
+        }
+    }
+
+    /// Fly the supporting sorties and return their column shift, at most two.
+    pub(super) fn fly_support(&mut self, air_support: &[UnitId]) -> i32 {
+        let mut shift = 0;
+        for &s in air_support {
+            let su = self.units.get_mut(&s).unwrap();
+            if su.missions > 0 {
+                su.missions -= 1;
+                shift += 1;
+            }
+        }
+        shift.min(2)
+    }
+
+    /// §11.22, §11.25: every unit in an attacking hex pays, once per Combat
+    /// Segment, the most any of its attacks costs.
+    pub(super) fn hex_pays_to_attack(&mut self, hex: Hex, side: Side, cost: u8) {
+        for unit in self.units.values_mut() {
+            if unit.side == side && unit.hex == Some(hex) && unit.kind != UnitType::Air {
+                unit.spend_cp(u32::from(cost.saturating_sub(unit.attack_cp)));
+                unit.attack_cp = unit.attack_cp.max(cost);
+            }
+        }
     }
 
     /// §11.24: a defender pays once per Combat Segment, the most any one attack
     /// on it costs.
-    fn pay_to_defend(&mut self, id: UnitId, cost: u8) {
+    pub(super) fn pay_to_defend(&mut self, id: UnitId, cost: u8) {
         let unit = self.units.get_mut(&id).unwrap();
         unit.spend_cp(u32::from(cost.saturating_sub(unit.defence_cp)));
         unit.defence_cp = unit.defence_cp.max(cost);
@@ -359,7 +334,7 @@ impl GameState {
 
     /// §6.24: driving the defender out of its hex earns three Reorganization
     /// Points, up to +10 (§6.23).
-    fn reorganize(&mut self, id: UnitId) {
+    pub(super) fn reorganize(&mut self, id: UnitId) {
         let unit = self.units.get_mut(&id).unwrap();
         if !unit.eliminated() {
             unit.cohesion = (unit.cohesion + 3).min(10);
@@ -383,6 +358,19 @@ impl GameState {
     /// It gets as far as it can, up to `distance`, in the fewest hexes, then
     /// heads for its nearest supply dump or city, then takes the cheapest route.
     pub(super) fn plan_retreat(&self, id: UnitId, enemy: Hex, distance: u8, cause: RetreatCause) -> Retreat {
+        self.plan_retreat_from(id, enemy, &[], distance, cause)
+    }
+
+    /// `plan_retreat` under a combined assault: no step may close on any of
+    /// the `others` attacking either.
+    pub(super) fn plan_retreat_from(
+        &self,
+        id: UnitId,
+        enemy: Hex,
+        others: &[Hex],
+        distance: u8,
+        cause: RetreatCause,
+    ) -> Retreat {
         let unit = &self.units[&id];
         let combat = cause == RetreatCause::Combat;
         let zones = cause != RetreatCause::UnattackedIgnoringZones;
@@ -415,6 +403,8 @@ impl GameState {
             .filter(|&hex| self.depot_owner(hex) != Some(unit.side.other()))
             .min_by_key(|&hex| (start.distance(hex), hex.r, hex.q));
 
+        let zoc = self.movement_zoc(unit);
+
         // One pass per hex marched, keeping the cheapest route to each hex.
         let mut seen: BTreeMap<(i16, i16), u32> = BTreeMap::from([((start.r, start.q), 0)]);
         let mut frontier = vec![(start, 0u32, Vec::new())];
@@ -423,16 +413,18 @@ impl GameState {
             let mut next: BTreeMap<(i16, i16), (Hex, u32, Vec<Hex>)> = BTreeMap::new();
             for (hex, cp, path) in frontier {
                 for to in hex.neighbors() {
+                    // §9.35: not through a hex in violation of stacking.
                     // §10.26: a friendly unit negates the zone over its hex.
-                    let friend = !combat && self.occupied_by(unit.side, to);
                     if to.distance(enemy) < hex.distance(enemy)
+                        || others.iter().any(|&o| to.distance(o) < hex.distance(o))
                         || !self.map.enterable(to)
-                        || (!friend
-                            && (self.occupied_by_any(to) || (zones && self.in_enemy_zoc(to, unit.side))))
+                        || self.enemy_occupies(to, unit.side)
+                        || !self.fits(unit, to)
+                        || (zones && zoc.contains(&to))
                     {
                         continue;
                     }
-                    let cost = self.map.entry_cost(to, motorized);
+                    let cost = self.step_cost(unit, to);
                     let total = cp + u32::from(cost);
                     let key = (to.r, to.q);
                     // §49.13: a retreat burns fuel like any other movement.
@@ -452,7 +444,7 @@ impl GameState {
                 let short = shortfall(*hex);
                 let toward = refuge.map_or(0, |r| hex.distance(r));
                 let rank = (short, path.len(), toward, *cp, hex.r, hex.q);
-                if short < wanted && !self.occupied_by_any(*hex) && best.as_ref().is_none_or(|(known, _)| rank < *known) {
+                if short < wanted && best.as_ref().is_none_or(|(known, _)| rank < *known) {
                     best = Some((rank, path.clone()));
                 }
             }
@@ -500,9 +492,17 @@ pub(super) fn combat_result(rng: &mut Rng, attacker: u32, defender: u32, shift: 
     }
 }
 
-/// Organizational column shift (§15.53): positive favors the attacker.
-/// Uses the published stacking-point comparison (§9.4): division 5, super
-/// brigade 3, standard brigade 2, battalion 1, company 0.
+/// §15.51: twice the raw strength is worth two columns.
+pub(super) fn ratio_shift(attacker_raw: u32, defender_raw: u32) -> i32 {
+    if attacker_raw >= 2 * defender_raw {
+        2
+    } else if defender_raw >= 2 * attacker_raw {
+        -2
+    } else {
+        0
+    }
+}
+
 pub(super) fn actual_strength(attacker_raw: u32, defender_raw: u32) -> (u32, u32) {
     if attacker_raw < 10 && defender_raw < 10 {
         (attacker_raw, defender_raw)
@@ -521,6 +521,9 @@ pub(super) fn toe_losses(strength: u8, pct: u8, round_up: bool) -> u8 {
     loss.min(u32::from(strength)) as u8
 }
 
+/// Organizational column shift (§15.53): positive favors the attacker.
+/// Uses the published stacking-point comparison (§9.4): division 5, super
+/// brigade 3, standard brigade 2, battalion 1, company 0.
 pub(super) fn org_shift(attacker: Organization, defender: Organization) -> i32 {
     let ar = attacker.rank() as i32;
     let dr = defender.rank() as i32;

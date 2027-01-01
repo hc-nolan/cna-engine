@@ -169,25 +169,29 @@ Check `supply` in the observation before you decide:
 - `supply.shortages_next_week` forecasts which units will go short in the next supply phase under your current orders and truck assignments; change them now if you do not like the forecast. The opening week deploys with full stocks; from the next supply phase, no order means no supply. Across a month change the Axis forecast assumes the median convoy die, so treat it as an estimate.
 
 WHAT YOUR UNITS ARE
-- Capability Points (`movement`) are your allowance for ONE Operations Stage, shared by both sides' turns in it, and come back in full at the next. Moving, attacking (5), defending (3, or 1 when badly outmatched) and retreating all cost them; terrain costs vary.
+- Capability Points (`movement`) are your allowance for ONE Operations Stage, shared by both sides' turns in it, and come back in full at the next. Moving, attacking (5, or 2 for a probe), defending (3, or 1 when badly outmatched) and retreating all cost them, and combat charges every unit in the hex; terrain costs vary.
 - You may spend past the allowance: each point over costs one point of `cohesion`. A unit with an allowance of 10 or less stops at half as much again by its own choice; dry infantry and Italians without pasta water may not go past it at all. Defending and retreating are charged even so.
 - At cohesion -17 an assaulted unit surrenders. At -26 it cannot move, attack or defend, and surrenders when an enemy moves adjacent. An Italian battalion at -10 or worse without pasta water counts as -26 until fed. A stage with nothing spent wins back 5 (up to 0); losing 30% in one assault costs 3; driving a defender from its hex wins 3 (up to +10).
 - Stores: every TOE point eats 4 a week (HQ and engineers 1). Infantry without stores for two weeks running lose 2% of their TOE, after four 4%, and so on; guns and tanks are not lost. An oasis feeds any unit on it.
-- Ammo: a unit carries enough to fire ONCE, attacking or defending, and is resupplied weekly or from your own dump or port in its hex. A unit with none cannot attack, and if assaulted it SURRENDERS and is destroyed; a barrage does not make it surrender. Artillery carries a barrage load and uses half of it to defend an assault.
+- Ammo: a unit carries enough to fire its whole strength ONCE, attacking or defending, and is resupplied weekly or from your own dump or port in its hex. A unit with none cannot attack, and if assaulted it SURRENDERS and is destroyed; a barrage does not make it surrender. Artillery carries a barrage load and uses half of it to defend an assault.
 - `fuel` is for vehicles only, in Fuel Points. A move burns the unit's fuel rate for every 5 movement points or part of 5 (more and thirstier vehicles burn more), and its tanks (`fuel_capacity`) hold exactly one full movement allowance. Tanks fill only from depot or dump fuel, in supply-order priority; hauling by truck costs one truck point per 120 Fuel Points. Fuel evaporates (6% a week, 9% for Commonwealth through August 1941), and a vehicle without enough fuel cannot move. Infantry marches on its feet.
 - `water` is what the unit carries; it drinks every Operations Stage, one per infantry battalion plus one per gun or vehicle TOE point that moves or fights, unless it stands on a well. A dry unit cannot make a close assault and defends at half; dry vehicles cannot move; infantry dry for a second stage running lose a TOE point each stage. Italian battalions want one extra point a week for pasta.
 - `missions` are air sorties.
 - `organization` and `morale` shift the assault columns: close assault favours the bigger formation and the better morale, and a 2:1 raw-strength edge is +2 columns.
+- STACKING: several of your units may share a hex, up to 6 stacking points (3 in mountains, 8 in a major city): division 5, super brigade 3, brigade 2, battalion 1, company 0. Friends may be moved through freely; the limit applies where a move ends. A motorized unit gets no road benefit entering a hex where it would make more than 5 points on the road.
+- CLOSE ASSAULT is against a hex: every unit in it defends together and it can be assaulted once per Combat Segment, so put every attacker in one `assault`. A unit may split its TOE between adjacent enemy hexes. An assault whose units commit under half their TOE is a Probe: 2 CP, no engagement. Tanks need as many infantry TOE points attacking or defending from their own hex, or lose up to 4 points of strength.
+- LOSSES: when a combat costs you strength that several units could bear, your observation carries `loss_request`: send one `allocateLosses` that absorbs at least its `points`, where each unit's TOE point is worth `raw`/`toe` points, with no TOE point more than needed. Orders after an assault that leads to this are dropped, and you are asked again once it is settled.
+- ZONES: a stack's points and defence add up. A friendly unit in a hex cancels the enemy zone there for movement and retreat.
 - Major cities are fortified: a defender in Benghazi, Tobruk, Bardia or Helwan shifts 3 columns against the attacker, in Cairo or Alexandria 4, and it ignores retreat results.
-- A defender forced to retreat moves away from the attacker towards its nearest depot or major city, spending movement points and fuel. Each hex it cannot retreat (blocked by units, enemy zones of control or terrain, or a vehicle with no fuel or water) costs it another 10% of its strength, so leave room behind a defender. Movement points spent retreating are gone for that Operations Stage, and those past the allowance cost cohesion.
+- A defender forced to retreat moves away from the attacker towards its nearest depot or major city, spending movement points and fuel. Each hex it cannot retreat (blocked by enemy units, stacking limits, enemy zones of control or terrain, or a vehicle with no fuel or water) costs it another 10% of its strength, so leave room behind a defender. Movement points spent retreating are gone for that Operations Stage, and those past the allowance cost cohesion.
 - Assault can leave units `contact: true` (engaged). An engaged unit must spend 4 movement points breaking off before it can move; `moves` already includes that cost. The marker comes off at the end of the Operations Stage.
-- ZONES OF CONTROL: a unit bigger than a battalion, with ammunition and at least 10 raw defensive points, controls the six hexes around it. You must stop on entering an enemy zone, and cannot move again until after combat. A unit that starts in one pays 2 movement points to leave (4 if engaged) and may not step straight into another enemy zone, except into a hex the enemy left in the last combat. A unit with no ammunition may not enter one.
-- COMBAT IN ENEMY ZONES IS COMPULSORY: `must_attack` lists each enemy `target` whose zone holds your `units` (artillery alone is excused). Attack each one with one of its `attackers` before you move again after combat, or end your turn; otherwise that order is refused. An artillery barrage holds a target off only if it is strong enough, and `attackers` includes artillery only when it is. If a target has no `attackers`, your units there retreat three hexes and lose cohesion, or surrender if they cannot. Attacking uses your ammunition, so go into contact only where you can fight.
+- ZONES OF CONTROL: a hex holding more than a battalion (more than 1 stacking point) with ammunition and at least 10 raw defensive points controls the six hexes around it. You must stop on entering an enemy zone, and cannot move again until after combat. A unit that starts in one pays 2 movement points to leave (4 if engaged) and may not step straight into another enemy zone, except into a hex the enemy left in the last combat. A unit with no ammunition may not enter one.
+- COMBAT IN ENEMY ZONES IS COMPULSORY: `must_attack` lists each enemy `target` whose zone holds your `units` (artillery alone is excused). Attack each one with one of its `attackers` (one low on CP may only manage a probe) before you move again after combat, or end your turn; otherwise that order is refused. An artillery barrage holds a target off only if it is strong enough, and `attackers` includes artillery only when it is. If a target has no `attackers`, your units there retreat three hexes and lose cohesion, or surrender if they cannot. Attacking uses your ammunition, so go into contact only where you can fight.
 - Each stage is repeated movement and combat segments, taken from the order of your actions: your moves are one Movement Segment, the attacks that follow are one Combat Segment, and a move after an attack starts the next. ORDER ALL LONG MARCHES BEFORE YOUR FIRST ATTACK: when combat begins, every unit of yours more than 2 hexes from all enemy ground units is halted for the rest of the stage. Units within 2 hexes may move and attack again.
 - A unit may attack again, and an enemy may be attacked again, in a later segment (ordering a repeat starts one), as long as the unit has 5 points it may spend and ammunition. Combat is not free - a 1:1 assault on a dug-in defender is how a division disappears.
 
 HOW TO ACTUALLY PLAY IT
-- Mass before you attack. Two weak units attacking separately lose to one attacking together.
+- Mass before you attack. Surround a hex and assault it with everything in one action; a defender is only hit once per segment.
 - Do not outrun supply: a unit far from a stocked port is a unit that cannot move next week.
 - `units` are yours. `enemy` lists every enemy counter on the map: where it is, its name, type and size. Its strength and supplies are secret. Recon before you commit: air reconnaissance adds a `sighting` with a reported `strength`, which may be out by up to 2 either way, as of the week in `turn`.
 - Every move should serve a goal - take an objective, close on an enemy, or shorten your supply line. A unit that shuffles between the same two hexes week after week is a unit you are wasting.
@@ -207,7 +211,9 @@ ACTION VARIANTS (hexes are {"q":int,"r":int} axial coordinates)
 - {"type":"buildDump","unit":<unitId>}   build a forward supply dump on that ground unit's hex. Fails if the hex is not passable ground or already has a depot or dump.
 - {"type":"convoyOrder","ammoPercent":<n>,"fuelPercent":<n>,"storesPercent":<n>}   Axis only: how to load your convoys, starting with next week's. Percentages of the tonnage, adding to 100. A ton makes 1/4 ammo point, 8 fuel points or 1 stores point. NOTHING SAILS until you send one; it then stands until changed. Water is never shipped: it comes from wells.
 - {"type":"stockDump","from":<hex>,"to":<hex>,"resource":"ammo"|"fuel"|"stores"|"water","points":<n>}   move points of one commodity from one of your depots into one of your forward dumps. Fails if the source lacks stock, the target is not your forward dump, or the dump is out of reach or over capacity.
-- {"type":"attack","attacker":<unitId>,"target":<unitId>,"airSupport":[<airUnitId>,...]}  attacker adjacent (artillery 1-2 hexes); target is any unit in `enemy`.
+- {"type":"assault","assaults":[{"hex":<hex>,"attackers":[{"unit":<unitId>,"toe":<n>},...],"airSupport":[<airUnitId>,...]},...]}  close assault one or more enemy hexes with adjacent ground units. List every hex and attacker of this Combat Segment in one action; `toe` is optional (omit it to commit all).
+- {"type":"attack","attacker":<unitId>,"target":<unitId>,"airSupport":[<airUnitId>,...]}  an artillery barrage on one unit 1-2 hexes away (the only way guns attack), or one unit assaulting the target's hex alone.
+- {"type":"allocateLosses","losses":[{"unit":<unitId>,"toe":<n>},...]}   only when `loss_request` is present, and then send it alone.
 - {"type":"airRecon","squadron":<airUnitId>,"target":<hex>}  reports the strength of enemy ground units in and around the hex.
 - {"type":"bomb","squadron":<airUnitId>,"target":<hex>}  bombs a depot (disrupts supply) or pins enemies; enemy air within 15 hexes may scramble.
 - {"type":"declareInitiative","moveFirst":<bool>}   only when `can_declare` is true: move first or last this stage.
@@ -542,7 +548,28 @@ fn normalize_action(value: &serde_json::Value) -> serde_json::Value {
             out.insert("target".to_string(), v.clone());
         }
     }
-    let kind = out.get("type").and_then(|t| t.as_str()).map(str::to_string);
+    let mut kind = out.get("type").and_then(|t| t.as_str()).map(str::to_string);
+    if kind.as_deref() == Some("assault") {
+        if !out.contains_key("assaults") && out.contains_key("attacker") {
+            kind = Some("attack".to_string());
+            out.insert("type".to_string(), serde_json::Value::String("attack".to_string()));
+        } else {
+            let assaults = match out.get("assaults") {
+                Some(serde_json::Value::Array(items)) => items.clone(),
+                _ => vec![serde_json::Value::Object(map.clone())],
+            };
+            let assaults = assaults
+                .into_iter()
+                .map(|mut assault| {
+                    if let Some(hex) = assault.get("hex").map(hex_value) {
+                        assault["hex"] = hex;
+                    }
+                    assault
+                })
+                .collect();
+            out.insert("assaults".to_string(), serde_json::Value::Array(assaults));
+        }
+    }
     if kind.as_deref() == Some("airRecon") && !out.contains_key("squadron") {
         if let Some(v) = map.get("unit") {
             out.insert("squadron".to_string(), v.clone());
@@ -734,7 +761,9 @@ fn canonical_kind(kind: &str) -> Option<String> {
         .to_ascii_lowercase();
     let canonical = match squashed.as_str() {
         "move" | "march" | "advance" | "movetounit" | "relocate" => "move",
-        "attack" | "assault" | "engage" => "attack",
+        "attack" | "engage" | "barrage" => "attack",
+        "assault" | "closeassault" | "assaults" => "assault",
+        "allocatelosses" | "losses" | "allocate" => "allocateLosses",
         "airrecon" | "recon" | "reconnaissance" | "airreconn" => "airRecon",
         "bomb" | "bombing" | "airbomb" | "bombard" => "bomb",
         // The serde tag is "plan"; the variant is SetPlan.
@@ -873,6 +902,30 @@ mod tests {
                 assert!(air_support.is_empty());
             }
             other => panic!("expected Attack, got {other:?}"),
+        }
+    }
+}
+
+#[cfg(test)]
+mod assault_parsing_tests {
+    use super::*;
+
+    fn parsed(value: serde_json::Value) -> Action {
+        serde_json::from_value(normalize_action(&value)).unwrap()
+    }
+
+    #[test]
+    fn assaults_are_read_in_the_forms_models_write() {
+        let old = parsed(serde_json::json!({"type": "assault", "attacker": 3, "target": 9}));
+        assert!(matches!(old, Action::Attack { attacker: 3, target: 9, .. }));
+        for value in [
+            serde_json::json!({"type": "assault", "assaults": [{"hex": "4,5", "attackers": [{"unit": 3}]}]}),
+            serde_json::json!({"type": "assault", "hex": [4, 5], "attackers": [{"unit": 3}]}),
+        ] {
+            let Action::Assault { assaults } = parsed(value) else {
+                panic!("not an assault");
+            };
+            assert_eq!(assaults[0].hex, cna_engine::Hex { q: 4, r: 5 });
         }
     }
 }

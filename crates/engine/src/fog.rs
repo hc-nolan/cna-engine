@@ -224,6 +224,10 @@ pub struct Observation {
     /// listed retreat.
     #[serde(default)]
     pub must_attack: Vec<crate::rules::MustAttack>,
+    /// §15.83: losses the viewer must share among its units now, with
+    /// `allocateLosses`; nothing else is accepted until it does.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub loss_request: Option<crate::rules::LossRequest>,
     pub game_over: bool,
     pub winner: Option<Side>,
     /// Compact terrain grid (offset rows, char codes). Fog-of-war hides units,
@@ -354,6 +358,9 @@ impl GameState {
             return None;
         }
         let mut event = event.clone();
+        if let Event::Attack { losses, .. } = &mut event {
+            losses.retain(|l| owns(&l.unit));
+        }
         if let Event::Attack { attacker, defender, attacker_losses, defender_losses, .. }
         | Event::AirCombat { attacker, defender, attacker_losses, defender_losses, .. } = &mut event
         {
@@ -518,7 +525,9 @@ impl GameState {
         let (terrain, tr, tc) = self.terrain_window(side, 20);
 
         let mut moves = Vec::new();
-        for u in self.units.values() {
+        // Nothing moves while a combat waits on a choice of losses.
+        let waiting = self.loss_request().is_some();
+        for u in self.units.values().filter(|_| !waiting) {
             if u.side != side || u.eliminated() {
                 continue;
             }
@@ -541,7 +550,8 @@ impl GameState {
             viewer: side,
             initiative: self.initiative,
             can_declare: self.declaring && side == self.active,
-            must_attack: if side == self.active {
+            loss_request: self.loss_request().filter(|r| r.side == side).cloned(),
+            must_attack: if side == self.active && !waiting {
                 self.must_attack(side)
             } else {
                 Vec::new()
@@ -752,14 +762,17 @@ impl GameState {
         // to the named hex keeps the intent ("go there") and turns a refusal into a
         // partial move, which is what a staff officer would do.
         let mut closest: Option<(i32, u32, Vec<Hex>)> = None;
-        let controlled = self.enemy_zoc(u.side);
+        let controlled = self.movement_zoc(u);
         while let Some((hex, cp, path)) = queue.pop_front() {
-            if hex == destination && !self.occupied_by_any(hex) {
+            if hex == destination && self.fits(u, hex) {
                 return Some(path);
             }
             // Falling short must not put a unit in an enemy zone it did not ask
             // for.
-            if hex != start && (!controlled.contains(&hex) || controlled.contains(&destination)) {
+            if hex != start
+                && self.fits(u, hex)
+                && (!controlled.contains(&hex) || controlled.contains(&destination))
+            {
                 let distance = hex.distance(destination);
                 let better = match &closest {
                     None => true,
@@ -773,12 +786,12 @@ impl GameState {
             }
             for next in hex.neighbors() {
                 if !self.map.enterable(next)
-                    || self.occupied_by_any(next)
+                    || self.enemy_occupies(next, u.side)
                     || self.zoc_bars(u, &controlled, hex, next).is_some()
                 {
                     continue;
                 }
-                let total = cp + self.map.entry_cost(next, mobile) as u32;
+                let total = cp + u32::from(self.step_cost(u, next));
                 if total > budget {
                     continue;
                 }
@@ -942,11 +955,16 @@ impl GameState {
         // Cheapest route first, so each hex is settled once. A step's cost
         // depends only on the hex entered, so the cheapest route is also the one
         // the CP limits are most likely to allow.
-        let occupied: HashSet<Hex> = self.units.values().filter_map(|u| u.hex).collect();
+        let enemies: HashSet<Hex> = self
+            .units
+            .values()
+            .filter(|u| u.side != unit.side)
+            .filter_map(|u| u.hex)
+            .collect();
         // Each hex's cost, hexes marched and the hex before it.
         let mut best: HashMap<Hex, (u32, u32, Hex)> = HashMap::from([(start, (0, 0, start))]);
         let mut queue = BinaryHeap::from([Reverse((0u32, 0u32, start.q, start.r))]);
-        let controlled = self.enemy_zoc(unit.side);
+        let controlled = self.movement_zoc(unit);
         while let Some(Reverse((cp, len, q, r))) = queue.pop() {
             let hex = Hex { q, r };
             if best[&hex].0 < cp {
@@ -954,12 +972,12 @@ impl GameState {
             }
             for next in hex.neighbors() {
                 if !self.map.enterable(next)
-                    || occupied.contains(&next)
+                    || enemies.contains(&next)
                     || self.zoc_bars(unit, &controlled, hex, next).is_some()
                 {
                     continue;
                 }
-                let step = self.map.entry_cost(next, mobile);
+                let step = self.step_cost(unit, next);
                 let total = cp + u32::from(step);
                 if step == u8::MAX
                     || best.get(&next).is_some_and(|&(known, ..)| known <= total)
@@ -995,7 +1013,9 @@ impl GameState {
             .min_by_key(|&(_, distance)| distance));
         let mut reached: Vec<(MoveOption, u32)> = best
             .iter()
-            .filter(|&(&hex, &(cp, ..))| hex != start && (!mobile || unit.fuel_for(cp) <= unit.fuel))
+            .filter(|&(&hex, &(cp, ..))| {
+                hex != start && self.fits(unit, hex) && (!mobile || unit.fuel_for(cp) <= unit.fuel)
+            })
             .map(|(&hex, &(cp, len, _))| {
                 let option = MoveOption {
                     to: hex,
@@ -1046,12 +1066,12 @@ impl GameState {
         };
         let mobile = unit.kind.is_mobile();
         let break_off = u32::from(self.break_off_cost(unit));
-        let controlled = self.enemy_zoc(unit.side);
+        let controlled = self.movement_zoc(unit);
         !(mobile && unit.dry)
             && start.neighbors().into_iter().any(|next| {
-                let step = self.map.entry_cost(next, mobile);
+                let step = self.step_cost(unit, next);
                 self.map.enterable(next)
-                    && !self.occupied_by_any(next)
+                    && !self.enemy_occupies(next, unit.side)
                     && self.zoc_bars(unit, &controlled, start, next).is_none()
                     && step != u8::MAX
                     && (!mobile || unit.fuel_for(u32::from(step)) <= unit.fuel)
@@ -1145,6 +1165,9 @@ mod event_visibility_tests {
             result: String::new(),
             attacker_losses: Some(1),
             defender_losses: Some(2),
+            attackers: vec![first(Side::Allied)],
+            defenders: vec![first(Side::Axis)],
+            losses: vec![],
         };
         let Some(Event::Attack { attacker_losses, defender_losses, .. }) =
             state.event_for(&attack, Side::Axis)
