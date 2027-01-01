@@ -720,7 +720,7 @@ fn a_held_enemy_must_be_attacked_before_the_turn_ends() {
     let (mut state, axis, allied, ..) = facing(1);
     assert_eq!(
         state.must_attack(Side::Axis),
-        vec![MustAttack { target: allied, units: vec![axis], attackers: vec![axis] }]
+        vec![MustAttack { hex: state.units[&allied].hex.unwrap(), target: allied, units: vec![axis], attackers: vec![axis] }]
     );
     assert_eq!(refusal(&state, &Action::EndTurn), Some(ActionErrorKind::MustAttack));
     let attack = Action::Attack { attacker: axis, target: allied, air_support: Vec::new() };
@@ -830,4 +830,105 @@ fn a_retreat_for_want_of_an_attack_releases_the_engaged_enemy() {
     }
     state.apply(Side::Axis, &Action::ForceEndTurn).unwrap();
     assert!(!state.units[&allied].contact);
+}
+
+impl GameState {
+    pub(crate) fn occupied_by_any(&self, hex: Hex) -> bool {
+        self.units.values().any(|u| u.hex == Some(hex))
+    }
+}
+
+/// A friendly ground unit of `of`'s side put next to it, both on open desert
+/// with nobody else near.
+fn friends() -> (GameState, UnitId, UnitId) {
+    let mut state = GameState::new(default_scenario(), 7);
+    let side = state.active;
+    let mut ids: Vec<UnitId> = state
+        .units
+        .values()
+        .filter(|u| u.side == side && u.kind.is_mobile())
+        .map(|u| u.id)
+        .collect();
+    ids.sort_unstable();
+    let (a, b) = (ids[0], ids[1]);
+    let here = state.units[&a].hex.unwrap();
+    for unit in state.units.values_mut() {
+        if unit.id != a && unit.id != b {
+            unit.hex = None;
+        }
+    }
+    for hex in here.neighbors().into_iter().chain([here]) {
+        state.map.get_mut(hex).unwrap().terrain = Terrain::Clear;
+        state.map.roads.retain(|&h| h != hex);
+        state.map.cities.retain(|&(h, _)| h != hex);
+    }
+    let there = here.neighbors()[0];
+    state.units.get_mut(&b).unwrap().hex = Some(there);
+    (state, a, b)
+}
+
+#[test]
+fn a_unit_joins_a_friend_within_the_stacking_limit() {
+    let (mut state, a, b) = friends();
+    let side = state.active;
+    let (from, to) = (state.units[&a].hex.unwrap(), state.units[&b].hex.unwrap());
+    let order = Action::Move { unit: a, path: vec![from, to] };
+    state.units.get_mut(&a).unwrap().organization = Organization::Division;
+    state.units.get_mut(&b).unwrap().organization = Organization::Brigade;
+    let refused = state.validate(side, &order).unwrap_err();
+    assert!(refused.message.contains("at most 6"), "{refused}");
+    assert!(state.move_options(a).iter().all(|o| o.to != to));
+
+    state.units.get_mut(&b).unwrap().organization = Organization::Battalion;
+    state.apply(side, &order).unwrap();
+    assert_eq!(state.units[&a].hex, state.units[&b].hex);
+}
+
+#[test]
+fn a_unit_moves_through_a_full_hex() {
+    let (mut state, a, b) = friends();
+    let side = state.active;
+    for id in [a, b] {
+        state.units.get_mut(&id).unwrap().organization = Organization::Division;
+    }
+    let (from, through) = (state.units[&a].hex.unwrap(), state.units[&b].hex.unwrap());
+    let beyond = through
+        .neighbors()
+        .into_iter()
+        .find(|h| h.distance(from) == 2)
+        .unwrap();
+    state.map.get_mut(beyond).unwrap().terrain = Terrain::Clear;
+    let order = Action::Move { unit: a, path: vec![from, through, beyond] };
+    state.apply(side, &order).unwrap();
+    assert_eq!(state.units[&a].hex, Some(beyond));
+}
+
+#[test]
+fn a_crowded_road_gives_no_road_benefit() {
+    let (mut state, a, b) = friends();
+    let road = state.units[&b].hex.unwrap();
+    state.map.get_mut(road).unwrap().terrain = Terrain::Road;
+    for id in [a, b] {
+        state.units.get_mut(&id).unwrap().organization = Organization::Brigade;
+    }
+    assert_eq!(state.step_cost(&state.units[&a], road), 1);
+    state.units.get_mut(&b).unwrap().organization = Organization::Division;
+    assert_eq!(state.step_cost(&state.units[&a], road), Terrain::Clear.move_cost(true));
+}
+
+#[test]
+fn two_stacked_battalions_exert_a_zone_of_control() {
+    let (mut state, a, b) = friends();
+    let side = state.units[&a].side;
+    let hex = state.units[&a].hex.unwrap();
+    for id in [a, b] {
+        let unit = state.units.get_mut(&id).unwrap();
+        unit.organization = Organization::Battalion;
+        unit.raw_def = 10;
+        unit.strength = unit.max_strength;
+    }
+    let next = state.units[&b].hex.unwrap();
+    assert!(!state.in_enemy_zoc(next, side.other()), "one battalion exerts none");
+    state.units.get_mut(&b).unwrap().hex = Some(hex);
+    assert!(state.in_enemy_zoc(next, side.other()));
 }

@@ -415,6 +415,8 @@ impl GameState {
             .filter(|&hex| self.depot_owner(hex) != Some(unit.side.other()))
             .min_by_key(|&hex| (start.distance(hex), hex.r, hex.q));
 
+        let zoc = self.movement_zoc(unit);
+
         // One pass per hex marched, keeping the cheapest route to each hex.
         let mut seen: BTreeMap<(i16, i16), u32> = BTreeMap::from([((start.r, start.q), 0)]);
         let mut frontier = vec![(start, 0u32, Vec::new())];
@@ -423,16 +425,17 @@ impl GameState {
             let mut next: BTreeMap<(i16, i16), (Hex, u32, Vec<Hex>)> = BTreeMap::new();
             for (hex, cp, path) in frontier {
                 for to in hex.neighbors() {
+                    // §9.35: not through a hex in violation of stacking.
                     // §10.26: a friendly unit negates the zone over its hex.
-                    let friend = !combat && self.occupied_by(unit.side, to);
                     if to.distance(enemy) < hex.distance(enemy)
                         || !self.map.enterable(to)
-                        || (!friend
-                            && (self.occupied_by_any(to) || (zones && self.in_enemy_zoc(to, unit.side))))
+                        || self.enemy_occupies(to, unit.side)
+                        || !self.fits(unit, to)
+                        || (zones && zoc.contains(&to))
                     {
                         continue;
                     }
-                    let cost = self.map.entry_cost(to, motorized);
+                    let cost = self.step_cost(unit, to);
                     let total = cp + u32::from(cost);
                     let key = (to.r, to.q);
                     // §49.13: a retreat burns fuel like any other movement.
@@ -452,7 +455,7 @@ impl GameState {
                 let short = shortfall(*hex);
                 let toward = refuge.map_or(0, |r| hex.distance(r));
                 let rank = (short, path.len(), toward, *cp, hex.r, hex.q);
-                if short < wanted && !self.occupied_by_any(*hex) && best.as_ref().is_none_or(|(known, _)| rank < *known) {
+                if short < wanted && best.as_ref().is_none_or(|(known, _)| rank < *known) {
                     best = Some((rank, path.clone()));
                 }
             }

@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 mod air;
 mod combat;
 mod movement;
+mod stacking;
 mod supply_orders;
 mod zoc;
 
@@ -185,14 +186,6 @@ impl GameState {
     // ---- air ----
 
     // ---- shared helpers ----
-
-    pub(crate) fn occupied_by_any(&self, hex: Hex) -> bool {
-        self.units.values().any(|u| !u.eliminated() && u.hex == Some(hex))
-    }
-
-    fn occupied_by(&self, side: Side, hex: Hex) -> bool {
-        self.units.values().any(|u| u.side == side && u.hex == Some(hex))
-    }
 }
 
 #[cfg(test)]
