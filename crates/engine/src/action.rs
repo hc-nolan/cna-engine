@@ -19,6 +19,32 @@ pub struct TruckAssignment {
     pub points: u32,
 }
 
+/// A unit's share of one Close Assault (§15.16, §15.25).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Commitment {
+    pub unit: UnitId,
+    /// TOE Strength Points committed; absent means all not committed elsewhere.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub toe: Option<u8>,
+}
+
+/// One enemy hex and everyone assaulting it (§15.24).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Assault {
+    pub hex: Hex,
+    pub attackers: Vec<Commitment>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub air_support: Vec<UnitId>,
+}
+
+/// TOE Strength Points one unit gives up (§15.83).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ToeLoss {
+    pub unit: UnitId,
+    pub toe: u8,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum Action {
@@ -32,6 +58,11 @@ pub enum Action {
         #[serde(default)]
         air_support: Vec<UnitId>,
     },
+    /// Every Close Assault of a Combat Segment, announced together and
+    /// resolved in order (§15.22). `attack` is the one-unit form.
+    Assault { assaults: Vec<Assault> },
+    /// Which units absorb a combat's losses, answering `loss_request`.
+    AllocateLosses { losses: Vec<ToeLoss> },
     /// Recon a hex with an air squadron, revealing enemy units there.
     AirRecon { squadron: UnitId, target: Hex },
     /// Bomb an enemy depot (disrupts supply) or pin enemy units in a hex.

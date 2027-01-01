@@ -8,7 +8,7 @@ import { describeTruckOrder, depotNameOf, hexDistance, whereabouts, worldX, worl
 import type { Campaign, FrameUnit } from './campaign.ts';
 import type { Hex, Resource, SupplyStock, TruckAssignment } from './types';
 
-export type OrderKind = 'move' | 'plan' | 'attack' | 'airRecon' | 'bomb' | 'supplyOrder' | 'truckOrder' | 'buildDump' | 'stockDump' | 'convoyOrder' | 'declareInitiative' | 'pass' | 'endTurn';
+export type OrderKind = 'move' | 'plan' | 'attack' | 'losses' | 'airRecon' | 'bomb' | 'supplyOrder' | 'truckOrder' | 'buildDump' | 'stockDump' | 'convoyOrder' | 'declareInitiative' | 'pass' | 'endTurn';
 
 export interface PlanOrder {
   kind: OrderKind;
@@ -42,7 +42,8 @@ type Json = Record<string, unknown>;
 
 const KINDS: Record<string, OrderKind> = {
   move: 'move', march: 'move', advance: 'move', movetounit: 'move', relocate: 'move',
-  attack: 'attack', assault: 'attack', engage: 'attack',
+  attack: 'attack', assault: 'attack', engage: 'attack', barrage: 'attack', closeassault: 'attack',
+  allocatelosses: 'losses',
   airrecon: 'airRecon', recon: 'airRecon', reconnaissance: 'airRecon', airreconn: 'airRecon',
   bomb: 'bomb', bombing: 'bomb', airbomb: 'bomb', bombard: 'bomb',
   plan: 'plan', setplan: 'plan', intent: 'plan', setobjective: 'plan',
@@ -85,6 +86,21 @@ function asTarget(value: unknown): PlanOrder['target'] {
   return typeof q === 'number' && typeof r === 'number' ? { q, r } : null;
 }
 
+/** An assault is one attack order for each unit in each hex. */
+function asOrders(o: Json): PlanOrder[] {
+  const parts: Json[] = Array.isArray(o.assaults)
+    ? (o.assaults as Json[]).flatMap((assault) =>
+        (Array.isArray(assault?.attackers) ? (assault.attackers as Json[]) : []).map((attacker) => ({
+          type: 'attack',
+          attacker: attacker?.unit,
+          target: assault.hex,
+          airSupport: assault.airSupport,
+        })),
+      )
+    : [o];
+  return parts.map(asOrder).filter((order): order is PlanOrder => order !== null);
+}
+
 function asOrder(o: Json): PlanOrder | null {
   const named = [o.type, o.action, o.kind, o.name, o.command].find((v) => typeof v === 'string') as string | undefined;
   const key = (named ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -107,8 +123,15 @@ function asOrder(o: Json): PlanOrder | null {
       ? [{ unit: o.unit ?? o.unitId ?? o.unit_id, route: o.route ?? o.depot ?? o.hex, points: o.points }]
       : listed;
   const items = rawAssignments == null ? [] : Array.isArray(rawAssignments) ? rawAssignments : [rawAssignments];
+  const lost = kind === 'losses' && Array.isArray(o.losses) ? (o.losses as Json[]) : [];
   const assignments =
-    kind === 'truckOrder'
+    kind === 'losses'
+      ? lost.flatMap((item) => {
+          const unit = asId(item?.unit);
+          const points = asNumber(item?.toe);
+          return unit !== null && points !== null ? [{ unit, points }] : [];
+        })
+      : kind === 'truckOrder'
       ? items
           .map((item): TruckAssignment | null => {
             if (!item || typeof item !== 'object') return null;
@@ -182,7 +205,7 @@ function looksLikePlan(text: string, start: number): boolean {
 function wrapperProse(value: unknown): string {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return '';
   const obj = value as Json;
-  if (asOrder(obj)) return '';
+  if (asOrders(obj).length) return '';
   return Object.entries(obj)
     .filter(([key, v]) => !ACTION_KEYS.has(key) && typeof v === 'string')
     .map(([, v]) => (v as string).trim())
@@ -197,9 +220,7 @@ function ordersInValue(value: unknown): PlanOrder[] {
     : value && typeof value === 'object'
       ? (Object.entries(value as Json).find(([key, v]) => ACTION_KEYS.has(key) && Array.isArray(v))?.[1] as unknown[] | undefined) ?? []
       : [];
-  return items
-    .map((item) => (item && typeof item === 'object' ? asOrder(item as Json) : null))
-    .filter((order): order is PlanOrder => order !== null);
+  return items.flatMap((item) => (item && typeof item === 'object' ? asOrders(item as Json) : []));
 }
 
 interface PlanBlock {
@@ -229,8 +250,7 @@ function ordersInPartial(text: string, start: number): PlanOrder[] {
     else if (c === '}' && starts.length) {
       const begin = starts.pop()!;
       try {
-        const order = asOrder(JSON.parse(text.slice(begin, i + 1)) as Json);
-        if (order) orders.push(order);
+        orders.push(...asOrders(JSON.parse(text.slice(begin, i + 1)) as Json));
       } catch {
         // Not JSON, so not an order.
       }
@@ -257,8 +277,8 @@ function parseBlock(slice: string): { list: boolean; orders: PlanOrder[]; commen
     const orders = ordersInValue(obj);
     return orders.length ? { list: true, orders, commentary: wrapperProse(obj) } : null;
   }
-  const order = asOrder(obj);
-  return order ? { list: false, orders: [order], commentary: '' } : null;
+  const single = asOrders(obj);
+  return single.length ? { list: false, orders: single, commentary: '' } : null;
 }
 
 interface PlanScan {
@@ -386,12 +406,14 @@ export function describePlan(campaign: Campaign | null, turn: number, orders: Pl
     else if (kind === 'attack') {
       line.text = `Attack ${place(target)}`;
       if (airSupport.length) line.text += `, with air support from ${airSupport.map(nameOf).join(' and ')}`;
+    } else if (kind === 'losses') {
+      line.text = `Take losses: ${assignments.map((a) => `${a.points} from ${nameOf(a.unit!)}`).join(', ')}`;
     } else if (kind === 'airRecon') line.text = `Scout ${place(target)}`;
     else if (kind === 'bomb') line.text = `Bomb ${place(target)}`;
     else if (kind === 'pass') line.text = 'Pass';
     else line.text = kind === 'endTurn' ? 'End the week' : kind === 'truckOrder' ? 'Truck order' : 'Supply order';
 
-    const sideLevel = kind === 'supplyOrder' || kind === 'truckOrder' || kind === 'stockDump' || kind === 'convoyOrder' || kind === 'declareInitiative' || kind === 'pass' || kind === 'endTurn';
+    const sideLevel = kind === 'losses' || kind === 'supplyOrder' || kind === 'truckOrder' || kind === 'stockDump' || kind === 'convoyOrder' || kind === 'declareInitiative' || kind === 'pass' || kind === 'endTurn';
     const owner = sideLevel ? null : id;
     const last = groups[groups.length - 1];
     if (last && owner !== null && last.id === owner) last.lines.push(line);

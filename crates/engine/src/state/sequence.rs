@@ -301,6 +301,7 @@ impl GameState {
         let side = self.active;
         for unit in self.units.values_mut() {
             unit.defence_cp = 0;
+            unit.attack_cp = 0;
             unit.has_attacked = false;
             unit.assaulted = false;
             unit.halted = false;
@@ -332,6 +333,7 @@ impl GameState {
             .collect();
         for unit in self.units.values_mut() {
             unit.defence_cp = 0;
+            unit.attack_cp = 0;
             unit.has_attacked = false;
             unit.assaulted = false;
             unit.zoc_stopped = false;

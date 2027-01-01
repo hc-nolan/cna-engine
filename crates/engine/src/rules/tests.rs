@@ -496,7 +496,8 @@ fn losing_thirty_per_cent_in_an_assault_earns_three_dp() {
     for seed in 0..60 {
         let (state, allied, axis) = assault(|state, allied, axis| {
             state.rng = Rng::new(seed);
-            unit(state, axis).raw_off = 1;
+            let u = unit(state, axis);
+            u.raw_off = u16::from(u.max_strength);
             unit(state, allied).raw_def = 200;
         });
         let (a, d) = (&state.units[&axis], &state.units[&allied]);
@@ -931,4 +932,125 @@ fn two_stacked_battalions_exert_a_zone_of_control() {
     assert!(!state.in_enemy_zoc(next, side.other()), "one battalion exerts none");
     state.units.get_mut(&b).unwrap().hex = Some(hex);
     assert!(state.in_enemy_zoc(next, side.other()));
+}
+
+/// Two Allied brigades beside one Axis division, ready to fight.
+fn two_on_one() -> (GameState, UnitId, UnitId, UnitId) {
+    let (mut state, a, b) = friends();
+    let side = state.active;
+    let hex = state.units[&b].hex.unwrap();
+    let enemy = GameState::new(default_scenario(), 7)
+        .units
+        .values()
+        .filter(|u| u.side != side && u.kind != UnitType::Air)
+        .map(|u| u.id)
+        .min()
+        .unwrap();
+    let from = state.units[&a].hex.unwrap();
+    // `b` joins `a`, and the enemy takes the hex `b` left.
+    state.units.get_mut(&b).unwrap().hex = Some(from);
+    state.units.get_mut(&enemy).unwrap().hex = Some(hex);
+    for id in [a, b, enemy] {
+        let unit = state.units.get_mut(&id).unwrap();
+        unit.kind = UnitType::Infantry;
+        unit.organization = Organization::Brigade;
+        unit.strength = 10;
+        unit.max_strength = 10;
+        unit.raw_off = 100;
+        unit.raw_def = 100;
+        unit.ammo_rate = 10;
+        unit.sync_fuel();
+        unit.ammo = unit.ammo_capacity;
+    }
+    (state, a, b, enemy)
+}
+
+fn assault_on(state: &GameState, enemy: UnitId, units: &[(UnitId, Option<u8>)]) -> Action {
+    Action::Assault {
+        assaults: vec![Assault {
+            hex: state.units[&enemy].hex.unwrap(),
+            attackers: units.iter().map(|&(unit, toe)| Commitment { unit, toe }).collect(),
+            air_support: Vec::new(),
+        }],
+    }
+}
+
+#[test]
+fn losses_wait_for_the_player_who_has_a_choice() {
+    let mut asked = 0;
+    for seed in 0..40 {
+        let (mut state, a, b, enemy) = two_on_one();
+        state.rng = Rng::new(seed);
+        let side = state.active;
+        state.apply(side, &assault_on(&state, enemy, &[(a, None), (b, None)])).unwrap();
+        let Some(request) = state.loss_request().cloned() else {
+            continue;
+        };
+        asked += 1;
+        // The lone defender has nothing to choose; only the attacker is asked.
+        assert_eq!(request.side, side);
+        assert_eq!(state.to_act(), side);
+        assert!(state.apply(side, &Action::EndTurn).is_err());
+        let none = Action::AllocateLosses { losses: Vec::new() };
+        assert!(state.apply(side, &none).is_err());
+        let all = request.units.iter().map(|u| ToeLoss { unit: u.unit, toe: u.toe }).collect();
+        assert!(state.apply(side, &Action::AllocateLosses { losses: all }).is_err());
+        let losses = request.proportional();
+        state.apply(side, &Action::AllocateLosses { losses: losses.clone() }).unwrap();
+        assert!(state.loss_request().is_none());
+        for loss in losses {
+            assert_eq!(state.units[&loss.unit].strength, 10 - loss.toe);
+        }
+    }
+    assert!(asked > 0, "no seed cost the attacker anything");
+}
+
+#[test]
+fn under_half_the_toe_is_a_probe() {
+    let (mut state, a, b, enemy) = two_on_one();
+    let side = state.active;
+    state.apply(side, &assault_on(&state, enemy, &[(a, Some(4)), (b, Some(4))])).unwrap();
+    while let Some(request) = state.loss_request().cloned() {
+        let losses = request.proportional();
+        state.apply(request.side, &Action::AllocateLosses { losses }).unwrap();
+    }
+    assert_eq!(state.units[&a].attack_cp, 2);
+    assert!(!state.units[&enemy].contact);
+    assert!(state.log.events.iter().any(|e| matches!(e, Event::Attack { result, .. } if result.contains("probe"))));
+}
+
+#[test]
+fn a_full_assault_costs_every_unit_in_the_hex_five_cp() {
+    let (mut state, a, b, enemy) = two_on_one();
+    let side = state.active;
+    state.apply(side, &assault_on(&state, enemy, &[(a, None)])).unwrap();
+    assert_eq!(state.units[&a].attack_cp, 5);
+    assert_eq!(state.units[&b].attack_cp, 5, "§11.25");
+}
+
+#[test]
+fn a_hex_is_assaulted_once_in_a_segment() {
+    let (state, a, b, enemy) = two_on_one();
+    let hex = state.units[&enemy].hex.unwrap();
+    let one = |unit| Assault { hex, attackers: vec![Commitment { unit, toe: None }], air_support: Vec::new() };
+    let twice = Action::Assault { assaults: vec![one(a), one(b)] };
+    assert!(state.validate(state.active, &twice).is_err());
+}
+
+#[test]
+fn proportional_losses_take_no_more_than_owed() {
+    let request = LossRequest {
+        side: Side::Axis,
+        hex: Hex::new(0, 0),
+        points: 25,
+        units: vec![
+            Absorber { unit: 1, toe: 10, raw: 100 },
+            Absorber { unit: 2, toe: 5, raw: 35 },
+            Absorber { unit: 3, toe: 4, raw: 0 },
+        ],
+    };
+    let losses = request.proportional();
+    let raw: u32 = losses.iter().map(|l| u32::from(l.toe) * if l.unit == 1 { 10 } else { 7 }).sum();
+    assert!(raw >= 25 && raw < 35, "{losses:?}");
+    assert!(losses.iter().all(|l| l.unit != 3));
 }

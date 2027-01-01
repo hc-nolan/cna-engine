@@ -109,6 +109,10 @@ export interface Event {
   to?: Hex;
   attacker?: number;
   defender?: number;
+  /** An assault: every unit on each side, and what each lost. */
+  attackers?: number[];
+  defenders?: number[];
+  losses?: { unit: number; toe: number }[];
   target?: Hex;
   squadron?: number;
   revealed?: number[];

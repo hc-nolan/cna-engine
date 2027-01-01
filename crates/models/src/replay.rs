@@ -174,7 +174,11 @@ fn apply_decision(
 
     for refused in &decision.rejected {
         // Policy-layer refusals never reached the engine; re-emit and move on.
-        if refused.code.as_deref() == Some("NotControlled") {
+        // Nor can an order refused before a battle be tried again while the
+        // battle it led to waits on losses.
+        let waiting = state.loss_request().is_some()
+            && !matches!(refused.action, cna_engine::Action::AllocateLosses { .. });
+        if waiting || refused.code.as_deref() == Some("NotControlled") {
             events.push(Event::IllegalAction {
                 turn: state.turn,
                 side: decision.side,

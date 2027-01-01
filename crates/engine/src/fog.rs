@@ -224,6 +224,10 @@ pub struct Observation {
     /// listed retreat.
     #[serde(default)]
     pub must_attack: Vec<crate::rules::MustAttack>,
+    /// §15.83: losses the viewer must share among its units now, with
+    /// `allocateLosses`; nothing else is accepted until it does.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub loss_request: Option<crate::rules::LossRequest>,
     pub game_over: bool,
     pub winner: Option<Side>,
     /// Compact terrain grid (offset rows, char codes). Fog-of-war hides units,
@@ -354,6 +358,9 @@ impl GameState {
             return None;
         }
         let mut event = event.clone();
+        if let Event::Attack { losses, .. } = &mut event {
+            losses.retain(|l| owns(&l.unit));
+        }
         if let Event::Attack { attacker, defender, attacker_losses, defender_losses, .. }
         | Event::AirCombat { attacker, defender, attacker_losses, defender_losses, .. } = &mut event
         {
@@ -518,7 +525,9 @@ impl GameState {
         let (terrain, tr, tc) = self.terrain_window(side, 20);
 
         let mut moves = Vec::new();
-        for u in self.units.values() {
+        // Nothing moves while a combat waits on a choice of losses.
+        let waiting = self.loss_request().is_some();
+        for u in self.units.values().filter(|_| !waiting) {
             if u.side != side || u.eliminated() {
                 continue;
             }
@@ -541,7 +550,8 @@ impl GameState {
             viewer: side,
             initiative: self.initiative,
             can_declare: self.declaring && side == self.active,
-            must_attack: if side == self.active {
+            loss_request: self.loss_request().filter(|r| r.side == side).cloned(),
+            must_attack: if side == self.active && !waiting {
                 self.must_attack(side)
             } else {
                 Vec::new()
@@ -1155,6 +1165,9 @@ mod event_visibility_tests {
             result: String::new(),
             attacker_losses: Some(1),
             defender_losses: Some(2),
+            attackers: vec![first(Side::Allied)],
+            defenders: vec![first(Side::Axis)],
+            losses: vec![],
         };
         let Some(Event::Attack { attacker_losses, defender_losses, .. }) =
             state.event_for(&attack, Side::Axis)

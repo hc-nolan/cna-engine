@@ -876,6 +876,12 @@ fn entities_of(event: &Event) -> Vec<String> {
             Action::Attack { attacker, target, .. } => {
                 out.extend([unit(*attacker), unit(*target)]);
             }
+            Action::Assault { assaults } => {
+                for assault in assaults {
+                    out.push(hex(assault.hex));
+                    out.extend(assault.attackers.iter().map(|c| unit(c.unit)));
+                }
+            }
             Action::AirRecon { squadron, target } | Action::Bomb { squadron, target } => {
                 out.extend([unit(*squadron), hex(*target)]);
             }
@@ -950,6 +956,21 @@ fn render_action(action: &Action) -> String {
                     "an attack by unit {attacker} on unit {target} with air support {air_support:?}"
                 )
             }
+        }
+        Action::Assault { assaults } => assaults
+            .iter()
+            .map(|a| {
+                let units: Vec<UnitId> = a.attackers.iter().map(|c| c.unit).collect();
+                format!("an assault by units {units:?} on {}", render_hex(a.hex))
+            })
+            .collect::<Vec<_>>()
+            .join(" and "),
+        Action::AllocateLosses { losses } => {
+            let parts: Vec<String> = losses
+                .iter()
+                .map(|l| format!("{} TOE from unit {}", l.toe, l.unit))
+                .collect();
+            format!("taking losses of {}", parts.join(", "))
         }
         Action::AirRecon { squadron, target } => format!(
             "air recon by squadron {squadron} over {}",

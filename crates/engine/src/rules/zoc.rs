@@ -2,7 +2,8 @@
 //! it makes mandatory (§10, §8.6).
 
 use super::*;
-use super::combat::{toe_losses, RetreatCause};
+use super::assault::ammo_for;
+use super::combat::{toe_losses, RetreatCause, ATTACK_CP};
 use std::collections::{BTreeMap, HashSet};
 
 /// Hexes a unit that can neither assault nor hold off must retreat (§10.36).
@@ -182,7 +183,14 @@ impl GameState {
                 let target = stack[0].id;
                 let (guns, mut attackers): (Vec<&&Unit>, Vec<&&Unit>) = friends
                     .iter()
-                    .filter(|u| self.validate_attack(side, u.id, target, &[]).is_ok())
+                    .filter(|u| {
+                        // A unit short of a full load can still probe.
+                        let ammo = match u.kind {
+                            UnitType::Artillery => u.ammo_capacity,
+                            _ => ammo_for(u, 1),
+                        };
+                        self.validate_combatant(side, u.id, target, &[], ammo, ATTACK_CP).is_ok()
+                    })
                     .partition(|u| u.kind == UnitType::Artillery);
                 // A gun fires once in a segment, and what it has fired is
                 // already in `barraged`.

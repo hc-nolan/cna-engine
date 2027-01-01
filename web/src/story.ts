@@ -100,6 +100,10 @@ export interface RecordAction {
   target?: number | Hex;
   squadron?: number;
   path?: Hex[];
+  /** `assault`: each enemy hex and who attacks it. */
+  assaults?: { hex: Hex; attackers: { unit: number; toe?: number }[] }[];
+  /** `allocateLosses`: TOE given up by each unit. */
+  losses?: { unit: number; toe: number }[];
 }
 
 /** The engine's reasons a unit went short, in the words a viewer needs. */
@@ -261,6 +265,14 @@ export function applyEvent(
       // "losses 1/2" beside a number that never moved.
       const attacker = units.get(event.attacker!);
       const defender = units.get(event.defender!);
+      if (event.losses) {
+        for (const { unit, toe } of event.losses) {
+          const lost = units.get(unit);
+          if (lost) lost.strength = Math.max(0, lost.strength - toe);
+        }
+        return attacker ? { unit: attacker } : null;
+      }
+      // Records made before assaults by several units.
       if (attacker && event.attacker_losses) {
         attacker.strength = Math.max(0, attacker.strength - event.attacker_losses);
       }
@@ -385,8 +397,8 @@ function goalsByTurn(
           error: rejected.error,
         })),
       ];
-      for (const { action, refused, error } of orders) {
-        if (!action) continue;
+      const each = orders.flatMap((order) => spread(order.action).map((action) => ({ ...order, action })));
+      for (const { action, refused, error } of each) {
         const unitId = action.unit ?? action.attacker ?? action.squadron;
         if (unitId == null) continue;
         const unit = units.get(unitId);
@@ -426,8 +438,8 @@ function goalsByTurn(
         if (declared.has(unitId)) continue;
         let hex: Hex | null = null;
         if (action.type === 'move') hex = action.path?.[action.path.length - 1] ?? null;
-        else if (action.type === 'attack' && typeof action.target === 'number') {
-          hex = units.get(action.target)?.hex ?? null;
+        else if (action.type === 'attack') {
+          hex = typeof action.target === 'number' ? units.get(action.target)?.hex ?? null : action.target ?? null;
         } else if (action.type === 'airRecon' || action.type === 'bomb') {
           hex = typeof action.target === 'object' && action.target !== null ? action.target : null;
         }
@@ -542,6 +554,15 @@ export function weeksUpTo(weeks: Week[], turn: number): Week[] {
   return weeks.filter((week) => week.turn <= turn);
 }
 
+/** An assault as one attack order for each unit in it, aimed at its hex. */
+export function spread(action: RecordAction | null | undefined): RecordAction[] {
+  if (!action) return [];
+  if (action.type !== 'assault') return [action];
+  return (action.assaults ?? []).flatMap((assault) =>
+    assault.attackers.map(({ unit }): RecordAction => ({ type: 'attack', unit, target: assault.hex })),
+  );
+}
+
 /** One record, cut into weeks. Each week carries the state the broadcast shows:
  *  who holds what, strength and supply, what each side ordered, and which goals
  *  went unchanged. */
@@ -612,7 +633,7 @@ export function buildStory(record: RecordFile, scene: Scene): Story {
         truck_order: [...truckOrders[side]],
         plans: accepted.filter((a) => a.type === 'plan').length,
         moves: accepted.filter((a) => a.type === 'move').length,
-        attacks: accepted.filter((a) => a.type === 'attack').length,
+        attacks: accepted.filter((a) => a.type === 'attack' || a.type === 'assault').length,
         passes: accepted.filter((a) => a.type === 'pass').length,
         refusals: refused.length,
         refused: refused.map((rejected) => ({

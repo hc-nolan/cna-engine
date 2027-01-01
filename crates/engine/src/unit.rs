@@ -128,6 +128,9 @@ pub struct Unit {
     /// CP already spent defending in this Combat Segment (§11.24).
     #[serde(default)]
     pub defence_cp: u8,
+    /// CP already spent attacking in this Combat Segment (§11.22).
+    #[serde(default)]
+    pub attack_cp: u8,
     /// An Italian battalion that got no pasta water this Game-Turn (§52.6).
     #[serde(default)]
     pub unfed: bool,
@@ -304,6 +307,7 @@ impl Unit {
             overrun: 0,
             cohesion: 0,
             defence_cp: 0,
+            attack_cp: 0,
             unfed: false,
             fuel: 0,
             fuel_capacity: 0,
