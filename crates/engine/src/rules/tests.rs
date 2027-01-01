@@ -1054,3 +1054,66 @@ fn proportional_losses_take_no_more_than_owed() {
     assert!(raw >= 25 && raw < 35, "{losses:?}");
     assert!(losses.iter().all(|l| l.unit != 3));
 }
+
+#[test]
+fn a_second_attack_needs_the_cp_for_it() {
+    let (mut state, a, _, enemy) = two_on_one();
+    let side = state.active;
+    let unit = state.units.get_mut(&a).unwrap();
+    unit.movement_allowance = 10;
+    unit.movement = 0;
+    unit.overrun = 4;
+    // One CP past the allowance is left: enough for nothing but what was paid.
+    unit.attack_cp = 5;
+    unit.has_attacked = true;
+    state.phase = Phase::Combat;
+    let err = state.validate(side, &assault_on(&state, enemy, &[(a, None)])).unwrap_err();
+    assert_eq!(err.code, ActionErrorKind::NotEnoughMovement);
+}
+
+#[test]
+fn a_split_rounds_ammunition_once() {
+    let (mut state, a, _, _) = two_on_one();
+    let side = state.active;
+    let from = state.units[&a].hex.unwrap();
+    let enemies: Vec<Hex> = from.neighbors().into_iter().take(2).collect();
+    let mut foes: Vec<UnitId> = state
+        .units
+        .values()
+        .filter(|u| u.side != side && u.kind != UnitType::Air)
+        .map(|u| u.id)
+        .collect();
+    foes.sort_unstable();
+    for (&id, &hex) in foes.iter().zip(&enemies) {
+        state.units.get_mut(&id).unwrap().hex = Some(hex);
+    }
+    let unit = state.units.get_mut(&a).unwrap();
+    unit.ammo_rate = 3;
+    unit.sync_fuel();
+    unit.ammo = 3;
+    let split = Action::Assault {
+        assaults: enemies
+            .iter()
+            .map(|&hex| Assault {
+                hex,
+                attackers: vec![Commitment { unit: a, toe: Some(5) }],
+                air_support: Vec::new(),
+            })
+            .collect(),
+    };
+    state.validate(side, &split).unwrap();
+}
+
+#[test]
+fn a_unit_with_only_probe_cp_still_owes_the_attack() {
+    let (mut state, a, b, enemy) = two_on_one();
+    let side = state.active;
+    state.units.get_mut(&b).unwrap().hex = None;
+    let unit = state.units.get_mut(&a).unwrap();
+    unit.movement_allowance = 10;
+    unit.movement = 0;
+    unit.overrun = 3;
+    let owed = state.must_attack(side);
+    assert_eq!(owed.len(), 1, "the enemy {enemy} is in contact");
+    assert_eq!(owed[0].attackers, vec![a]);
+}

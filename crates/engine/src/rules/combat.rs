@@ -71,8 +71,30 @@ impl GameState {
         target: UnitId,
         air_support: &[UnitId],
     ) -> Result<(), ActionError> {
-        let ammo = self.units.get(&attacker).map_or(0, |a| a.ammo_capacity);
-        self.validate_combatant(side, attacker, target, air_support, ammo, ATTACK_CP)
+        let (ammo, paid) = match self.units.get(&attacker) {
+            Some(a) => {
+                let assaulted = (a.kind != UnitType::Artillery)
+                    .then(|| self.units.get(&target).and_then(|t| t.hex))
+                    .flatten();
+                (a.ammo_capacity, self.cp_already_paid(a, assaulted))
+            }
+            None => (0, 0),
+        };
+        self.validate_combatant(side, attacker, target, air_support, ammo, ATTACK_CP, paid)
+    }
+
+    /// What `unit` has paid toward an attack, which is nothing if the attack
+    /// opens a new Combat Segment (§8.22): after movement, on a second attack,
+    /// or on a hex already `assaulted`.
+    pub(super) fn cp_already_paid(&self, unit: &Unit, assaulted: Option<Hex>) -> u8 {
+        let new_segment = self.phase != Phase::Combat
+            || unit.has_attacked
+            || assaulted.is_some_and(|hex| self.assaulted.contains(&hex));
+        if new_segment {
+            0
+        } else {
+            unit.attack_cp
+        }
     }
 
     /// Whether `attacker` can attack `target`, spending `ammo` Ammunition
@@ -85,6 +107,7 @@ impl GameState {
         air_support: &[UnitId],
         ammo: u16,
         cp: u8,
+        paid: u8,
     ) -> Result<(), ActionError> {
         let a = self
             .units
@@ -99,7 +122,7 @@ impl GameState {
         if a.side != side {
             return Err(ActionError::new(ActionErrorKind::NotYourUnit, "not your unit"));
         }
-        let owed = u32::from(cp.saturating_sub(a.attack_cp));
+        let owed = u32::from(cp.saturating_sub(paid));
         if !a.may_spend(owed, owed) {
             return Err(ActionError::new(
                 ActionErrorKind::NotEnoughMovement,
@@ -335,6 +358,19 @@ impl GameState {
     /// It gets as far as it can, up to `distance`, in the fewest hexes, then
     /// heads for its nearest supply dump or city, then takes the cheapest route.
     pub(super) fn plan_retreat(&self, id: UnitId, enemy: Hex, distance: u8, cause: RetreatCause) -> Retreat {
+        self.plan_retreat_from(id, enemy, &[], distance, cause)
+    }
+
+    /// `plan_retreat` under a combined assault: no step may close on any of
+    /// the `others` attacking either.
+    pub(super) fn plan_retreat_from(
+        &self,
+        id: UnitId,
+        enemy: Hex,
+        others: &[Hex],
+        distance: u8,
+        cause: RetreatCause,
+    ) -> Retreat {
         let unit = &self.units[&id];
         let combat = cause == RetreatCause::Combat;
         let zones = cause != RetreatCause::UnattackedIgnoringZones;
@@ -380,6 +416,7 @@ impl GameState {
                     // §9.35: not through a hex in violation of stacking.
                     // §10.26: a friendly unit negates the zone over its hex.
                     if to.distance(enemy) < hex.distance(enemy)
+                        || others.iter().any(|&o| to.distance(o) < hex.distance(o))
                         || !self.map.enterable(to)
                         || self.enemy_occupies(to, unit.side)
                         || !self.fits(unit, to)

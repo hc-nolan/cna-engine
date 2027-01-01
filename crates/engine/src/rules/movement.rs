@@ -212,8 +212,8 @@ impl GameState {
         // Combat Segment owes its own attacks.
         if closes_segment {
             self.phase = crate::state::Phase::Movement;
+            self.close_assaulted.clear();
             for unit in self.units.values_mut() {
-                unit.close_assaulted = false;
                 unit.barraged = 0;
                 unit.has_attacked = false;
             }

@@ -298,15 +298,15 @@ impl GameState {
     pub(crate) fn reset_stage(&mut self) {
         self.phase = Phase::Movement;
         self.vacated.clear();
+        self.assaulted.clear();
+        self.close_assaulted.clear();
         let side = self.active;
         for unit in self.units.values_mut() {
             unit.defence_cp = 0;
             unit.attack_cp = 0;
             unit.has_attacked = false;
-            unit.assaulted = false;
             unit.halted = false;
             unit.zoc_stopped = false;
-            unit.close_assaulted = false;
             unit.barraged = 0;
             if unit.side == side && !unit.eliminated() {
                 unit.missions = unit.missions_allowance;
@@ -324,6 +324,7 @@ impl GameState {
             self.vacated.clear();
         }
         self.phase = Phase::Combat;
+        self.assaulted.clear();
         let side = self.active;
         let enemies: Vec<Hex> = self
             .units
@@ -335,7 +336,6 @@ impl GameState {
             unit.defence_cp = 0;
             unit.attack_cp = 0;
             unit.has_attacked = false;
-            unit.assaulted = false;
             unit.zoc_stopped = false;
             if unit.side == side && unit.kind != UnitType::Air {
                 if let Some(hex) = unit.hex {

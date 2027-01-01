@@ -186,7 +186,7 @@ WHAT YOUR UNITS ARE
 - A defender forced to retreat moves away from the attacker towards its nearest depot or major city, spending movement points and fuel. Each hex it cannot retreat (blocked by enemy units, stacking limits, enemy zones of control or terrain, or a vehicle with no fuel or water) costs it another 10% of its strength, so leave room behind a defender. Movement points spent retreating are gone for that Operations Stage, and those past the allowance cost cohesion.
 - Assault can leave units `contact: true` (engaged). An engaged unit must spend 4 movement points breaking off before it can move; `moves` already includes that cost. The marker comes off at the end of the Operations Stage.
 - ZONES OF CONTROL: a hex holding more than a battalion (more than 1 stacking point) with ammunition and at least 10 raw defensive points controls the six hexes around it. You must stop on entering an enemy zone, and cannot move again until after combat. A unit that starts in one pays 2 movement points to leave (4 if engaged) and may not step straight into another enemy zone, except into a hex the enemy left in the last combat. A unit with no ammunition may not enter one.
-- COMBAT IN ENEMY ZONES IS COMPULSORY: `must_attack` lists each enemy `target` whose zone holds your `units` (artillery alone is excused). Attack each one with one of its `attackers` before you move again after combat, or end your turn; otherwise that order is refused. An artillery barrage holds a target off only if it is strong enough, and `attackers` includes artillery only when it is. If a target has no `attackers`, your units there retreat three hexes and lose cohesion, or surrender if they cannot. Attacking uses your ammunition, so go into contact only where you can fight.
+- COMBAT IN ENEMY ZONES IS COMPULSORY: `must_attack` lists each enemy `target` whose zone holds your `units` (artillery alone is excused). Attack each one with one of its `attackers` (one low on CP may only manage a probe) before you move again after combat, or end your turn; otherwise that order is refused. An artillery barrage holds a target off only if it is strong enough, and `attackers` includes artillery only when it is. If a target has no `attackers`, your units there retreat three hexes and lose cohesion, or surrender if they cannot. Attacking uses your ammunition, so go into contact only where you can fight.
 - Each stage is repeated movement and combat segments, taken from the order of your actions: your moves are one Movement Segment, the attacks that follow are one Combat Segment, and a move after an attack starts the next. ORDER ALL LONG MARCHES BEFORE YOUR FIRST ATTACK: when combat begins, every unit of yours more than 2 hexes from all enemy ground units is halted for the rest of the stage. Units within 2 hexes may move and attack again.
 - A unit may attack again, and an enemy may be attacked again, in a later segment (ordering a repeat starts one), as long as the unit has 5 points it may spend and ammunition. Combat is not free - a 1:1 assault on a dug-in defender is how a division disappears.
 
@@ -548,7 +548,28 @@ fn normalize_action(value: &serde_json::Value) -> serde_json::Value {
             out.insert("target".to_string(), v.clone());
         }
     }
-    let kind = out.get("type").and_then(|t| t.as_str()).map(str::to_string);
+    let mut kind = out.get("type").and_then(|t| t.as_str()).map(str::to_string);
+    if kind.as_deref() == Some("assault") {
+        if !out.contains_key("assaults") && out.contains_key("attacker") {
+            kind = Some("attack".to_string());
+            out.insert("type".to_string(), serde_json::Value::String("attack".to_string()));
+        } else {
+            let assaults = match out.get("assaults") {
+                Some(serde_json::Value::Array(items)) => items.clone(),
+                _ => vec![serde_json::Value::Object(map.clone())],
+            };
+            let assaults = assaults
+                .into_iter()
+                .map(|mut assault| {
+                    if let Some(hex) = assault.get("hex").map(hex_value) {
+                        assault["hex"] = hex;
+                    }
+                    assault
+                })
+                .collect();
+            out.insert("assaults".to_string(), serde_json::Value::Array(assaults));
+        }
+    }
     if kind.as_deref() == Some("airRecon") && !out.contains_key("squadron") {
         if let Some(v) = map.get("unit") {
             out.insert("squadron".to_string(), v.clone());
@@ -881,6 +902,30 @@ mod tests {
                 assert!(air_support.is_empty());
             }
             other => panic!("expected Attack, got {other:?}"),
+        }
+    }
+}
+
+#[cfg(test)]
+mod assault_parsing_tests {
+    use super::*;
+
+    fn parsed(value: serde_json::Value) -> Action {
+        serde_json::from_value(normalize_action(&value)).unwrap()
+    }
+
+    #[test]
+    fn assaults_are_read_in_the_forms_models_write() {
+        let old = parsed(serde_json::json!({"type": "assault", "attacker": 3, "target": 9}));
+        assert!(matches!(old, Action::Attack { attacker: 3, target: 9, .. }));
+        for value in [
+            serde_json::json!({"type": "assault", "assaults": [{"hex": "4,5", "attackers": [{"unit": 3}]}]}),
+            serde_json::json!({"type": "assault", "hex": [4, 5], "attackers": [{"unit": 3}]}),
+        ] {
+            let Action::Assault { assaults } = parsed(value) else {
+                panic!("not an assault");
+            };
+            assert_eq!(assaults[0].hex, cna_engine::Hex { q: 4, r: 5 });
         }
     }
 }

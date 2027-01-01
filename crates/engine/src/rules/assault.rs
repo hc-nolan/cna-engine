@@ -9,7 +9,7 @@ use crate::state::Phase;
 use std::collections::{BTreeMap, VecDeque};
 
 /// CP a Phasing unit expends on a Probe (§11.23).
-const PROBE_CP: u8 = 2;
+pub(super) const PROBE_CP: u8 = 2;
 /// The Cohesion Level at which an assaulted unit surrenders (§15.88).
 const SURRENDERS_AT: i16 = -17;
 /// Raw Points are fractions of a unit's total; comparisons allow for rounding.
@@ -141,6 +141,8 @@ pub struct Battle {
     /// Still to be rolled, each with whether it is a Probe.
     queue: VecDeque<(Assault, bool)>,
     current: Option<Rolled>,
+    /// Units an earlier assault of this battle left Engaged.
+    engaged: Vec<UnitId>,
 }
 
 /// One assault rolled and not yet applied.
@@ -255,6 +257,16 @@ fn committed(units: &std::collections::HashMap<UnitId, Unit>, assaults: &[Assaul
         .collect()
 }
 
+/// The TOE each unit commits over all the assaults.
+fn toe_totals(shares: &[Vec<(UnitId, u8)>]) -> BTreeMap<UnitId, u8> {
+    let mut total: BTreeMap<UnitId, u8> = BTreeMap::new();
+    for &(id, toe) in shares.iter().flatten() {
+        let sum = total.entry(id).or_default();
+        *sum = sum.saturating_add(toe);
+    }
+    total
+}
+
 /// §15.25, §15.91: an assault is a Probe if the units making it commit less
 /// than half their TOE, counting what they commit elsewhere.
 fn probes(units: &std::collections::HashMap<UnitId, Unit>, shares: &[Vec<(UnitId, u8)>]) -> Vec<bool> {
@@ -327,18 +339,42 @@ impl GameState {
             for &(id, toe) in share {
                 let ammo = ammo_for(&self.units[&id], toe);
                 let cp = if probe { PROBE_CP } else { ATTACK_CP };
-                self.validate_combatant(side, id, target, &assault.air_support, ammo, cp)?;
+                let repeat = assaults.iter().any(|a| self.assaulted.contains(&a.hex))
+                    || assaults
+                        .iter()
+                        .flat_map(|a| &a.attackers)
+                        .any(|c| self.units.get(&c.unit).is_some_and(|u| u.has_attacked));
+                let paid = if repeat { 0 } else { self.cp_already_paid(&self.units[&id], None) };
+                self.validate_combatant(side, id, target, &assault.air_support, ammo, cp, paid)?;
             }
         }
-        let mut ammo: BTreeMap<UnitId, u16> = BTreeMap::new();
-        for &(id, toe) in shares.iter().flatten() {
-            *ammo.entry(id).or_default() += ammo_for(&self.units[&id], toe);
+        // Units sharing a hex share its dump.
+        let mut from_dump: BTreeMap<(i16, i16), (u32, u32)> = BTreeMap::new();
+        for (id, toe) in toe_totals(&shares) {
+            let unit = &self.units[&id];
+            let short = u32::from(ammo_for(unit, toe).saturating_sub(unit.ammo));
+            if short > 0 {
+                let at = unit.hex.unwrap();
+                let held = self.ammo_in_hex(unit).map_or(0, |(_, held)| held);
+                let drawn = from_dump.entry((at.r, at.q)).or_insert((0, held));
+                drawn.0 += short;
+                if drawn.0 > drawn.1 {
+                    return Err(ActionError::new(
+                        ActionErrorKind::OutOfAmmo,
+                        format!("unit {id} lacks the ammunition for that many TOE points"),
+                    ));
+                }
+            }
         }
-        for (id, need) in ammo {
-            if !self.has_ammo(&self.units[&id], need) {
+        // A squadron flies only the sorties it has.
+        let mut sorties: BTreeMap<UnitId, u8> = BTreeMap::new();
+        for &id in assaults.iter().flat_map(|a| &a.air_support) {
+            let listed = sorties.entry(id).or_default();
+            *listed = listed.saturating_add(1);
+            if *listed > self.units[&id].missions {
                 return Err(ActionError::new(
-                    ActionErrorKind::OutOfAmmo,
-                    format!("unit {id} lacks the ammunition for that many TOE points"),
+                    ActionErrorKind::NoMissions,
+                    format!("air unit {id} has only {} sorties", self.units[&id].missions),
                 ));
             }
         }
@@ -364,13 +400,18 @@ impl GameState {
         // so a repeat is the next segment's combat (§8.25).
         let repeat = assaults.iter().any(|a| {
             a.attackers.iter().any(|c| self.units[&c.unit].has_attacked)
-                || self.defenders_at(a.hex, side).iter().any(|u| u.assaulted)
+                || self.assaulted.contains(&a.hex)
         });
         if self.phase != Phase::Combat || repeat {
             self.open_combat_segment();
         }
         let shares = committed(&self.units, &assaults).expect("validated");
         let probe = probes(&self.units, &shares);
+        // §50.14: ammunition for every point committed, rounded once a unit.
+        for (id, toe) in toe_totals(&shares) {
+            let need = ammo_for(&self.units[&id], toe);
+            self.fire(id, need);
+        }
         let queue = assaults
             .into_iter()
             .zip(shares)
@@ -383,7 +424,7 @@ impl GameState {
                 (assault, probe)
             })
             .collect();
-        self.battle = Some(Box::new(Battle { side, queue, current: None }));
+        self.battle = Some(Box::new(Battle { side, queue, current: None, engaged: Vec::new() }));
         self.advance_battle();
     }
 
@@ -407,7 +448,7 @@ impl GameState {
                     return;
                 }
                 let rolled = battle.current.take().unwrap();
-                self.apply_assault(rolled);
+                self.apply_assault(rolled, &mut battle.engaged);
             }
             let Some((assault, probe)) = battle.queue.pop_front() else {
                 return;
@@ -461,9 +502,7 @@ impl GameState {
 
         // §6.22, §11.25: CP are spent before the combat is resolved.
         let mut from: BTreeMap<(i16, i16), Hex> = BTreeMap::new();
-        for &(id, toe) in &attackers {
-            let need = ammo_for(&self.units[&id], toe);
-            self.fire(id, need);
+        for &(id, _) in &attackers {
             let unit = self.units.get_mut(&id).unwrap();
             unit.has_attacked = true;
             let at = unit.hex.unwrap();
@@ -472,11 +511,8 @@ impl GameState {
         for &at in from.values() {
             self.hex_pays_to_attack(at, side, if probe { PROBE_CP } else { ATTACK_CP });
         }
-        for &id in &present {
-            let unit = self.units.get_mut(&id).unwrap();
-            unit.assaulted = true;
-            unit.close_assaulted = true;
-        }
+        self.assaulted.push(hex);
+        self.close_assaulted.push(hex);
 
         // §15.88: at -17 or worse a unit surrenders. §15.15, §50.12: units out
         // of ammunition add nothing, and a hex with none surrenders.
@@ -569,12 +605,13 @@ impl GameState {
         // §15.82: each unit retreats as far as it can, round those gone before
         // it. The owner may choose to stand instead (CNA-119).
         let enemy = self.units[&attack_raw.iter().max_by_key(|a| a.raw).unwrap().unit].hex.unwrap();
+        let all: Vec<Hex> = from.values().copied().collect();
         let mut order: Vec<UnitId> = defenders.iter().map(|&(id, _)| id).collect();
         order.sort_by_key(|id| (std::cmp::Reverse(self.units[id].stacking_points()), *id));
         let mut retreats = Vec::new();
         for id in order {
             let Retreat { path, cp, short } =
-                self.plan_retreat(id, enemy, result.defender_retreat_hexes, RetreatCause::Combat);
+                self.plan_retreat_from(id, enemy, &all, result.defender_retreat_hexes, RetreatCause::Combat);
             if let Some(&to) = path.last() {
                 self.units.get_mut(&id).unwrap().hex = Some(to);
             }
@@ -686,7 +723,7 @@ impl GameState {
     }
 
     /// Take the losses, march the retreats and record the assault.
-    fn apply_assault(&mut self, rolled: Rolled) {
+    fn apply_assault(&mut self, rolled: Rolled, still_engaged: &mut Vec<UnitId>) {
         let total = |losses: &[ToeLoss]| losses.iter().map(|l| u32::from(l.toe)).sum::<u32>();
         let (a_lost, d_lost) = (total(&rolled.attacker_losses), total(&rolled.defender_losses));
         let losses: Vec<ToeLoss> = rolled
@@ -722,7 +759,10 @@ impl GameState {
         // a retreat overrides.
         let engaged = rolled.engaged && held;
         for &(id, _) in rolled.attackers.iter().chain(&rolled.defenders) {
-            self.units.get_mut(&id).unwrap().contact = engaged;
+            if engaged {
+                still_engaged.push(id);
+            }
+            self.units.get_mut(&id).unwrap().contact = still_engaged.contains(&id);
         }
         if !held {
             for &(id, _) in &rolled.attackers {

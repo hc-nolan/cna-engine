@@ -2,7 +2,7 @@
 //! it makes mandatory (§10, §8.6).
 
 use super::*;
-use super::assault::ammo_for;
+use super::assault::{ammo_for, PROBE_CP};
 use super::combat::{toe_losses, RetreatCause, ATTACK_CP};
 use std::collections::{BTreeMap, HashSet};
 
@@ -144,10 +144,10 @@ impl GameState {
 
     /// §10.34: whether an enemy stack has been assaulted, or barraged hard
     /// enough to hold it off.
-    fn attacked_enough(stack: &[&Unit], extra_barrage: u32) -> bool {
+    fn attacked_enough(assaulted: bool, stack: &[&Unit], extra_barrage: u32) -> bool {
         let needed: u32 = stack.iter().map(|u| u.non_gun_battalions()).sum();
         let barraged: u32 = stack.iter().map(|u| u32::from(u.barraged)).sum();
-        stack.iter().any(|u| u.close_assaulted)
+        assaulted
             || (barraged + extra_barrage + 5) / 10 >= needed.max(1)
     }
 
@@ -177,7 +177,8 @@ impl GameState {
                     .filter(|u| u.hex.is_some_and(|h| self.exerts_zoc(side.other(), hex, h)))
                     .map(|u| u.id)
                     .collect();
-                if units.is_empty() || Self::attacked_enough(&stack, 0) {
+                let assaulted = self.close_assaulted.contains(&hex);
+                if units.is_empty() || Self::attacked_enough(assaulted, &stack, 0) {
                     return None;
                 }
                 let target = stack[0].id;
@@ -185,18 +186,21 @@ impl GameState {
                     .iter()
                     .filter(|u| {
                         // A unit short of a full load can still probe.
-                        let ammo = match u.kind {
-                            UnitType::Artillery => u.ammo_capacity,
-                            _ => ammo_for(u, 1),
+                        // Probing takes under half the TOE, so at least three.
+                        let (ammo, cp) = match u.kind {
+                            UnitType::Artillery => (u.ammo_capacity, ATTACK_CP),
+                            _ if u.strength >= 3 => (ammo_for(u, 1), PROBE_CP),
+                            _ => (ammo_for(u, 1), ATTACK_CP),
                         };
-                        self.validate_combatant(side, u.id, target, &[], ammo, ATTACK_CP).is_ok()
+                        let paid = self.cp_already_paid(u, Some(hex));
+                        self.validate_combatant(side, u.id, target, &[], ammo, cp, paid).is_ok()
                     })
                     .partition(|u| u.kind == UnitType::Artillery);
                 // A gun fires once in a segment, and what it has fired is
                 // already in `barraged`.
                 let guns: Vec<&&Unit> = guns.into_iter().filter(|u| !u.has_attacked).collect();
                 let barrage: u32 = guns.iter().map(|u| u.current_raw_barrage()).sum();
-                if Self::attacked_enough(&stack, barrage) {
+                if Self::attacked_enough(assaulted, &stack, barrage) {
                     attackers.extend(guns.into_iter().filter(|u| u.current_raw_barrage() > 0));
                 }
                 Some(MustAttack {
