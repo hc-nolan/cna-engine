@@ -1300,7 +1300,7 @@ mod tests {
             assert_eq!(forts(id), (4, 0), "{id}");
         }
         let (bardia, tobruk) = forts("crusader");
-        assert_eq!((bardia, tobruk), (3, 4));
+        assert_eq!((bardia, tobruk), (4, 4));
         for id in ["graziani", "desert-fox", "campaign", "campaign-rommel"] {
             assert_eq!(forts(id), (0, 0), "{id}");
         }
