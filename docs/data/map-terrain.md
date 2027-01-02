@@ -55,12 +55,12 @@ Counts are positions in this transcription, not a claim about the number of play
 | E | 1496 | 1297 | 1297 | 0 | 199 | 199 |
 | **Total** | **8636** | **7010** | **7010** | **0** | **1626** | **1626** |
 
-Resolved terrain now covers **all 7,010 mapped in-zone positions**. The last 299 were read from the Vassal map image — a vision model classified each hex against the terrain key, cross-checked by a color classifier — rather than guessed from neighbours, and hexes that are named ports or objectives were pinned to land (a city stands on land even when the pixel fill at its printed hex reads as sea or swamp). Two old sea entries were separately removed because their centers fall outside the zone polygons. This does not establish the absence of any unrecorded overlay: the one-character base-terrain grid still cannot encode coast, roads, railways, escarpments, rivers or the other overlays.
+Resolved terrain now covers **all 7,010 mapped in-zone positions**. The last 299 were read from the Vassal map image — a vision model classified each hex against the terrain key, cross-checked by a color classifier — rather than guessed from neighbours, and hexes that are named ports or objectives were pinned to land (a city stands on land even when the pixel fill at its printed hex reads as sea or swamp). C4907, the spit north-east of Tobruk, and C4420, beside Bardia, were later corrected from sea to clear against sheet C: §63.75 counts four hexes adjacent to each place. Two old sea entries were separately removed because their centers fall outside the zone polygons. This does not establish the absence of any unrecorded overlay: the one-character base-terrain grid still cannot encode coast, roads, railways, escarpments, rivers or the other overlays.
 
 | Terrain | Resolved entries |
 |---|--:|
-| S | 352 |
-| C | 4100 |
+| S | 350 |
+| C | 4102 |
 | D | 707 |
 | R | 647 |
 | M | 116 |
@@ -158,7 +158,7 @@ Resolved terrain now covers **all 7,010 mapped in-zone positions**. The last 299
 04 DDDDDDDRMMRCCCCCCCCCCCCCCCRRCCCCCCCCCCCRCCCRCCRCCSS
 05 DDDDDDCCRRRCCCCCCCCRHCCCCRCCRRRRCCCCCCCCCCRRCCRCDSS
 06 DDDDDDCCCRRCCCCCCCRCHCCCRRCCRRRCRRCRCCCRRRCRCRCCSS?
-07 DDDDDCCCCRRCCCCCCCCCCCCCCCCCCCRCCCRCRRRRRCCRCCCCS??
+07 DDDDDCCCCRRCCCCCCCCCCCCCCCCCCCRCCCRCRRRRRCCRCCCCC??
 08 DDDDDCRMRRRCCCCCCCCCCCCCCCCCCCCCCRCCCCRCCCCCCCCSS??
 09 DDDDDCRRRCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCSS???
 10 DDDDDCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCSS???
@@ -171,7 +171,7 @@ Resolved terrain now covers **all 7,010 mapped in-zone positions**. The last 299
 17 DDDDDDHHHHCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCRSS???
 18 DDDDDDCHHHCCCCCCCCCRCCCCCCRCCCCCCCCCCCCCCCCCCRSS???
 19 DDDDDDCHCCCCCCCCCRRCCCCCCCCCCCCCCCCCCCCCCCCCCRSS???
-20 DDDDDCCCCCCCCCCRRRRCCCCCCCCCCCCCCCCCCCCCCCCSDSS????
+20 DDDDDCCCCCCCCCCRRRRCCCCCCCCCCCCCCCCCCCCCCCCCDSS????
 21 DDDDCCHCCCCCRRRRRRRCCCCCCCCCCCCCCCCCCCCCCDCSSSS????
 22 DDDCCCCCCCCCCCRRRCCCCCCCCCCRRCCCCCCCCCCSSSS????????
 23 DDCRCCCCCCCCCCCCCCCCCCCCCRCCCCCCCCCCCCCSS??????????

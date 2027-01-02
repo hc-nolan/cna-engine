@@ -304,6 +304,10 @@ pub struct Map {
     /// Major-city hexes and their fortification level (§25.12).
     #[serde(default)]
     pub cities: Vec<(Hex, u8)>,
+    /// Constructed fortifications and their level (§25.13), on the map for
+    /// both sides to see.
+    #[serde(default)]
+    pub forts: Vec<(Hex, u8)>,
 }
 
 impl Map {
@@ -403,6 +407,7 @@ impl Map {
             objectives: Vec::new(),
             roads: Vec::new(),
             cities: Vec::new(),
+            forts: Vec::new(),
         }
     }
 
@@ -464,6 +469,20 @@ impl Map {
             .iter()
             .find(|(h, _)| *h == hex)
             .map_or(0, |(_, level)| *level)
+    }
+
+    /// Emplace a constructed fortification.
+    pub fn add_fort(&mut self, hex: Hex, level: u8) {
+        self.forts.push((hex, level));
+    }
+
+    /// The fortification level of any hex: a major city's, or a constructed
+    /// fort's (§25.0), 0 where there is neither.
+    pub fn fort_level(&self, hex: Hex) -> u8 {
+        self.forts
+            .iter()
+            .find(|(h, _)| *h == hex)
+            .map_or_else(|| self.city_level(hex), |(_, level)| *level)
     }
 
     /// A published port: its weekly max supply points and §55.3 efficiency level.

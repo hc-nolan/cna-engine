@@ -596,6 +596,16 @@ impl Theatre {
         (row - self.min_row, col - self.min_col)
     }
 
+    /// Fortify every land hex adjacent to a printed one (§62.5, §63.75).
+    fn fortify_around(&mut self, sheet: char, cc: i16, rr: i16, level: u8) {
+        let (row, col) = self.at(sheet, cc, rr);
+        for hex in Hex::from_offset(row, col).neighbors() {
+            if self.map.standable(hex) {
+                self.map.add_fort(hex, level);
+            }
+        }
+    }
+
     /// A port: the place is fixed, who holds it is the scenario's business.
     fn port(&mut self, sheet: char, cc: i16, rr: i16, side: Side, name: &str, capacity: u32) {
         let (row, col) = self.at(sheet, cc, rr);
@@ -954,6 +964,9 @@ fn desert_fox_base(mut theatre: Theatre) -> DesertFox {
 /// 1942. Every Commonwealth deployment is printed "within 1 hex of" its hex.
 pub fn crusader_scenario() -> Scenario {
     let mut theatre = Theatre::opened();
+    // §62.5.
+    theatre.fortify_around('C', 43, 21, 1);
+    theatre.fortify_around('C', 48, 7, 2);
     theatre.published_port('A', 48, 27, Side::Axis, "Benghazi");
     theatre.published_port('B', 59, 25, Side::Axis, "Derna");
     theatre.published_port('C', 48, 7, Side::Allied, "Tobruk");
@@ -1132,6 +1145,9 @@ pub fn el_alamein_scenario() -> Scenario {
 
 /// §63's ports, formations and lorries, shared by every scenario of the group.
 fn alamein_base(mut theatre: Theatre) -> (Theatre, Vec<UnitSpec>, Vec<(Side, u32)>) {
+    // §63.75. Its three forts around Bardia are the Axis player's to place
+    // (CNA-83).
+    theatre.fortify_around('C', 48, 7, 1);
     theatre.published_port('A', 48, 27, Side::Axis, "Benghazi");
     theatre.published_port('B', 59, 25, Side::Axis, "Derna");
     theatre.published_port('C', 48, 7, Side::Axis, "Tobruk");
@@ -1263,5 +1279,30 @@ impl Scenario {
             "campaign",
             "campaign-rommel",
         ]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// How many hexes carry a fort of each level, 1 then 2.
+    fn forts(id: &str) -> (usize, usize) {
+        let map = Scenario::by_id(id).unwrap().map;
+        let at = |level| map.forts.iter().filter(|f| f.1 == level).count();
+        (at(1), at(2))
+    }
+
+    #[test]
+    fn scenarios_start_with_the_forts_the_print_fixes() {
+        // §63.75 says four hexes adjacent to Tobruk.
+        for id in ["last-chance", "long-retreat", "el-alamein"] {
+            assert_eq!(forts(id), (4, 0), "{id}");
+        }
+        let (bardia, tobruk) = forts("crusader");
+        assert_eq!((bardia, tobruk), (4, 4));
+        for id in ["graziani", "desert-fox", "campaign", "campaign-rommel"] {
+            assert_eq!(forts(id), (0, 0), "{id}");
+        }
     }
 }
